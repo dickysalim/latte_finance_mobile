@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { ApiError } from '@/api';
 import Flow1Finished from '@/app/index';
 import LoginScreen from '@/app/login';
+import SignupScreen from '@/app/signup';
 
 const mockReload = jest.fn();
 const mockSignOut = jest.fn();
@@ -14,10 +15,10 @@ jest.mock('@/auth/provider', () => ({
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn() };
+  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock };
+const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -82,5 +83,30 @@ describe('LoginScreen', () => {
   it('hides the Google button when no client ID is configured', async () => {
     await render(<LoginScreen />);
     expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
+  });
+});
+
+describe('SignupScreen', () => {
+  it('keeps only lowercase a-z, 0-9, . and _ in the username, and letters in the name', async () => {
+    await render(<SignupScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Username'), 'Al ice-S!.x');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Anne2 Marie');
+    expect(screen.getByLabelText('Username').props.value).toBe('alices.x');
+    expect(screen.getByLabelText('Name').props.value).toBe('Anne Marie');
+  });
+
+  it('shows the strength meter and blocks a weak or mismatched password', async () => {
+    await render(<SignupScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'alice@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Username'), 'alice');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Alice');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'abc');
+    expect(screen.getByLabelText('Password strength: Weak')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'Sturdy-Pass-123');
+    expect(screen.getByLabelText('Password strength: Strong')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Repeat password'), 'Sturdy-Pass-124');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText('Passwords do not match')).toBeTruthy();
+    expect(api.signUp).not.toHaveBeenCalled();
   });
 });
