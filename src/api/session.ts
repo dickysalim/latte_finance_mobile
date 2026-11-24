@@ -20,11 +20,6 @@ export async function startSession(tokens: TokenPair): Promise<void> {
   await saveRefreshToken(tokens.refresh_token);
 }
 
-/** A route that returns only a new access token (first household, accept invite, leave). */
-export function setAccessToken(token: string): void {
-  accessToken = token;
-}
-
 /** Reads the stored refresh token at app start. True when there is one to try. */
 export async function restoreSession(): Promise<boolean> {
   refreshToken = await loadRefreshToken();

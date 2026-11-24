@@ -100,17 +100,17 @@ describe('ApiError details', () => {
       new Response(
         JSON.stringify({
           error: {
-            code: 'invites_waiting',
-            message: 'You have waiting invites',
-            details: { invites: [{ invite_id: 'i1' }] },
+            code: 'needs_details',
+            message: 'Needs more details',
+            details: { items: [{ id: 'i1' }] },
           },
         }),
         { status: 409 },
       ),
     );
-    await expect(apiPost('/first-login-household')).rejects.toMatchObject({
-      code: 'invites_waiting',
-      details: { invites: [{ invite_id: 'i1' }] },
+    await expect(apiPost('/example')).rejects.toMatchObject({
+      code: 'needs_details',
+      details: { items: [{ id: 'i1' }] },
     });
   });
 });

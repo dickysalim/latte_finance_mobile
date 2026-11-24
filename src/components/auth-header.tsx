@@ -3,7 +3,6 @@ import { Image, StyleSheet, View } from 'react-native';
 import { palette, spacing } from '@/theme';
 import { ThemedText } from './themed-text';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const logo = require('../../assets/brand/logo.png');
 
 /** Logo, page title and one line of help. Same top of every auth screen. */

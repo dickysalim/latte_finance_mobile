@@ -6,15 +6,15 @@ import { ApiError, getMe, logout as apiLogout, refreshSession, restoreSession, s
  * loading: reading the stored session
  * offline: a stored session exists but the server could not be reached (tokens kept)
  * signedOut: show the login screen
- * profile / household: logged in, one setup step left
+ * profile: logged in, one setup step left (Google users choose a username, name and password)
  * ready: setup done
  */
-export type AuthStatus = 'loading' | 'offline' | 'signedOut' | 'profile' | 'household' | 'ready';
+export type AuthStatus = 'loading' | 'offline' | 'signedOut' | 'profile' | 'ready';
 
 type AuthContextValue = {
   status: AuthStatus;
   me: Me | null;
-  /** Read /me again and move to the step it asks for. Call after login, profile and household steps. */
+  /** Read /me again and move to the step it asks for. Call after login and the profile step. */
   reload: () => Promise<void>;
   signOut: () => Promise<void>;
   /** Retry the stored session after an offline start. */
@@ -25,7 +25,6 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function statusFor(me: Me): AuthStatus {
   if (me.profile_needed) return 'profile';
-  if (me.household_needed) return 'household';
   return 'ready';
 }
 

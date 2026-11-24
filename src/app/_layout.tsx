@@ -22,8 +22,6 @@ function targetFor(status: AuthStatus): { home: Href; allowed: Set<string> } | n
       return { home: '/login' as Href, allowed: new Set([...GUEST_ROUTES, ...PUBLIC_ROUTES]) };
     case 'profile':
       return { home: '/complete-profile' as Href, allowed: new Set(['complete-profile', ...PUBLIC_ROUTES]) };
-    case 'household':
-      return { home: '/household' as Href, allowed: new Set(['household', ...PUBLIC_ROUTES]) };
     case 'ready':
       return { home: '/' as Href, allowed: new Set(['', ...PUBLIC_ROUTES]) };
     default:
