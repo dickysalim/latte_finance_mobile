@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { maxContentWidth, motion, palette, spacing } from '@/theme';
 
 /**
- * Page frame: gray background, one centred column, keyboard aware.
+ * Page frame: warm background, one centred column, keyboard aware.
  * The content rises in once on mount (Reanimated drops this to a fade when the user asked for reduced motion).
  */
 export function Screen({ children }: { children: ReactNode }) {

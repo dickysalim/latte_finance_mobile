@@ -3,29 +3,25 @@ import { StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/provider';
 import { AppScreen } from '@/components/app-screen';
 import { BalanceCard } from '@/components/balance-card';
+import { BellIcon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
-import { displayName, householdLabel } from '@/lib/displayName';
+import { householdLabel } from '@/lib/displayName';
 import { palette, radius, spacing } from '@/theme';
-
-function greeting(hour: number): string {
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
-}
 
 /** Home (story 57). Accounts and transactions are not built yet, so the balance is 0 and the list is empty. */
 export default function HomeScreen() {
   const { me } = useAuth();
-  const first = displayName(me?.name).split(' ')[0];
   const household = householdLabel(me?.household_owner_name);
 
   return (
     <AppScreen>
       <View style={styles.header}>
-        <ThemedText variant="title" accessibilityRole="header">
-          {first ? `${greeting(new Date().getHours())}, ${first}` : greeting(new Date().getHours())}
+        <ThemedText variant="bodyStrong" style={styles.household}>
+          {household}
         </ThemedText>
-        {household ? <ThemedText variant="caption">{household}</ThemedText> : null}
+        <View accessibilityLabel="Notifications" style={styles.bell}>
+          <BellIcon color={palette.textHeading} />
+        </View>
       </View>
 
       <BalanceCard amount={0} />
@@ -44,7 +40,19 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 2 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  household: { flex: 1 },
+  bell: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: palette.appBorder,
+    backgroundColor: palette.surface,
+    boxShadow: '0 4px 12px rgba(74, 43, 27, 0.1)',
+  },
   panel: {
     gap: spacing.md,
     padding: spacing.lg,

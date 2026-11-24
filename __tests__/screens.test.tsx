@@ -28,10 +28,11 @@ beforeEach(() => {
 });
 
 describe('Home', () => {
-  it('greets by first name and shows the household, a zero balance and an empty list', async () => {
+  it('shows the household, the bell, a zero balance and an empty list, and no greeting', async () => {
     mockMe = { name: 'anne-marie de vries', household_owner_name: 'alice smith' };
     await render(<HomeScreen />);
-    expect(screen.getByText(/^Good (morning|afternoon|evening), Anne-Marie$/)).toBeTruthy();
+    expect(screen.queryByText(/^Good (morning|afternoon|evening)/)).toBeNull();
+    expect(screen.getByLabelText('Notifications')).toBeTruthy();
     expect(screen.getByText("Alice Smith's household")).toBeTruthy();
     expect(screen.getByText('Total Balance')).toBeTruthy();
     expect(screen.getByText('Rp 0')).toBeTruthy();

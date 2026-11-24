@@ -83,3 +83,12 @@ export function GearIcon({ color, size = 24 }: IconProps) {
     </Svg>
   );
 }
+
+export function BellIcon({ color, size = 22 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15Z" stroke={color} {...base} />
+      <Path d="M10 21a2.2 2.2 0 0 0 4 0" stroke={color} {...base} />
+    </Svg>
+  );
+}

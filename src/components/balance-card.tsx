@@ -6,7 +6,7 @@ import { fontFamily, palette, radius, spacing } from '@/theme';
 import { EyeIcon } from './icons';
 import { ThemedText } from './themed-text';
 
-/** The dark green card on Home. The eye hides the amount on the screen only. */
+/** The chocolate card on Home. The eye hides the amount on the screen only. */
 export function BalanceCard({ amount }: { amount: number }) {
   const [hidden, setHidden] = useState(false);
   return (

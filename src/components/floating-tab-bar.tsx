@@ -18,7 +18,7 @@ const items: Record<string, { label: string; icon: (color: string) => ReactEleme
 
 /**
  * The bar of the signed-in app: a white rounded square that floats above the bottom edge,
- * five equal items, the active one on a soft green tile.
+ * five equal items, the active one on a soft chocolate tile.
  */
 export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
   const bottom = Math.max(insets.bottom, spacing.sm) + spacing.sm;
@@ -74,8 +74,8 @@ const styles = StyleSheet.create({
     borderColor: palette.appBorder,
     backgroundColor: palette.surface,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 10px 30px rgba(30, 75, 57, 0.14), 0 2px 6px rgba(17, 24, 39, 0.06)' }
-      : { shadowColor: '#1E4B39', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 }),
+      ? { boxShadow: `0 10px 30px ${palette.brandShadow}, 0 2px 6px rgba(42, 27, 18, 0.06)` }
+      : { shadowColor: palette.brand, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 }),
   },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tile: {
@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     borderCurve: 'continuous',
   },
-  tileActive: { backgroundColor: 'rgba(30, 75, 57, 0.1)' },
+  tileActive: { backgroundColor: palette.brandTint },
   label: { fontFamily: fontFamily.bodySemiBold, fontSize: 11, lineHeight: 14 },
 });
