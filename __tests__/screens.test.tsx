@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ApiError } from '@/api';
-import Flow1Finished from '@/app/index';
+import HomeScreen from '@/app/(tabs)/index';
+import ConfigScreen from '@/app/(tabs)/config';
+import HouseholdScreen from '@/app/(tabs)/household';
 import LoginScreen from '@/app/login';
 import SignupScreen from '@/app/signup';
 
@@ -25,12 +27,35 @@ beforeEach(() => {
   mockMe = null;
 });
 
-describe('Flow 1 finished panel', () => {
-  it('shows the title, the name with each word capitalised, the household and a log out button', async () => {
+describe('Home', () => {
+  it('greets by first name and shows the household, a zero balance and an empty list', async () => {
     mockMe = { name: 'anne-marie de vries', household_owner_name: 'alice smith' };
-    await render(<Flow1Finished />);
-    expect(screen.getByText('Flow 1 finished')).toBeTruthy();
+    await render(<HomeScreen />);
+    expect(screen.getByText(/^Good (morning|afternoon|evening), Anne-Marie$/)).toBeTruthy();
+    expect(screen.getByText("Alice Smith's household")).toBeTruthy();
+    expect(screen.getByText('Total Balance')).toBeTruthy();
+    expect(screen.getByText('Rp 0')).toBeTruthy();
+    expect(screen.getByText('Recent Transactions')).toBeTruthy();
+    expect(screen.getByText('No transactions yet')).toBeTruthy();
+  });
+
+  it('the eye hides and shows the balance', async () => {
+    mockMe = { name: 'alice', household_owner_name: 'alice' };
+    await render(<HomeScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide balance' }));
+    expect(screen.queryByText('Rp 0')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show balance' }));
+    expect(screen.getByText('Rp 0')).toBeTruthy();
+  });
+});
+
+describe('Config', () => {
+  it('shows name, username, email and household, and logs out', async () => {
+    mockMe = { name: 'anne-marie de vries', username: 'anne.marie', email: 'anne@example.com', household_owner_name: 'alice smith' };
+    await render(<ConfigScreen />);
     expect(screen.getByText('Anne-Marie De Vries')).toBeTruthy();
+    expect(screen.getByText('@anne.marie')).toBeTruthy();
+    expect(screen.getByText('anne@example.com')).toBeTruthy();
     expect(screen.getByText("Alice Smith's household")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
     expect(mockSignOut).toHaveBeenCalled();
@@ -108,5 +133,19 @@ describe('SignupScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByText('Passwords do not match')).toBeTruthy();
     expect(api.signUp).not.toHaveBeenCalled();
+  });
+});
+
+describe('Household', () => {
+  it('says whose household it is and whether it is her own', async () => {
+    mockMe = { household_id: 'h1', home_household_id: 'h1', household_owner_name: 'alice smith' };
+    await render(<HouseholdScreen />);
+    expect(screen.getByText("Alice Smith's household")).toBeTruthy();
+    expect(screen.getByText('Your own household')).toBeTruthy();
+  });
+  it('says so when she joined someone else', async () => {
+    mockMe = { household_id: 'h2', home_household_id: 'h1', household_owner_name: 'bob lee' };
+    await render(<HouseholdScreen />);
+    expect(screen.getByText('A household you joined')).toBeTruthy();
   });
 });

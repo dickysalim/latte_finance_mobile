@@ -16,6 +16,10 @@ export const colors = {
   red600: '#DC2626',
   green50: '#F0FDF4',
   green600: '#16A34A',
+  forest800: '#1E4B39',
+  forest600: '#2D6A51',
+  cream: '#F7F5EF',
+  sand: '#ECE8DE',
 } as const;
 
 /** Meaning-based names. Screens and components use these, not the scale. */
@@ -38,4 +42,11 @@ export const palette = {
   success: colors.green600,
   successSurface: colors.green50,
   disabled: colors.gray300,
+  /** The signed-in app: cream page, white cards, a dark green balance card. */
+  appBackground: colors.cream,
+  appBorder: colors.sand,
+  brand: colors.forest800,
+  brandSoft: colors.forest600,
+  onBrand: colors.white,
+  onBrandMuted: 'rgba(255, 255, 255, 0.72)',
 } as const;

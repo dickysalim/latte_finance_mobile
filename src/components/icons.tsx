@@ -1,0 +1,85 @@
+import type { ColorValue } from 'react-native';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
+
+type IconProps = { color: ColorValue; size?: number };
+
+const base = { fill: 'none', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export function HomeIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M3 10.5 12 3l9 7.5" stroke={color} {...base} />
+      <Path d="M5 9.5V20h5v-5.5h4V20h5V9.5" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
+export function UserIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="12" cy="8" r="4" stroke={color} {...base} />
+      <Path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
+export function EyeIcon({ color, size = 20, off = false }: IconProps & { off?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" stroke={color} {...base} />
+      <Circle cx="12" cy="12" r="3" stroke={color} {...base} />
+      {off ? <Path d="M4 4l16 16" stroke={color} {...base} /> : null}
+    </Svg>
+  );
+}
+
+export function ChatIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5Z" stroke={color} {...base} />
+      <Path d="M8.5 9.5h7M8.5 12.5h4" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
+export function WalletIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17a2 2 0 0 1 2 2v1" stroke={color} {...base} />
+      <Path d="M4 7.5v9A2.5 2.5 0 0 0 6.5 19h11a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-11A2.5 2.5 0 0 1 4 7.5Z" stroke={color} {...base} />
+      <Circle cx="15.5" cy="13.5" r="1.1" fill={color} stroke="none" />
+    </Svg>
+  );
+}
+
+export function HouseholdIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="9" cy="8.5" r="3.2" stroke={color} {...base} />
+      <Path d="M3 19.5c0-3 2.7-5 6-5s6 2 6 5" stroke={color} {...base} />
+      <Path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.8c2 .6 3.5 2.2 3.5 4.7" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
+export function GearIcon({ color, size = 24 }: IconProps) {
+  const ticks = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="3" stroke={color} {...base} />
+      <Circle cx="12" cy="12" r="6.8" stroke={color} {...base} />
+      {ticks.map((a) => (
+        <Line
+          key={a}
+          x1={12 + Math.cos(a) * 6.8}
+          y1={12 + Math.sin(a) * 6.8}
+          x2={12 + Math.cos(a) * 9.4}
+          y2={12 + Math.sin(a) * 9.4}
+          stroke={color}
+          {...base}
+          strokeWidth={2.6}
+        />
+      ))}
+    </Svg>
+  );
+}
