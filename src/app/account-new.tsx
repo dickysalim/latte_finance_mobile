@@ -74,7 +74,15 @@ export default function NewAccountScreen() {
   }
 
   return (
-    <Screen align="top">
+    <Screen
+      align="top"
+      footer={
+        <>
+          {notice ? <Notice tone="error">{notice}</Notice> : null}
+          <Button title="Add Account" loading={busy} onPress={() => void onSubmit()} />
+        </>
+      }
+    >
       <PanelHeader
         title="Add Account"
         left={
@@ -149,8 +157,6 @@ export default function NewAccountScreen() {
         />
       ) : null}
 
-      {notice ? <Notice tone="error">{notice}</Notice> : null}
-      <Button title="Add Account" loading={busy} onPress={() => void onSubmit()} />
     </Screen>
   );
 }

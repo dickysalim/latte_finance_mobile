@@ -9,7 +9,7 @@ import { maxContentWidth, motion, palette, spacing } from '@/theme';
  * Page frame: warm background, one centred column, keyboard aware.
  * The content rises in once on mount (Reanimated drops this to a fade when the user asked for reduced motion).
  */
-export function Screen({ children, align = 'center' }: { children: ReactNode; align?: 'center' | 'top' }) {
+export function Screen({ children, align = 'center', footer }: { children: ReactNode; align?: 'center' | 'top'; footer?: ReactNode }) {
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -23,6 +23,11 @@ export function Screen({ children, align = 'center' }: { children: ReactNode; al
             {children}
           </Animated.View>
         </ScrollView>
+        {footer ? (
+          <View style={styles.footer}>
+            <View style={styles.footerInner}>{footer}</View>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -44,5 +49,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   scrollTop: { justifyContent: 'flex-start' },
+  // Pinned under the scrolling content, so the main button never moves when the form above it grows or shrinks.
+  footer: { alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: palette.background },
+  footerInner: { width: '100%', maxWidth: maxContentWidth, gap: spacing.sm },
   content: { width: '100%', maxWidth: maxContentWidth, gap: spacing.lg },
 });

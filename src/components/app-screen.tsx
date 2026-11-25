@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { maxContentWidth, motion, palette, spacing } from '@/theme';
+import { maxContentWidth, palette, spacing } from '@/theme';
 import { TAB_BAR_ROOM } from './floating-tab-bar';
 
 /**
@@ -15,9 +14,9 @@ export function AppScreen({ children, hero }: { children: ReactNode; hero?: Reac
     <SafeAreaView edges={hero ? [] : ['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {hero}
-        <Animated.View entering={FadeInDown.duration(motion.base)} style={[styles.content, hero ? styles.contentBelowHero : null]}>
+        <View style={[styles.content, hero ? styles.contentBelowHero : null]}>
           {children}
-        </Animated.View>
+        </View>
         <View style={styles.tabBarRoom} />
       </ScrollView>
     </SafeAreaView>
