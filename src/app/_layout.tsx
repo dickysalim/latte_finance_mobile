@@ -1,5 +1,6 @@
 import { useFonts } from 'expo-font';
-import { Stack, useRouter, useSegments, type Href } from 'expo-router';
+import { useRouter, useSegments, type Href } from 'expo-router';
+import { Stack } from 'expo-router/js-stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -64,7 +65,14 @@ function Gate() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          // A new screen slides in from the right; going back slides it out to the right, on every platform including web.
+          animation: 'slide_from_right',
+          cardStyle: { backgroundColor: palette.background },
+        }}
+      />
     </>
   );
 }

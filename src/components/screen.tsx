@@ -18,7 +18,8 @@ export function Screen({ children, align = 'center' }: { children: ReactNode; al
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Animated.View entering={FadeInDown.duration(motion.base)} style={styles.content}>
+          {/* A top-aligned screen is pushed by the stack, which slides it in; the rise would fight that. */}
+          <Animated.View entering={align === 'top' ? undefined : FadeInDown.duration(motion.base)} style={styles.content}>
             {children}
           </Animated.View>
         </ScrollView>
