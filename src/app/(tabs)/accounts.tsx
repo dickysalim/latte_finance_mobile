@@ -49,8 +49,11 @@ export default function AccountsScreen() {
           onPress={() => router.push(`/account-new?type=${tab}` as Href)}
           style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
         >
-          <View style={styles.plusH} />
-          <View style={styles.plusV} />
+          <View style={styles.plus}>
+            <View style={styles.plusH} />
+            <View style={styles.plusV} />
+          </View>
+          <ThemedText style={styles.addText}>Add</ThemedText>
         </Pressable>
       </View>
 
@@ -99,11 +102,22 @@ export default function AccountsScreen() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  add: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.brand },
+  add: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    height: 40,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    backgroundColor: palette.brand,
+    boxShadow: '0 3px 8px rgba(74, 43, 27, 0.3)',
+  },
   addPressed: { opacity: 0.8 },
+  addText: { fontFamily: fontFamily.bodyMedium, fontSize: 15, color: palette.onBrand },
   // Two bars, so the plus is centred exactly (a text glyph sits off-centre).
-  plusH: { position: 'absolute', width: 16, height: 2.5, borderRadius: 2, backgroundColor: palette.onBrand },
-  plusV: { position: 'absolute', width: 2.5, height: 16, borderRadius: 2, backgroundColor: palette.onBrand },
+  plus: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
+  plusH: { position: 'absolute', width: 14, height: 2.5, borderRadius: 2, backgroundColor: palette.onBrand },
+  plusV: { position: 'absolute', width: 2.5, height: 14, borderRadius: 2, backgroundColor: palette.onBrand },
   tabs: {
     flexDirection: 'row',
     padding: 4,
