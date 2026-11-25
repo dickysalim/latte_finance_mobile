@@ -120,7 +120,7 @@ export default function NewAccountScreen() {
             value={values.bill_day}
             onChangeText={set('bill_day', digits)}
             error={errors.bill_day}
-            hint="Day of the month, 1 to 31. Leave empty if you do not know it."
+            hint="1 to 31. Empty if unknown."
             keyboardType="number-pad"
             maxLength={2}
           />
