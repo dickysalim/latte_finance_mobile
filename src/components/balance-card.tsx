@@ -20,7 +20,7 @@ type Props = {
 const UP = '#8EE3A8';
 const DOWN = '#FF9C94';
 
-/** Dark grey hero at the top of Home: Net Balance, the headline number and the change since last month. */
+/** Chocolate hero at the top of Home: Net Balance, the headline number and the change since last month. */
 export function BalanceHero({ netBalance, changeFromLastMonth, children }: Props) {
   const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useState(false);
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 36,
     borderBottomRightRadius: 36,
     borderCurve: 'continuous',
-    backgroundColor: '#141517',
+    backgroundColor: palette.brand,
     boxShadow: '0 8px 20px rgba(0, 0, 0, 0.22)',
     zIndex: 1,
   },
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 36,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    backgroundColor: '#141517',
+    backgroundColor: palette.brand,
   },
   inner: { width: '100%', maxWidth: maxContentWidth },
   topRow: { alignItems: 'flex-end' },

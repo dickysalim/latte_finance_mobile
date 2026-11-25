@@ -17,12 +17,12 @@ function specks(count: number) {
     cy: next() * H,
     r: 0.3 + next() * 0.9,
     light: next() > 0.35,
-    opacity: 0.03 + next() * 0.06,
+    opacity: 0.04 + next() * 0.08,
   }));
 }
-const SPECKS = specks(180);
+const SPECKS = specks(320);
 
-/** Premium dark grey backdrop for the Home hero: gradient, faint glow, haze and grain. */
+/** Chocolate backdrop for the Home hero: gradient, faint glow, haze and grain. */
 export function HeroBackdrop() {
   return (
     <Svg
@@ -35,18 +35,18 @@ export function HeroBackdrop() {
     >
       <Defs>
         <LinearGradient id="base" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#1F2023" />
-          <Stop offset="0.45" stopColor="#141517" />
-          <Stop offset="1" stopColor="#08090A" />
+          <Stop offset="0" stopColor="#6A4129" />
+          <Stop offset="0.45" stopColor="#4A2B1B" />
+          <Stop offset="1" stopColor="#24120A" />
         </LinearGradient>
         <RadialGradient id="glow" cx="0.82" cy="0.05" rx="0.7" ry="0.8">
-          <Stop offset="0" stopColor="#C9CED8" stopOpacity="0.20" />
-          <Stop offset="0.5" stopColor="#9AA0AD" stopOpacity="0.07" />
-          <Stop offset="1" stopColor="#9AA0AD" stopOpacity="0" />
+          <Stop offset="0" stopColor="#F0CFA8" stopOpacity="0.20" />
+          <Stop offset="0.5" stopColor="#C99A6E" stopOpacity="0.07" />
+          <Stop offset="1" stopColor="#C99A6E" stopOpacity="0" />
         </RadialGradient>
         <RadialGradient id="haze" cx="0.12" cy="1" rx="0.75" ry="0.65">
-          <Stop offset="0" stopColor="#B8BECB" stopOpacity="0.09" />
-          <Stop offset="1" stopColor="#B8BECB" stopOpacity="0" />
+          <Stop offset="0" stopColor="#D9B08A" stopOpacity="0.09" />
+          <Stop offset="1" stopColor="#D9B08A" stopOpacity="0" />
         </RadialGradient>
         <LinearGradient id="veil" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.04" />
@@ -62,7 +62,7 @@ export function HeroBackdrop() {
       <Rect x="0" y="0" width={W} height={H} fill="url(#veil)" />
 
       {SPECKS.map((s) => (
-        <Circle key={s.key} cx={s.cx} cy={s.cy} r={s.r} fill={s.light ? '#FFFFFF' : '#000000'} opacity={s.opacity} />
+        <Circle key={s.key} cx={s.cx} cy={s.cy} r={s.r} fill={s.light ? '#FFE9D2' : '#000000'} opacity={s.opacity} />
       ))}
     </Svg>
   );
