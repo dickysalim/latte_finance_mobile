@@ -253,13 +253,13 @@ describe('Add Account', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('Account Type is a drop down, and the back arrow returns', async () => {
+  it('Account Type is three choices side by side, and the back arrow returns', async () => {
     await render(<NewAccountScreen />);
     expect(screen.queryByLabelText('Credit limit (Rp)')).toBeNull();
-    await fireEvent.press(screen.getByRole('combobox', { name: 'Account Type' }));
-    await fireEvent.press(screen.getByRole('menuitem', { name: 'Credit Card' }));
+    expect(screen.getByRole('tab', { name: 'Balance' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Saving' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Credit Card' }));
     expect(screen.getByLabelText('Credit limit (Rp)')).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: 'Saving' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();

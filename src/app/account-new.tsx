@@ -1,17 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { createAccount, type AccountType, type NewAccount } from '@/api';
 import { Button } from '@/components/button';
 import { ChevronIcon } from '@/components/icons';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
-import { SelectField } from '@/components/select-field';
+import { ThemedText } from '@/components/themed-text';
 import { TextField } from '@/components/text-field';
 import { PanelHeader } from '@/components/panel-header';
 import { toFormProblem } from '@/lib/errors';
-import { palette, radius } from '@/theme';
+import { fontFamily, palette, radius, spacing } from '@/theme';
 
 type Field = 'name' | 'target_saving' | 'credit_limit' | 'bill_day' | 'opening_balance';
 
@@ -85,7 +85,26 @@ export default function NewAccountScreen() {
       />
 
       <TextField label="Account Name" value={values.name} onChangeText={set('name')} error={errors.name} maxLength={60} autoCapitalize="words" />
-      <SelectField label="Account Type" value={type} options={TYPES} onChange={setType} />
+      <View style={styles.typeField}>
+        <ThemedText variant="label">Account Type</ThemedText>
+        <View style={styles.types} accessibilityRole="tablist">
+          {TYPES.map((t) => {
+            const selected = t.value === type;
+            return (
+              <Pressable
+                key={t.value}
+                accessibilityRole="tab"
+                accessibilityLabel={t.label}
+                accessibilityState={{ selected }}
+                onPress={() => setType(t.value)}
+                style={[styles.type, selected && styles.typeOn]}
+              >
+                <ThemedText style={[styles.typeText, selected && styles.typeTextOn]}>{t.label}</ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
 
       {type === 'credit_card' ? (
         <>
@@ -137,5 +156,11 @@ export default function NewAccountScreen() {
 }
 
 const styles = StyleSheet.create({
+  typeField: { gap: spacing.xs },
+  types: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.full, backgroundColor: palette.appBorder },
+  type: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.full },
+  typeOn: { backgroundColor: palette.surface, boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)' },
+  typeText: { fontFamily: fontFamily.bodyMedium, fontSize: 14, color: palette.textMuted },
+  typeTextOn: { color: palette.textHeading },
   back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
 });
