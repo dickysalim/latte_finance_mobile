@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/provider';
 import { AppScreen } from '@/components/app-screen';
 import { Button } from '@/components/button';
+import { PanelHeader } from '@/components/panel-header';
 import { ThemedText } from '@/components/themed-text';
 import { displayName, householdLabel } from '@/lib/displayName';
 import { fontFamily, palette, radius, spacing } from '@/theme';
@@ -14,9 +15,7 @@ export default function ConfigScreen() {
 
   return (
     <AppScreen>
-      <ThemedText variant="title" accessibilityRole="header">
-        Config
-      </ThemedText>
+      <PanelHeader title="Config" />
 
       <View style={styles.panel}>
         <View style={styles.who}>

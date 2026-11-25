@@ -9,12 +9,12 @@ import { maxContentWidth, motion, palette, spacing } from '@/theme';
  * Page frame: warm background, one centred column, keyboard aware.
  * The content rises in once on mount (Reanimated drops this to a fade when the user asked for reduced motion).
  */
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, align = 'center' }: { children: ReactNode; align?: 'center' | 'top' }) {
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -42,5 +42,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xl,
   },
+  scrollTop: { justifyContent: 'flex-start' },
   content: { width: '100%', maxWidth: maxContentWidth, gap: spacing.lg },
 });

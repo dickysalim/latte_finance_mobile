@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/provider';
 import { AppScreen } from '@/components/app-screen';
+import { PanelHeader } from '@/components/panel-header';
 import { ThemedText } from '@/components/themed-text';
 import { householdLabel } from '@/lib/displayName';
 import { palette, radius, spacing } from '@/theme';
@@ -13,9 +14,7 @@ export default function HouseholdScreen() {
 
   return (
     <AppScreen>
-      <ThemedText variant="title" accessibilityRole="header">
-        Household
-      </ThemedText>
+      <PanelHeader title="Household" />
       <View style={styles.panel}>
         <ThemedText variant="headline">{householdLabel(me?.household_owner_name) || '-'}</ThemedText>
         <ThemedText variant="caption">{own ? 'Your own household' : 'A household you joined'}</ThemedText>

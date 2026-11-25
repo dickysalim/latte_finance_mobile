@@ -1,22 +1,24 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { createAccount, type AccountType, type NewAccount } from '@/api';
 import { Button } from '@/components/button';
+import { ChevronIcon } from '@/components/icons';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { SelectField } from '@/components/select-field';
 import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
+import { PanelHeader } from '@/components/panel-header';
 import { toFormProblem } from '@/lib/errors';
-import { fontFamily, palette, radius, spacing } from '@/theme';
+import { palette, radius } from '@/theme';
 
 type Field = 'name' | 'target_saving' | 'credit_limit' | 'bill_day' | 'opening_balance';
 
-const TYPES: { type: AccountType; label: string }[] = [
-  { type: 'bank_account', label: 'Balance' },
-  { type: 'credit_card', label: 'Credit Card' },
-  { type: 'saving_account', label: 'Saving' },
+const TYPES: { value: AccountType; label: string }[] = [
+  { value: 'bank_account', label: 'Balance' },
+  { value: 'credit_card', label: 'Credit Card' },
+  { value: 'saving_account', label: 'Saving' },
 ];
 
 const digits = (text: string) => text.replace(/\D/g, '');
@@ -26,7 +28,7 @@ const toNumber = (text: string) => (text === '' ? undefined : Number(text));
 export default function NewAccountScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ type?: string }>();
-  const [type, setType] = useState<AccountType>(TYPES.find((t) => t.type === params.type)?.type ?? 'bank_account');
+  const [type, setType] = useState<AccountType>(TYPES.find((t) => t.value === params.type)?.value ?? 'bank_account');
   const [values, setValues] = useState<Record<Field, string>>({ name: '', target_saving: '', credit_limit: '', bill_day: '', opening_balance: '' });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -72,29 +74,18 @@ export default function NewAccountScreen() {
   }
 
   return (
-    <Screen>
-      <ThemedText variant="title" accessibilityRole="header">
-        Add Account
-      </ThemedText>
+    <Screen align="top">
+      <PanelHeader
+        title="Add Account"
+        left={
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={styles.back}>
+            <ChevronIcon color={palette.textHeading} direction="left" />
+          </Pressable>
+        }
+      />
 
-      <View style={styles.types} accessibilityRole="tablist">
-        {TYPES.map((t) => {
-          const selected = t.type === type;
-          return (
-            <Pressable
-              key={t.type}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onPress={() => setType(t.type)}
-              style={[styles.type, selected && styles.typeOn]}
-            >
-              <ThemedText style={[styles.typeText, selected && styles.typeTextOn]}>{t.label}</ThemedText>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <TextField label="Name" value={values.name} onChangeText={set('name')} error={errors.name} maxLength={60} autoCapitalize="words" />
+      <TextField label="Account Name" value={values.name} onChangeText={set('name')} error={errors.name} maxLength={60} autoCapitalize="words" />
+      <SelectField label="Account Type" value={type} options={TYPES} onChange={setType} />
 
       {type === 'credit_card' ? (
         <>
@@ -130,7 +121,7 @@ export default function NewAccountScreen() {
 
       {type !== 'credit_card' ? (
         <TextField
-          label="Opening balance (Rp)"
+          label="Initial Balance (Rp)"
           value={values.opening_balance}
           onChangeText={set('opening_balance', digits)}
           error={errors.opening_balance}
@@ -140,16 +131,11 @@ export default function NewAccountScreen() {
       ) : null}
 
       {notice ? <Notice tone="error">{notice}</Notice> : null}
-      <Button title="Add account" loading={busy} onPress={() => void onSubmit()} />
-      <Button title="Cancel" variant="ghost" onPress={() => router.back()} />
+      <Button title="Add Account" loading={busy} onPress={() => void onSubmit()} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  types: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.full, backgroundColor: palette.appBorder },
-  type: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.full },
-  typeOn: { backgroundColor: palette.surface, boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)' },
-  typeText: { fontFamily: fontFamily.bodyMedium, fontSize: 14, color: palette.textMuted },
-  typeTextOn: { color: palette.textHeading },
+  back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
 });

@@ -93,10 +93,10 @@ export function BellIcon({ color, size = 22 }: IconProps) {
   );
 }
 
-export function ChevronIcon({ color, size = 20, direction }: IconProps & { direction: 'left' | 'right' }) {
+export function ChevronIcon({ color, size = 20, direction }: IconProps & { direction: 'left' | 'right' | 'down' }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Path d={direction === 'left' ? 'M15 5 8 12l7 7' : 'M9 5l7 7-7 7'} stroke={color} {...base} />
+      <Path d={direction === 'left' ? 'M15 5 8 12l7 7' : direction === 'down' ? 'M5 9l7 7 7-7' : 'M9 5l7 7-7 7'} stroke={color} {...base} />
     </Svg>
   );
 }

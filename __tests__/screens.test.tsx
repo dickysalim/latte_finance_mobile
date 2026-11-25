@@ -246,32 +246,44 @@ describe('Add Account', () => {
   it('adds a bank account with an opening balance and goes back', async () => {
     api.createAccount.mockResolvedValue('id-1');
     await render(<NewAccountScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Name'), 'Main Bank');
-    await fireEvent.changeText(screen.getByLabelText('Opening balance (Rp)'), '1.500a000');
-    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Main Bank');
+    await fireEvent.changeText(screen.getByLabelText('Initial Balance (Rp)'), '1.500a000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Main Bank', type: 'bank_account', opening_balance: 1500000 }));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('Account Type is a drop down, and the back arrow returns', async () => {
+    await render(<NewAccountScreen />);
+    expect(screen.queryByLabelText('Credit limit (Rp)')).toBeNull();
+    await fireEvent.press(screen.getByRole('combobox', { name: 'Account Type' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Credit Card' }));
+    expect(screen.getByLabelText('Credit limit (Rp)')).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'Saving' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(mockBack).toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
   });
 
   it('a credit card needs a limit; an empty bill day is sent as 0 (unknown)', async () => {
     mockParams = { type: 'credit_card' };
     api.createAccount.mockResolvedValue('id-2');
     await render(<NewAccountScreen />);
-    expect(screen.queryByLabelText('Opening balance (Rp)')).toBeNull();
-    await fireEvent.changeText(screen.getByLabelText('Name'), 'Travel Card');
-    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    expect(screen.queryByLabelText('Initial Balance (Rp)')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Travel Card');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     expect(await screen.findByText('Enter the card limit')).toBeTruthy();
     expect(api.createAccount).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText('Credit limit (Rp)'), '10000000');
-    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Travel Card', type: 'credit_card', credit_limit: 10000000, bill_day: 0 }));
   });
 
   it('shows the server answer when the name is already used', async () => {
     api.createAccount.mockRejectedValue(new ApiError(409, 'account_name_taken', 'Account name already used'));
     await render(<NewAccountScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Name'), 'Main');
-    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Main');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     expect(await screen.findByText('Account name already used')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
   });

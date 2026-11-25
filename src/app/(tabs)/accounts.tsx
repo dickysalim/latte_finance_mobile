@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { listAccounts, onAccountsChanged, type Account, type AccountType } from '@/api';
 import { AccountCard } from '@/components/account-card';
 import { AppScreen } from '@/components/app-screen';
+import { PanelHeader } from '@/components/panel-header';
 import { ThemedText } from '@/components/themed-text';
 import { fontFamily, palette, radius, spacing } from '@/theme';
 
@@ -39,23 +40,23 @@ export default function AccountsScreen() {
 
   return (
     <AppScreen>
-      <View style={styles.header}>
-        <ThemedText variant="title" accessibilityRole="header">
-          Accounts
-        </ThemedText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add Account"
-          onPress={() => router.push(`/account-new?type=${tab}` as Href)}
-          style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
-        >
-          <View style={styles.plus}>
-            <View style={styles.plusH} />
-            <View style={styles.plusV} />
-          </View>
-          <ThemedText style={styles.addText}>Add</ThemedText>
-        </Pressable>
-      </View>
+      <PanelHeader
+        title="Accounts"
+        right={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add Account"
+            onPress={() => router.push(`/account-new?type=${tab}` as Href)}
+            style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
+          >
+            <View style={styles.plus}>
+              <View style={styles.plusH} />
+              <View style={styles.plusV} />
+            </View>
+            <ThemedText style={styles.addText}>Add</ThemedText>
+          </Pressable>
+        }
+      />
 
       <View style={styles.tabs} accessibilityRole="tablist">
         {TABS.map((t) => {
@@ -101,7 +102,6 @@ export default function AccountsScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
