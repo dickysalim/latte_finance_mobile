@@ -18,7 +18,11 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Latte Finance",
+      "shortName": "Latte",
+      "backgroundColor": "#FFFFFF",
+      "themeColor": "#4A2B1B"
     },
     "plugins": [
       "expo-router",
