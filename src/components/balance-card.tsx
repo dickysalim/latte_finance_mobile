@@ -28,6 +28,7 @@ export function BalanceHero({ netBalance, changeFromLastMonth, children }: Props
   const change = `${up ? '+' : '-'}${formatRupiah(Math.abs(changeFromLastMonth))}`;
 
   return (
+    <View style={styles.float}>
     <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
       <HeroBackdrop />
       <View style={styles.inner}>
@@ -61,10 +62,21 @@ export function BalanceHero({ netBalance, changeFromLastMonth, children }: Props
         {children}
       </View>
     </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  /** Carries the drop shadow: the hero itself clips (overflow hidden), which would cut it off. */
+  float: {
+    width: '100%',
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
+    borderCurve: 'continuous',
+    backgroundColor: '#141517',
+    boxShadow: '0 8px 20px rgba(0, 0, 0, 0.22)',
+    zIndex: 1,
+  },
   hero: {
     width: '100%',
     alignItems: 'center',
