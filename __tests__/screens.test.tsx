@@ -235,11 +235,11 @@ describe('Accounts', () => {
 });
 
 describe('Add Account', () => {
-  it('the Accounts screen has a + Add Account button that opens the form on the current tab', async () => {
+  it('the Accounts screen has a + button (Add Account) that opens the form on the current tab', async () => {
     api.listAccounts.mockResolvedValue([]);
     await render(<AccountsScreen />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Saving' }));
-    await fireEvent.press(screen.getByRole('button', { name: '+ Add Account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     expect(mockPush).toHaveBeenCalledWith('/account-new?type=saving_account');
   });
 

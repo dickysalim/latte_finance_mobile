@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { listAccounts, onAccountsChanged, type Account, type AccountType } from '@/api';
 import { AccountCard } from '@/components/account-card';
 import { AppScreen } from '@/components/app-screen';
-import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { fontFamily, palette, radius, spacing } from '@/theme';
 
@@ -40,11 +39,19 @@ export default function AccountsScreen() {
 
   return (
     <AppScreen>
-      <ThemedText variant="title" accessibilityRole="header">
-        Accounts
-      </ThemedText>
-
-      <Button title="+ Add Account" onPress={() => router.push(`/account-new?type=${tab}` as Href)} />
+      <View style={styles.header}>
+        <ThemedText variant="title" accessibilityRole="header">
+          Accounts
+        </ThemedText>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add Account"
+          onPress={() => router.push(`/account-new?type=${tab}` as Href)}
+          style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
+        >
+          <ThemedText style={styles.addText}>+</ThemedText>
+        </Pressable>
+      </View>
 
       <View style={styles.tabs} accessibilityRole="tablist">
         {TABS.map((t) => {
@@ -90,6 +97,10 @@ export default function AccountsScreen() {
 }
 
 const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  add: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.lg, borderCurve: 'continuous', backgroundColor: palette.brand },
+  addPressed: { opacity: 0.8 },
+  addText: { fontFamily: fontFamily.bodyMedium, fontSize: 24, lineHeight: 28, color: palette.onBrand },
   tabs: {
     flexDirection: 'row',
     padding: 4,
