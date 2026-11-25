@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { ApiError } from '@/api';
 import HomeScreen from '@/app/(tabs)/index';
 import ConfigScreen from '@/app/(tabs)/config';
+import AccountsScreen from '@/app/(tabs)/accounts';
 import HouseholdScreen from '@/app/(tabs)/household';
 import LoginScreen from '@/app/login';
 import SignupScreen from '@/app/signup';
@@ -18,10 +19,10 @@ jest.mock('@/auth/provider', () => ({
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn() };
+  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock };
+const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -177,5 +178,48 @@ describe('Household', () => {
     mockMe = { household_id: 'h2', home_household_id: 'h1', household_owner_name: 'bob lee' };
     await render(<HouseholdScreen />);
     expect(screen.getByText('A household you joined')).toBeTruthy();
+  });
+});
+
+describe('Accounts', () => {
+  const account = (over: Record<string, unknown>) => ({
+    id: String(Math.random()), target_saving: null, credit_limit: null, bill_day: null, balance: 0, is_active: true, ...over,
+  });
+
+  it('has three tabs and lists the accounts of each type', async () => {
+    api.listAccounts.mockResolvedValue([
+      account({ name: 'Main Bank', type: 'bank_account', balance: 1_500_000 }),
+      account({ name: 'Card A', type: 'credit_card', credit_limit: 5_000_000, bill_day: 0, balance: -1_000_000 }),
+      account({ name: 'Card B', type: 'credit_card', credit_limit: 2_000_000, bill_day: 23, balance: 0 }),
+      account({ name: 'Rainy Day', type: 'saving_account', target_saving: 10_000_000, balance: 2_500_000 }),
+    ]);
+    await render(<AccountsScreen />);
+    expect(await screen.findByText('Main Bank')).toBeTruthy();
+    expect(screen.getByText('Rp 1.500.000')).toBeTruthy();
+    expect(screen.queryByText('Card A')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Credit Card' }));
+    expect(screen.getByText('Card A')).toBeTruthy();
+    expect(screen.getByText('Card B')).toBeTruthy();
+    expect(screen.getByText('Rp 1.000.000')).toBeTruthy();
+    expect(screen.getByText('Bill day unknown')).toBeTruthy();
+    expect(screen.getByText('Bill day 23')).toBeTruthy();
+    expect(screen.queryByText('Main Bank')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Saving' }));
+    expect(screen.getByText('Rainy Day')).toBeTruthy();
+    expect(screen.getByText('Target Rp 10.000.000')).toBeTruthy();
+  });
+
+  it('says so when a tab has no accounts, and when loading fails', async () => {
+    api.listAccounts.mockResolvedValueOnce([]);
+    await render(<AccountsScreen />);
+    expect(await screen.findByText('No bank accounts yet')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Saving' }));
+    expect(screen.getByText('No saving accounts yet')).toBeTruthy();
+
+    api.listAccounts.mockRejectedValueOnce(new Error('offline'));
+    await render(<AccountsScreen />);
+    expect(await screen.findByText('Could not load your accounts')).toBeTruthy();
   });
 });

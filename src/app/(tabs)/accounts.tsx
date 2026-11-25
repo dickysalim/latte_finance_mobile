@@ -1,5 +1,100 @@
-import { ComingSoon } from '@/components/coming-soon';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
+import { listAccounts, type Account, type AccountType } from '@/api';
+import { AccountCard } from '@/components/account-card';
+import { AppScreen } from '@/components/app-screen';
+import { ThemedText } from '@/components/themed-text';
+import { fontFamily, palette, radius, spacing } from '@/theme';
+
+const TABS: { type: AccountType; label: string; empty: string }[] = [
+  { type: 'bank_account', label: 'Balance', empty: 'No bank accounts yet' },
+  { type: 'credit_card', label: 'Credit Card', empty: 'No credit cards yet' },
+  { type: 'saving_account', label: 'Saving', empty: 'No saving accounts yet' },
+];
+
+/** Accounts (stories 14-17): one tab per account type, each listing its accounts. */
 export default function AccountsScreen() {
-  return <ComingSoon title="Accounts" note="Your bank, saving and credit card accounts will live here. They arrive in the next flow." />;
+  const [tab, setTab] = useState<AccountType>('bank_account');
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    listAccounts()
+      .then((list) => alive && (setAccounts(list), setFailed(false)))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [attempt]);
+
+  const current = TABS.find((t) => t.type === tab)!;
+  const shown = (accounts ?? []).filter((a) => a.type === tab);
+
+  return (
+    <AppScreen>
+      <ThemedText variant="title" accessibilityRole="header">
+        Accounts
+      </ThemedText>
+
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {TABS.map((t) => {
+          const selected = t.type === tab;
+          return (
+            <Pressable
+              key={t.type}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              onPress={() => setTab(t.type)}
+              style={[styles.tab, selected && styles.tabOn]}
+            >
+              <ThemedText style={[styles.tabText, selected && styles.tabTextOn]}>{t.label}</ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {failed ? (
+        <View style={styles.state}>
+          <ThemedText variant="bodyStrong">Could not load your accounts</ThemedText>
+          <Pressable accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
+            <ThemedText style={styles.retry}>Try again</ThemedText>
+          </Pressable>
+        </View>
+      ) : accounts === null ? (
+        <View style={styles.state}>
+          <ActivityIndicator color={palette.brand} />
+        </View>
+      ) : shown.length === 0 ? (
+        <View style={styles.state}>
+          <ThemedText variant="bodyStrong">{current.empty}</ThemedText>
+        </View>
+      ) : (
+        <View style={styles.list}>
+          {shown.map((a) => (
+            <AccountCard key={a.id} account={a} />
+          ))}
+        </View>
+      )}
+    </AppScreen>
+  );
 }
+
+const styles = StyleSheet.create({
+  tabs: {
+    flexDirection: 'row',
+    padding: 4,
+    gap: 4,
+    borderRadius: radius.full,
+    backgroundColor: palette.appBorder,
+  },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.full },
+  tabOn: { backgroundColor: palette.surface, boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)' },
+  tabText: { fontFamily: fontFamily.bodyMedium, fontSize: 14, color: palette.textMuted },
+  tabTextOn: { color: palette.textHeading },
+  list: { gap: spacing.md },
+  state: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
+  retry: { fontFamily: fontFamily.bodyMedium, fontSize: 14, color: palette.brand },
+});
