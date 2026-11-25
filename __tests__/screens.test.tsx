@@ -4,6 +4,7 @@ import { ApiError } from '@/api';
 import HomeScreen from '@/app/(tabs)/index';
 import ConfigScreen from '@/app/(tabs)/config';
 import AccountsScreen from '@/app/(tabs)/accounts';
+import NewAccountScreen from '@/app/account-new';
 import HouseholdScreen from '@/app/(tabs)/household';
 import LoginScreen from '@/app/login';
 import SignupScreen from '@/app/signup';
@@ -16,17 +17,26 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 jest.mock('@/auth/provider', () => ({
   useAuth: () => ({ me: mockMe, reload: mockReload, signOut: mockSignOut, status: 'ready' }),
 }));
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }),
+  useLocalSearchParams: () => mockParams,
+}));
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn() };
+  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock };
+const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockMe = null;
+  mockParams = {};
 });
 
 describe('Home', () => {
@@ -221,5 +231,48 @@ describe('Accounts', () => {
     api.listAccounts.mockRejectedValueOnce(new Error('offline'));
     await render(<AccountsScreen />);
     expect(await screen.findByText('Could not load your accounts')).toBeTruthy();
+  });
+});
+
+describe('Add Account', () => {
+  it('the Accounts screen has a + Add Account button that opens the form on the current tab', async () => {
+    api.listAccounts.mockResolvedValue([]);
+    await render(<AccountsScreen />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Saving' }));
+    await fireEvent.press(screen.getByRole('button', { name: '+ Add Account' }));
+    expect(mockPush).toHaveBeenCalledWith('/account-new?type=saving_account');
+  });
+
+  it('adds a bank account with an opening balance and goes back', async () => {
+    api.createAccount.mockResolvedValue('id-1');
+    await render(<NewAccountScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Main Bank');
+    await fireEvent.changeText(screen.getByLabelText('Opening balance (Rp)'), '1.500a000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Main Bank', type: 'bank_account', opening_balance: 1500000 }));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it('a credit card needs a limit; an empty bill day is sent as 0 (unknown)', async () => {
+    mockParams = { type: 'credit_card' };
+    api.createAccount.mockResolvedValue('id-2');
+    await render(<NewAccountScreen />);
+    expect(screen.queryByLabelText('Opening balance (Rp)')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Travel Card');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    expect(await screen.findByText('Enter the card limit')).toBeTruthy();
+    expect(api.createAccount).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Credit limit (Rp)'), '10000000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Travel Card', type: 'credit_card', credit_limit: 10000000, bill_day: 0 }));
+  });
+
+  it('shows the server answer when the name is already used', async () => {
+    api.createAccount.mockRejectedValue(new ApiError(409, 'account_name_taken', 'Account name already used'));
+    await render(<NewAccountScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Main');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add account' }));
+    expect(await screen.findByText('Account name already used')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

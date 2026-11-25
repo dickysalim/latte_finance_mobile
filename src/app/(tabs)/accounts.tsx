@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { listAccounts, type Account, type AccountType } from '@/api';
+import { listAccounts, onAccountsChanged, type Account, type AccountType } from '@/api';
 import { AccountCard } from '@/components/account-card';
 import { AppScreen } from '@/components/app-screen';
+import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { fontFamily, palette, radius, spacing } from '@/theme';
 
@@ -15,6 +17,7 @@ const TABS: { type: AccountType; label: string; empty: string }[] = [
 
 /** Accounts (stories 14-17): one tab per account type, each listing its accounts. */
 export default function AccountsScreen() {
+  const router = useRouter();
   const [tab, setTab] = useState<AccountType>('bank_account');
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -30,6 +33,8 @@ export default function AccountsScreen() {
     };
   }, [attempt]);
 
+  useEffect(() => onAccountsChanged(() => setAttempt((n) => n + 1)), []);
+
   const current = TABS.find((t) => t.type === tab)!;
   const shown = (accounts ?? []).filter((a) => a.type === tab);
 
@@ -38,6 +43,8 @@ export default function AccountsScreen() {
       <ThemedText variant="title" accessibilityRole="header">
         Accounts
       </ThemedText>
+
+      <Button title="+ Add Account" onPress={() => router.push(`/account-new?type=${tab}` as Href)} />
 
       <View style={styles.tabs} accessibilityRole="tablist">
         {TABS.map((t) => {
