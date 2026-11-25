@@ -1,31 +1,30 @@
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { useAuth } from '@/auth/provider';
 import { AppScreen } from '@/components/app-screen';
-import { BalanceCard } from '@/components/balance-card';
-import { BellIcon } from '@/components/icons';
+import { BalanceHero } from '@/components/balance-card';
+import { MonthSlider, recentMonths } from '@/components/month-slider';
 import { ThemedText } from '@/components/themed-text';
-import { householdLabel } from '@/lib/displayName';
 import { palette, radius, spacing } from '@/theme';
 
-/** Home (story 57). Accounts and transactions are not built yet, so the balance is 0 and the list is empty. */
+// Mock numbers until accounts and transactions exist (stories 14-17, 22-27): each month back is a bit lower.
+const MONTH_COUNT = 12;
+const mockNetBalance = (monthsAgo: number) => 48_250_000 - monthsAgo * 2_400_000;
+const mockChange = (monthsAgo: number) => 3_120_000 - monthsAgo * 400_000;
+
+/** Home (story 57). The list is empty until transactions are built. */
 export default function HomeScreen() {
-  const { me } = useAuth();
-  const household = householdLabel(me?.household_owner_name);
+  const months = useMemo(() => recentMonths(new Date(), MONTH_COUNT), []);
+  const [selectedKey, setSelectedKey] = useState(months[months.length - 1].key);
+  const monthsAgo = months.length - 1 - months.findIndex((m) => m.key === selectedKey);
 
   return (
-    <AppScreen>
-      <View style={styles.header}>
-        <ThemedText variant="bodyStrong" style={styles.household}>
-          {household}
-        </ThemedText>
-        <View accessibilityLabel="Notifications" style={styles.bell}>
-          <BellIcon color={palette.textHeading} />
-        </View>
-      </View>
-
-      <BalanceCard amount={0} />
-
+    <AppScreen hero={(
+        <BalanceHero netBalance={mockNetBalance(monthsAgo)} changeFromLastMonth={mockChange(monthsAgo)}>
+          <MonthSlider months={months} selectedKey={selectedKey} onSelect={setSelectedKey} />
+        </BalanceHero>
+      )}
+    >
       <View style={styles.panel}>
         <ThemedText variant="headline">Recent Transactions</ThemedText>
         <View style={styles.empty}>
@@ -40,19 +39,6 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
-  household: { flex: 1 },
-  bell: {
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: palette.appBorder,
-    backgroundColor: palette.surface,
-    boxShadow: '0 4px 12px rgba(74, 43, 27, 0.1)',
-  },
   panel: {
     gap: spacing.md,
     padding: spacing.lg,

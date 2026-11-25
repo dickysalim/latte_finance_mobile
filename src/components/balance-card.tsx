@@ -1,43 +1,99 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatRupiah } from '@/lib/money';
-import { fontFamily, palette, radius, spacing } from '@/theme';
-import { EyeIcon } from './icons';
+import { fontFamily, maxContentWidth, palette, radius, spacing } from '@/theme';
+import { HeroBackdrop } from './hero-backdrop';
+import { BellIcon, EyeIcon } from './icons';
 import { ThemedText } from './themed-text';
 
-/** The chocolate card on Home. The eye hides the amount on the screen only. */
-export function BalanceCard({ amount }: { amount: number }) {
+type Props = {
+  /** Net balance in whole rupiah. */
+  netBalance: number;
+  /** Net balance now minus net balance a month ago, in whole rupiah. */
+  changeFromLastMonth: number;
+  /** Shown under the change line, inside the hero. */
+  children?: ReactNode;
+};
+
+const UP = '#8EE3A8';
+const DOWN = '#FF9C94';
+
+/** Dark grey hero at the top of Home: Net Balance, the headline number and the change since last month. */
+export function BalanceHero({ netBalance, changeFromLastMonth, children }: Props) {
+  const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useState(false);
+  const up = changeFromLastMonth >= 0;
+  const change = `${up ? '+' : '-'}${formatRupiah(Math.abs(changeFromLastMonth))}`;
+
   return (
-    <View style={styles.card}>
-      <View style={styles.row}>
-        <ThemedText style={styles.label}>Total Balance</ThemedText>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
-          hitSlop={10}
-          onPress={() => setHidden((h) => !h)}
-        >
-          <EyeIcon color={palette.onBrandMuted} off={hidden} />
-        </Pressable>
+    <View style={[styles.hero, { paddingTop: insets.top + spacing.md }]}>
+      <HeroBackdrop />
+      <View style={styles.inner}>
+        <View style={styles.topRow}>
+          <View accessibilityLabel="Notifications" style={styles.bell}>
+            <BellIcon color={palette.onBrand} />
+          </View>
+        </View>
+        <View style={styles.body}>
+          <View style={styles.labelRow}>
+            <ThemedText style={styles.label}>Net Balance</ThemedText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
+              hitSlop={10}
+              onPress={() => setHidden((h) => !h)}
+            >
+              <EyeIcon color={palette.onBrandMuted} off={hidden} />
+            </Pressable>
+          </View>
+          <ThemedText accessibilityLabel={hidden ? 'Balance hidden' : undefined} style={styles.amount}>
+            {hidden ? 'Rp ••••••' : formatRupiah(netBalance)}
+          </ThemedText>
+          <View style={styles.changePill}>
+            <ThemedText style={[styles.change, { color: up ? UP : DOWN }]}>
+              {hidden ? '••••' : `${up ? '▲' : '▼'} ${change}`}
+            </ThemedText>
+            <ThemedText style={styles.changeNote}>compared to last month</ThemedText>
+          </View>
+        </View>
+        {children}
       </View>
-      <ThemedText accessibilityLabel={hidden ? 'Balance hidden' : undefined} style={styles.amount}>
-        {hidden ? 'Rp ••••••' : formatRupiah(amount)}
-      </ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg + 4,
+  hero: {
+    width: '100%',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xl,
+    borderBottomLeftRadius: 36,
+    borderBottomRightRadius: 36,
     borderCurve: 'continuous',
-    backgroundColor: palette.brand,
+    overflow: 'hidden',
+    backgroundColor: '#141517',
   },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontFamily: fontFamily.bodyMedium, fontSize: 15, color: palette.onBrandMuted },
-  amount: { fontFamily: fontFamily.headingBold, fontSize: 38, lineHeight: 46, letterSpacing: -0.6, color: palette.onBrand },
+  inner: { width: '100%', maxWidth: maxContentWidth },
+  topRow: { alignItems: 'flex-end' },
+  bell: {
+    width: 46,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
+  },
+  body: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 38 },
+  label: { fontFamily: fontFamily.bodyMedium, fontSize: 16, color: palette.onBrandMuted },
+  amount: { fontFamily: fontFamily.headingBold, fontSize: 40, lineHeight: 48, letterSpacing: -0.8, color: palette.onBrand, textAlign: 'center' },
+  changePill: { alignItems: 'center', gap: 2 },
+  change: { fontFamily: fontFamily.bodyMedium, fontSize: 15 },
+  changeNote: { fontFamily: fontFamily.body, fontSize: 13, color: palette.onBrandMuted },
 });

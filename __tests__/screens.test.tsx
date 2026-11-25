@@ -11,6 +11,7 @@ const mockReload = jest.fn();
 const mockSignOut = jest.fn();
 let mockMe: unknown = null;
 
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('@/auth/provider', () => ({
   useAuth: () => ({ me: mockMe, reload: mockReload, signOut: mockSignOut, status: 'ready' }),
 }));
@@ -28,14 +29,16 @@ beforeEach(() => {
 });
 
 describe('Home', () => {
-  it('shows the household, the bell, a zero balance and an empty list, and no greeting', async () => {
+  it('shows no household name, the bell, the net balance with its change and an empty list, and no greeting', async () => {
     mockMe = { name: 'anne-marie de vries', household_owner_name: 'alice smith' };
     await render(<HomeScreen />);
     expect(screen.queryByText(/^Good (morning|afternoon|evening)/)).toBeNull();
     expect(screen.getByLabelText('Notifications')).toBeTruthy();
-    expect(screen.getByText("Alice Smith's household")).toBeTruthy();
-    expect(screen.getByText('Total Balance')).toBeTruthy();
-    expect(screen.getByText('Rp 0')).toBeTruthy();
+    expect(screen.queryByText("Alice Smith's household")).toBeNull();
+    expect(screen.getByText('Net Balance')).toBeTruthy();
+    expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
+    expect(screen.getByText('▲ +Rp 3.120.000')).toBeTruthy();
+    expect(screen.getByText('compared to last month')).toBeTruthy();
     expect(screen.getByText('Recent Transactions')).toBeTruthy();
     expect(screen.getByText('No transactions yet')).toBeTruthy();
   });
@@ -44,9 +47,35 @@ describe('Home', () => {
     mockMe = { name: 'alice', household_owner_name: 'alice' };
     await render(<HomeScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Hide balance' }));
-    expect(screen.queryByText('Rp 0')).toBeNull();
+    expect(screen.queryByText('Rp 48.250.000')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Show balance' }));
-    expect(screen.getByText('Rp 0')).toBeTruthy();
+    expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
+  });
+});
+
+describe('Home month slider', () => {
+  const selectedMonth = () =>
+    screen.getAllByRole('button', { name: /^Month / }).findIndex((b) => b.props.accessibilityState.selected);
+
+  it('starts on the current month, steps with the arrows, jumps by tapping a month, and stops at the ends', async () => {
+    mockMe = { name: 'alice', household_owner_name: 'alice' };
+    await render(<HomeScreen />);
+    expect(screen.getAllByRole('button', { name: /^Month / })).toHaveLength(12);
+    expect(selectedMonth()).toBe(11);
+    expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(true);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+    expect(selectedMonth()).toBe(10);
+    expect(screen.getByText('Rp 45.850.000')).toBeTruthy();
+    expect(screen.getByText('▲ +Rp 2.720.000')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
+
+    await fireEvent.press(screen.getAllByRole('button', { name: /^Month / })[0]);
+    expect(selectedMonth()).toBe(0);
+    expect(screen.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true);
   });
 });
 
