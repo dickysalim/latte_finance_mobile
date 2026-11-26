@@ -26,3 +26,5 @@ export const motion = {
 
 export const maxContentWidth = 440;
 export const controlHeight = 48;
+/** Anything pinned to the bottom of the screen sits this far above the bottom edge of the viewport. */
+export const stickyBottom = 46;

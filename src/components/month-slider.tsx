@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -57,6 +58,16 @@ export function MonthSlider({ months, selectedKey, onSelect }: Props) {
     return () => timers.forEach(clearTimeout);
   }, [index, width]);
   useEffect(() => () => void (settle.current && clearTimeout(settle.current)), []);
+  // Coming back from a page over this one, the web scroll box can move by itself. That is not a pick:
+  // lock, then centre the picked month again.
+  useFocusEffect(
+    useCallback(() => {
+      if (!positioned.current) return;
+      lockedUntil.current = Date.now() + PROGRAMMATIC_MS;
+      const timer = setTimeout(() => moveTo(index, false), 350);
+      return () => clearTimeout(timer);
+    }, [index]),
+  );
 
   function onScroll(x: number) {
     if (Date.now() < lockedUntil.current) return;

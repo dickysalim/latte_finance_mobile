@@ -22,7 +22,7 @@
       "name": "Latte Finance",
       "shortName": "Latte",
       "backgroundColor": "#FFFFFF",
-      "themeColor": "#4A2B1B"
+      "themeColor": "#3F6212"
     },
     "plugins": [
       "expo-router",

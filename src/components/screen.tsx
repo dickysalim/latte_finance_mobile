@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { maxContentWidth, motion, palette, spacing } from '@/theme';
+import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
 
 /**
  * Page frame: warm background, one centred column, keyboard aware.
  * The content rises in once on mount (Reanimated drops this to a fade when the user asked for reduced motion).
  */
 export function Screen({ children, align = 'center', footer }: { children: ReactNode; align?: 'center' | 'top'; footer?: ReactNode }) {
+  const insets = useSafeAreaInsets();
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -23,8 +24,9 @@ export function Screen({ children, align = 'center', footer }: { children: React
             {children}
           </Animated.View>
         </ScrollView>
+        {/* The safe area view already pads by the bottom inset, so the footer adds only the rest of the distance. */}
         {footer ? (
-          <View style={styles.footer}>
+          <View style={[styles.footer, { paddingBottom: Math.max(0, stickyBottom - insets.bottom) }]}>
             <View style={styles.footerInner}>{footer}</View>
           </View>
         ) : null}
@@ -50,7 +52,7 @@ const styles = StyleSheet.create({
   },
   scrollTop: { justifyContent: 'flex-start' },
   // Pinned under the scrolling content, so the main button never moves when the form above it grows or shrinks.
-  footer: { alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: palette.background },
+  footer: { alignItems: 'center', paddingHorizontal: spacing.md, paddingTop: spacing.md, backgroundColor: palette.background },
   footerInner: { width: '100%', maxWidth: maxContentWidth, gap: spacing.sm },
   content: { width: '100%', maxWidth: maxContentWidth, gap: spacing.lg },
 });

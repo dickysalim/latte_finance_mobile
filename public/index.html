@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
     <!-- What makes the browser treat the site as an installable app (PWA): manifest, icons, service worker. -->
-    <meta name="theme-color" content="#4A2B1B" />
+    <meta name="theme-color" content="#3F6212" />
     <meta name="description" content="Household money tracking." />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -25,6 +25,11 @@
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {
         overflow: hidden;
+      }
+      /* The navigator sets a body height from window.innerHeight on touch devices. A stale reading there
+         made the page two screens tall and pushed the tab bar out of view, so the page height is pinned. */
+      body {
+        height: 100% !important;
       }
       /* These styles make the root element full-height */
       #root {

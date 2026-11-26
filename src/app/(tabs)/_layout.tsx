@@ -1,18 +1,30 @@
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter, type Href } from 'expo-router';
 
 import { FloatingTabBar } from '@/components/floating-tab-bar';
 import { palette } from '@/theme';
 
-/** The signed-in app. The order here is the order of the bar: Home, Solms, Accounts, Household, Config. */
+/** The signed-in app. The order here is the order of the bar: Home, Accounts, Solms (centre), Household, Config. */
 export default function TabsLayout() {
+  const router = useRouter();
+
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: palette.appBackground } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="solms" options={{ title: 'Solms' }} />
       <Tabs.Screen name="accounts" options={{ title: 'Accounts' }} />
+      {/* Solms is not a tab page: pressing it opens the chat over the whole screen, without the bar. */}
+      <Tabs.Screen
+        name="solms"
+        options={{ title: 'Solms' }}
+        listeners={{
+          tabPress: (event) => {
+            event.preventDefault();
+            router.push('/solms-chat' as Href);
+          },
+        }}
+      />
       <Tabs.Screen name="household" options={{ title: 'Household' }} />
       <Tabs.Screen name="config" options={{ title: 'Config' }} />
     </Tabs>

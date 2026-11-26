@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { listAccounts, onAccountsChanged, type Account, type AccountType } from '@/api';
 import { AccountCard } from '@/components/account-card';
 import { AppScreen } from '@/components/app-screen';
+import { Pager } from '@/components/pager';
 import { PanelHeader } from '@/components/panel-header';
 import { ThemedText } from '@/components/themed-text';
 import { fontFamily, palette, radius, spacing } from '@/theme';
@@ -15,13 +16,16 @@ const TABS: { type: AccountType; label: string; empty: string }[] = [
   { type: 'saving_account', label: 'Saving', empty: 'No saving accounts yet' },
 ];
 
-/** Accounts (stories 14-17): one tab per account type, each listing its accounts. */
+const PAGE_SIZE = 20;
+
+/** Accounts (stories 14-17): one tab per account type, each listing its accounts, 20 to a page. */
 export default function AccountsScreen() {
   const router = useRouter();
   const [tab, setTab] = useState<AccountType>('bank_account');
   const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -37,6 +41,9 @@ export default function AccountsScreen() {
 
   const current = TABS.find((t) => t.type === tab)!;
   const shown = (accounts ?? []).filter((a) => a.type === tab);
+  const pages = Math.ceil(shown.length / PAGE_SIZE);
+  // A refresh can leave fewer pages than the one we were on.
+  const at = Math.max(0, Math.min(page, pages - 1));
 
   return (
     <AppScreen>
@@ -66,7 +73,10 @@ export default function AccountsScreen() {
               key={t.type}
               accessibilityRole="tab"
               accessibilityState={{ selected }}
-              onPress={() => setTab(t.type)}
+              onPress={() => {
+                setTab(t.type);
+                setPage(0);
+              }}
               style={[styles.tab, selected && styles.tabOn]}
             >
               <ThemedText style={[styles.tabText, selected && styles.tabTextOn]}>{t.label}</ThemedText>
@@ -92,9 +102,10 @@ export default function AccountsScreen() {
         </View>
       ) : (
         <View style={styles.list}>
-          {shown.map((a) => (
+          {shown.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((a) => (
             <AccountCard key={a.id} account={a} />
           ))}
+          <Pager page={at} pages={pages} onChange={setPage} />
         </View>
       )}
     </AppScreen>
@@ -110,7 +121,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     backgroundColor: palette.brand,
-    boxShadow: '0 3px 8px rgba(74, 43, 27, 0.3)',
+    boxShadow: '0 3px 8px rgba(63, 98, 18, 0.3)',
   },
   addPressed: { opacity: 0.8 },
   addText: { fontFamily: fontFamily.bodyMedium, fontSize: 15, color: palette.onBrand },

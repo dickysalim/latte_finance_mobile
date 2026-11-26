@@ -6,6 +6,8 @@ import ConfigScreen from '@/app/(tabs)/config';
 import AccountsScreen from '@/app/(tabs)/accounts';
 import NewAccountScreen from '@/app/account-new';
 import HouseholdScreen from '@/app/(tabs)/household';
+import SolmsChatScreen from '@/app/solms-chat';
+import ManageSectionScreen from '@/app/manage/[section]';
 import LoginScreen from '@/app/login';
 import SignupScreen from '@/app/signup';
 
@@ -24,6 +26,7 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: () => {},
 }));
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/api', () => {
@@ -177,23 +180,82 @@ describe('SignupScreen', () => {
   });
 });
 
-describe('Household', () => {
-  it('says whose household it is and whether it is her own', async () => {
-    mockMe = { household_id: 'h1', home_household_id: 'h1', household_owner_name: 'alice smith' };
+describe('Household menu', () => {
+  it('lists the five choices and opens the one pressed', async () => {
     await render(<HouseholdScreen />);
-    expect(screen.getByText("Alice Smith's household")).toBeTruthy();
-    expect(screen.getByText('Your own household')).toBeTruthy();
+    for (const name of ['Recurring', 'Debts & Loan', 'Credit Card Bills', 'Budget', 'Household Member']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Debts & Loan' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/loans');
   });
-  it('says so when she joined someone else', async () => {
-    mockMe = { household_id: 'h2', home_household_id: 'h1', household_owner_name: 'bob lee' };
-    await render(<HouseholdScreen />);
-    expect(screen.getByText('A household you joined')).toBeTruthy();
+
+  it('shows a titled placeholder with Back', async () => {
+    mockParams = { section: 'budgets' };
+    await render(<ManageSectionScreen />);
+    expect(screen.getByRole('header', { name: 'Budget' })).toBeTruthy();
+    expect(screen.getByText('Not built yet')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe('Solms chat', () => {
+  it('shows the mock chat, replies to a message and goes Back', async () => {
+    await render(<SolmsChatScreen />);
+    expect(screen.queryByRole('header', { name: 'Solms' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello there');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByText('Hello there')).toBeTruthy();
+    expect(screen.getByText('Hello! Good to see you. (Preview: nothing is saved.)')).toBeTruthy();
+    expect(screen.getByText('Solms says hello')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe('Solms moods', () => {
+  it('acts out what the message asks for', async () => {
+    await render(<SolmsChatScreen />);
+    for (const [message, caption] of [
+      ['I overspent', 'Solms is panicking'],
+      ['find my receipt', 'Solms is searching documents'],
+      ['remind me tomorrow', 'Solms is taking notes'],
+      ['I bought coffee', 'Solms is writing it into the app'],
+    ]) {
+      await fireEvent.changeText(screen.getByLabelText('Message'), message);
+      await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      expect(screen.getByText(caption)).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Preview Greet' }));
+    expect(screen.getByText('Solms says hello')).toBeTruthy();
   });
 });
 
 describe('Accounts', () => {
   const account = (over: Record<string, unknown>) => ({
     id: String(Math.random()), target_saving: null, credit_limit: null, bill_day: null, balance: 0, is_active: true, ...over,
+  });
+
+  it('shows 20 cards a page and starts a tab at page 1', async () => {
+    const many = Array.from({ length: 45 }, (_, i) => account({ name: `Bank ${i + 1}`, type: 'bank_account' }));
+    api.listAccounts.mockResolvedValue(many);
+    await render(<AccountsScreen />);
+    expect(await screen.findByText('Page 1 of 3')).toBeTruthy();
+    expect(screen.getByText('Bank 20')).toBeTruthy();
+    expect(screen.queryByText('Bank 21')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Next page' }));
+    expect(screen.getByText('Bank 21')).toBeTruthy();
+    expect(screen.queryByText('Bank 20')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next page' }));
+    expect(screen.getByText('Page 3 of 3')).toBeTruthy();
+    expect(screen.getByText('Bank 45')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Saving' }));
+    expect(screen.queryByText(/^Page /)).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Balance' }));
+    expect(screen.getByText('Page 1 of 3')).toBeTruthy();
   });
 
   it('has three tabs and lists the accounts of each type', async () => {

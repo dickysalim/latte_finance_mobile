@@ -2,26 +2,27 @@ import type { Tabs } from 'expo-router';
 import type { ComponentProps, ReactElement } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { fontFamily, maxContentWidth, palette, spacing } from '@/theme';
+import { fontFamily, maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
 import { ChatIcon, GearIcon, HomeIcon, HouseholdIcon, WalletIcon } from './icons';
 import { ThemedText } from './themed-text';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-const items: Record<string, { label: string; icon: (color: string) => ReactElement }> = {
+const items: Record<string, { label: string; icon: (color: string) => ReactElement; featured?: boolean }> = {
   index: { label: 'Home', icon: (c) => <HomeIcon color={c} /> },
-  solms: { label: 'Solms', icon: (c) => <ChatIcon color={c} /> },
   accounts: { label: 'Accounts', icon: (c) => <WalletIcon color={c} /> },
+  solms: { label: 'Solms', icon: (c) => <ChatIcon color={c} />, featured: true },
   household: { label: 'Household', icon: (c) => <HouseholdIcon color={c} /> },
   config: { label: 'Config', icon: (c) => <GearIcon color={c} /> },
 };
 
 /**
  * The bar of the signed-in app: a white rounded square that floats above the bottom edge,
- * five equal items, the active one on a soft chocolate tile.
+ * five equal items, the active one on a soft olive tile. The centre item (Solms) is featured:
+ * its icon and label sit inside a raised olive circle.
  */
 export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
-  const bottom = Math.max(insets.bottom, spacing.sm) + spacing.sm;
+  const bottom = Math.max(insets.bottom, stickyBottom);
 
   function open(key: string, focused: boolean) {
     const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
@@ -35,7 +36,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
           const focused = state.index === index;
           const item = items[route.name];
           if (!item) return null;
-          const color = focused ? palette.brand : palette.textHint;
+          const color = palette.textHeading;
           return (
             <Pressable
               key={route.key}
@@ -45,10 +46,17 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
               onPress={() => open(route.key, focused)}
               style={styles.slot}
             >
-              <View style={[styles.tile, focused && styles.tileActive]}>
-                {item.icon(color)}
-                <ThemedText style={[styles.label, { color }]}>{item.label}</ThemedText>
-              </View>
+              {item.featured ? (
+                <View style={styles.circle}>
+                  {item.icon(palette.onBrand)}
+                  <ThemedText style={[styles.label, { color: palette.onBrand }]}>{item.label}</ThemedText>
+                </View>
+              ) : (
+                <View style={[styles.tile, focused && styles.tileActive]}>
+                  {item.icon(color)}
+                  <ThemedText style={[styles.label, { color }]}>{item.label}</ThemedText>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -58,7 +66,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
 }
 
 /** Space the page leaves under its content so nothing hides behind the bar. */
-export const TAB_BAR_ROOM = 100;
+export const TAB_BAR_ROOM = 132;
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.md },
@@ -74,7 +82,7 @@ const styles = StyleSheet.create({
     borderColor: palette.appBorder,
     backgroundColor: palette.surface,
     ...(Platform.OS === 'web'
-      ? { boxShadow: `0 10px 30px ${palette.brandShadow}, 0 2px 6px rgba(42, 27, 18, 0.06)` }
+      ? { boxShadow: `0 10px 30px ${palette.brandShadow}, 0 2px 6px rgba(36, 42, 24, 0.06)` }
       : { shadowColor: palette.brand, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 }),
   },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -88,5 +96,19 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   tileActive: { backgroundColor: palette.brandTint },
+  // The negative margins lift the circle above the bar without making the bar taller.
+  circle: {
+    width: 68,
+    height: 68,
+    marginTop: -24,
+    marginBottom: -2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 34,
+    borderWidth: 4,
+    borderColor: palette.surface,
+    backgroundColor: palette.brand,
+    boxShadow: '0 6px 14px rgba(63, 98, 18, 0.35)',
+  },
   label: { fontFamily: fontFamily.bodySemiBold, fontSize: 11, lineHeight: 14 },
 });
