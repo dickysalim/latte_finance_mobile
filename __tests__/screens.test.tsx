@@ -8,6 +8,10 @@ import NewAccountScreen from '@/app/account-new';
 import HouseholdScreen from '@/app/(tabs)/household';
 import SolmsChatScreen from '@/app/solms-chat';
 import ManageSectionScreen from '@/app/manage/[section]';
+import PasswordScreen from '@/app/manage/password';
+import DeleteAccountScreen from '@/app/manage/delete-account';
+import ProfileScreen from '@/app/manage/profile';
+import SettingsScreen from '@/app/manage/settings';
 import LoginScreen from '@/app/login';
 import SignupScreen from '@/app/signup';
 
@@ -31,10 +35,10 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn() };
+  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock };
+const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -94,13 +98,13 @@ describe('Home month slider', () => {
 });
 
 describe('Config', () => {
-  it('shows name, username, email and household, and logs out', async () => {
+  it('shows name and username only, and logs out', async () => {
     mockMe = { name: 'anne-marie de vries', username: 'anne.marie', email: 'anne@example.com', household_owner_name: 'alice smith' };
     await render(<ConfigScreen />);
     expect(screen.getByText('Anne-Marie De Vries')).toBeTruthy();
     expect(screen.getByText('@anne.marie')).toBeTruthy();
-    expect(screen.getByText('anne@example.com')).toBeTruthy();
-    expect(screen.getByText("Alice Smith's household")).toBeTruthy();
+    expect(screen.queryByText('anne@example.com')).toBeNull();
+    expect(screen.queryByText("Alice Smith's household")).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
     expect(mockSignOut).toHaveBeenCalled();
   });
@@ -183,7 +187,7 @@ describe('SignupScreen', () => {
 describe('Household menu', () => {
   it('lists the five choices and opens the one pressed', async () => {
     await render(<HouseholdScreen />);
-    for (const name of ['Recurring', 'Debts & Loan', 'Credit Card Bills', 'Budget', 'Household Member']) {
+    for (const name of ['Recurring', 'Debts & Loan', 'Credit Card Bills', 'Budget', 'Category', 'Household Member']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
     await fireEvent.press(screen.getByRole('button', { name: 'Debts & Loan' }));
@@ -197,6 +201,105 @@ describe('Household menu', () => {
     expect(screen.getByText('Not built yet')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe('Edit profile and household settings', () => {
+  it('opens both from the Config tab', async () => {
+    await render(<ConfigScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'My Profile' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/profile');
+    await fireEvent.press(screen.getByRole('button', { name: 'Household Settings' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/settings');
+  });
+
+  it('saves the cleaned name and username, reads me again and goes back', async () => {
+    mockMe = { name: 'alice', username: 'alice', email: 'alice@example.com', date_of_birth_declined: false };
+    api.updateProfile.mockResolvedValue({});
+    await render(<ProfileScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Bob  Smith');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.updateProfile).toHaveBeenCalledWith({ name: 'bob smith', username: 'alice', date_of_birth_declined: false, date_of_birth: '' });
+    expect(mockReload).toHaveBeenCalled();
+  });
+
+  it('saves gender and date of birth, refuses an impossible date, and can decline it', async () => {
+    mockMe = { name: 'alice', username: 'alice', email: 'alice@example.com', gender: null, date_of_birth: null, date_of_birth_declined: false };
+    api.updateProfile.mockResolvedValue({});
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Female' }));
+    await fireEvent.changeText(screen.getByLabelText('Date of Birth'), '19900230');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Enter a real date, YYYY-MM-DD, not in the future')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Prefer not to say my date of birth' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.updateProfile).toHaveBeenCalledWith({ name: 'alice', username: 'alice', gender: 'female', date_of_birth_declined: true });
+  });
+
+  it('lets the owner name the household', async () => {
+    mockMe = { is_owner: true, household_name: null, household_owner_name: 'alice' };
+    api.getSetting.mockResolvedValue({ cycle_start_day: 1, savings_target_amount: 0, savings_target_metrics: 'net_balance', timezone: 'Asia/Jakarta' });
+    api.updateSetting.mockResolvedValue({});
+    api.updateHousehold.mockResolvedValue({});
+    await render(<SettingsScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Household name'), 'The Latte House');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.updateHousehold).toHaveBeenCalledWith('The Latte House');
+  });
+
+  it('titles the Household tab with the name', async () => {
+    mockMe = { household_name: 'The Latte House', household_owner_name: 'alice' };
+    await render(<HouseholdScreen />);
+    expect(screen.getByRole('header', { name: 'The Latte House' })).toBeTruthy();
+  });
+
+  it('shows the saved settings and saves the changes', async () => {
+    api.getSetting.mockResolvedValue({ cycle_start_day: 1, savings_target_amount: 0, savings_target_metrics: 'net_balance', timezone: 'Asia/Jakarta' });
+    api.updateSetting.mockResolvedValue({});
+    await render(<SettingsScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Cycle start day'), '40');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Cycle start day must be 1 to 31')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Cycle start day'), '25');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Net Worth' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.updateSetting).toHaveBeenCalledWith({ cycle_start_day: 25, savings_target_amount: 0, savings_target_metrics: 'net_worth', timezone: 'Asia/Jakarta' });
+  });
+});
+
+describe('Password and account', () => {
+  it('Config opens Change Password and Delete account', async () => {
+    await render(<ConfigScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Change Password' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/password');
+    await fireEvent.press(screen.getByRole('link', { name: 'Delete account' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/delete-account');
+  });
+
+  it('changes the password', async () => {
+    mockMe = { username: 'alice', has_password: true };
+    api.changePassword.mockResolvedValue({});
+    await render(<PasswordScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Current password'), 'Sturdy-Pass-123');
+    await fireEvent.changeText(screen.getByLabelText('New password'), 'Another-Pass-456');
+    await fireEvent.changeText(screen.getByLabelText('Repeat password'), 'Another-Pass-456');
+    await fireEvent.press(screen.getByRole('button', { name: 'Change Password' }));
+    expect(await screen.findByText('Password changed. Your other devices are logged out.')).toBeTruthy();
+  });
+
+  it('asks for the password before deleting, then logs out', async () => {
+    mockMe = { has_password: true };
+    api.deactivateAccount.mockResolvedValue({});
+    await render(<DeleteAccountScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
+    expect(api.deactivateAccount).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Current password'), 'Sturdy-Pass-123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
   });
 });
 

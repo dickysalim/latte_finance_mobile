@@ -46,6 +46,8 @@ export function refreshSession(): Promise<void> {
 }
 
 async function doRefresh(): Promise<void> {
+  // A page opened directly asks before the app has restored the session: read the stored token first.
+  refreshToken ??= await loadRefreshToken();
   if (!refreshToken) {
     await endSession();
     throw new ApiError(401, 'session_ended', 'Please login again');

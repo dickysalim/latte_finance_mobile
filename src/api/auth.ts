@@ -7,12 +7,23 @@ export type LoginReply = {
   profile_needed: boolean;
 };
 
+export type Gender = 'male' | 'female' | 'prefer_not_to_say';
+
 export type Me = {
   id: string;
   email: string;
   username: string | null;
   name: string;
+  /** null: not answered. */
+  gender: Gender | null;
+  /** YYYY-MM-DD, or null. */
+  date_of_birth: string | null;
+  /** True: prefers not to say. */
+  date_of_birth_declined: boolean;
   household_id: string | null;
+  /** null: the app shows the owner's name followed by 's household. */
+  household_name: string | null;
+  is_owner: boolean;
   /** Stored lowercase. Show it with displayName(). */
   household_owner_name: string | null;
   home_household_id: string | null;

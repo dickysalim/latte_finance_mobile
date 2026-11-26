@@ -24,6 +24,7 @@ function StrengthMeter({ password, username }: { password: string; username: str
 }
 
 type Props = {
+  label?: string;
   password: string;
   repeat: string;
   onPassword: (text: string) => void;
@@ -36,12 +37,12 @@ type Props = {
 };
 
 /** New-password pair: the password with a strength meter, then the same password again. */
-export function PasswordFields({ password, repeat, onPassword, onRepeat, passwordError, repeatError, username = '', onSubmit }: Props) {
+export function PasswordFields({ label = 'Password', password, repeat, onPassword, onRepeat, passwordError, repeatError, username = '', onSubmit }: Props) {
   return (
     <>
       <View style={styles.group}>
         <TextField
-          label="Password"
+          label={label}
           value={password}
           onChangeText={onPassword}
           error={passwordError}
