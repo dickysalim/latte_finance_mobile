@@ -91,18 +91,3 @@ export function typedName(text: string): string {
 }
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;
-
-/** Keeps digits and puts the dashes of YYYY-MM-DD in while the person types. */
-export function typedDate(text: string): string {
-  const d = text.replace(/\D/g, '').slice(0, 8);
-  return [d.slice(0, 4), d.slice(4, 6), d.slice(6)].filter(Boolean).join('-');
-}
-
-/** A real day as YYYY-MM-DD, from 1900 to today on this device. */
-export function isDateOfBirth(value: string, now = new Date()): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!m) return false;
-  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const at = new Date(y, mo - 1, d);
-  return y >= 1900 && at.getFullYear() === y && at.getMonth() === mo - 1 && at.getDate() === d && at <= now;
-}

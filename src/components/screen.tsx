@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
 
 /**
@@ -11,9 +12,10 @@ import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme
  */
 export function Screen({ children, align = 'center', footer }: { children: ReactNode; align?: 'center' | 'top'; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const covered = useWebKeyboardInset();
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={[styles.flex, covered > 0 && { paddingBottom: covered }]} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <ScrollView
           contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop]}
           keyboardShouldPersistTaps="handled"
@@ -26,7 +28,7 @@ export function Screen({ children, align = 'center', footer }: { children: React
         </ScrollView>
         {/* The safe area view already pads by the bottom inset, so the footer adds only the rest of the distance. */}
         {footer ? (
-          <View style={[styles.footer, { paddingBottom: Math.max(0, stickyBottom - insets.bottom) }]}>
+          <View style={[styles.footer, { paddingBottom: covered > 0 ? spacing.sm : Math.max(0, stickyBottom - insets.bottom) }]}>
             <View style={styles.footerInner}>{footer}</View>
           </View>
         ) : null}

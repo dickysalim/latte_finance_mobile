@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { getSetting, updateHousehold, updateSetting, type SavingsMetric } from '@/api';
 import { useAuth } from '@/auth/provider';
@@ -10,11 +10,14 @@ import { ChoicePills } from '@/components/choice-pills';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
+import { SelectBox } from '@/components/select-box';
+import { Sheet } from '@/components/sheet';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { householdLabel } from '@/lib/displayName';
 import { toFormProblem } from '@/lib/errors';
-import { palette, spacing } from '@/theme';
+import { timezoneOptions } from '@/lib/timezones';
+import { palette, radius, spacing } from '@/theme';
 
 type Field = 'name' | 'cycle_start_day' | 'savings_target_amount' | 'timezone';
 
@@ -54,6 +57,9 @@ export default function SettingsScreen() {
     void load();
   }, [load]);
 
+  const [picking, setPicking] = useState(false);
+  const zones = timezoneOptions(values?.timezone ?? '');
+
   const set = (field: Exclude<Field, 'name'>, filter: (t: string) => string = (t) => t) => (text: string) => {
     setValues((v) => (v ? { ...v, [field]: filter(text) } : v));
     setErrors((e) => ({ ...e, [field]: undefined }));
@@ -62,10 +68,9 @@ export default function SettingsScreen() {
   async function onSubmit() {
     if (!values) return;
     const day = Number(values.cycle_start_day);
-    const timezone = values.timezone.trim();
+    const timezone = values.timezone;
     const found: Partial<Record<Field, string>> = {};
     if (!(day >= 1 && day <= 31)) found.cycle_start_day = 'Cycle start day must be 1 to 31';
-    if (timezone === '') found.timezone = 'Enter a time zone';
     setErrors(found);
     setNotice(null);
     if (Object.keys(found).length > 0) return;
@@ -143,15 +148,34 @@ export default function SettingsScreen() {
             <ChoicePills label="Target measured by" options={METRICS} value={metric} onChange={setMetric} />
             <ThemedText variant="caption">{METRICS.find((m) => m.value === metric)?.note}</ThemedText>
           </View>
-          <TextField
+          <SelectBox
             label="Time zone"
-            value={values.timezone}
-            onChangeText={set('timezone')}
+            text={zones.find((z) => z.value === values.timezone)?.label ?? values.timezone}
             error={errors.timezone}
-            hint="For example Asia/Jakarta."
-            autoCapitalize="none"
-            autoCorrect={false}
+            hint="Used for today and for your cycles."
+            onPress={() => setPicking(true)}
           />
+          {picking ? (
+            <Sheet title="Time zone" onClose={() => setPicking(false)}>
+              <ScrollView>
+                {zones.map((z) => (
+                  <Pressable
+                    key={z.value}
+                    accessibilityRole="button"
+                    accessibilityLabel={z.label}
+                    accessibilityState={{ selected: z.value === values.timezone }}
+                    onPress={() => {
+                      set('timezone')(z.value);
+                      setPicking(false);
+                    }}
+                    style={[styles.zone, z.value === values.timezone && styles.zoneOn]}
+                  >
+                    <ThemedText variant="bodyStrong">{z.label}</ThemedText>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </Sheet>
+          ) : null}
         </>
       ) : notice ? null : (
         <ActivityIndicator color={palette.primary} />
@@ -159,3 +183,8 @@ export default function SettingsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  zone: { paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.lg },
+  zoneOn: { backgroundColor: palette.surfacePressed },
+});

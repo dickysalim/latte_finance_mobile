@@ -8,6 +8,7 @@ import { SolmsStage, STAGE_OVERLAP } from '@/components/solms-stage';
 import { ThemedText } from '@/components/themed-text';
 import { solmsAnswer, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
+import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom } from '@/theme';
 
 type Message = { id: number; from: 'solms' | 'me'; text: string };
@@ -38,6 +39,7 @@ export default function SolmsChatScreen() {
   const [mood, setMood] = useState<SolmsMood>('greeting');
   const [focused, setFocused] = useState(false);
   const keyboard = useKeyboardOpen(focused);
+  const covered = useWebKeyboardInset();
   const empty = draft.trim() === '';
 
   function act(next: SolmsMood) {
@@ -78,7 +80,7 @@ export default function SolmsChatScreen() {
 
   return (
     <SafeAreaView edges={keyboard ? ['left', 'right'] : ['bottom', 'left', 'right']} style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+      <KeyboardAvoidingView style={[styles.flex, covered > 0 && { paddingBottom: covered }]} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <View>
           <SolmsStage mood={mood} topInset={insets.top} />
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={[styles.back, { top: insets.top + spacing.sm }]}>

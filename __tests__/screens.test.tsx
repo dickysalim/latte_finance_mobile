@@ -224,18 +224,42 @@ describe('Edit profile and household settings', () => {
     expect(mockReload).toHaveBeenCalled();
   });
 
-  it('saves gender and date of birth, refuses an impossible date, and can decline it', async () => {
+  it('picks a birth date from a calendar that starts 18 years back, and can decline it', async () => {
     mockMe = { name: 'alice', username: 'alice', email: 'alice@example.com', gender: null, date_of_birth: null, date_of_birth_declined: false };
     api.updateProfile.mockResolvedValue({});
     await render(<ProfileScreen />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Female' }));
-    await fireEvent.changeText(screen.getByLabelText('Date of Birth'), '19900230');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(screen.getByText('Enter a real date, YYYY-MM-DD, not in the future')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Date of Birth' }));
+    const year = new Date().getFullYear() - 18;
+    expect(screen.getByRole('button', { name: `Year: ${year}` })).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('button', { name: new RegExp(`^1 \\w+ ${year}$`) })[0]!);
+    expect(screen.getByText(new RegExp(`^1 \\w+ ${year}$`))).toBeTruthy();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Prefer not to say my date of birth' }));
+    expect(screen.queryByText(new RegExp(`^1 \\w+ ${year}$`))).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(api.updateProfile).toHaveBeenCalledWith({ name: 'alice', username: 'alice', gender: 'female', date_of_birth_declined: true });
+  });
+
+  it('opens the calendar on the saved date', async () => {
+    mockMe = { name: 'alice', username: 'alice', email: 'alice@example.com', gender: null, date_of_birth: '1990-02-28', date_of_birth_declined: false };
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Date of Birth' }));
+    expect(screen.getByRole('button', { name: 'Month: February' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '28 February 1990' }).props.accessibilityState.selected).toBe(true);
+  });
+
+  it('picks the time zone from a list shown as GMT offsets', async () => {
+    mockMe = { is_owner: false };
+    api.getSetting.mockResolvedValue({ cycle_start_day: 1, savings_target_amount: 0, savings_target_metrics: 'net_balance', timezone: 'Asia/Jakarta' });
+    api.updateSetting.mockResolvedValue({});
+    await render(<SettingsScreen />);
+    expect(await screen.findByText('GMT+7 · Jakarta (WIB)')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Time zone' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'GMT+9 · Tokyo' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.updateSetting).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'Asia/Tokyo' }));
   });
 
   it('lets the owner name the household', async () => {

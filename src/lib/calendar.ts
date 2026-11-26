@@ -1,0 +1,29 @@
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const FIRST_YEAR = 1900;
+
+export type Day = { year: number; month: number; day: number };
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** `month` is 0 to 11. */
+export const toIso = ({ year, month, day }: Day) => `${year}-${two(month + 1)}-${two(day)}`;
+
+export function fromIso(value: string): Day | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return m ? { year: Number(m[1]), month: Number(m[2]) - 1, day: Number(m[3]) } : null;
+}
+
+/** "28 February 1990", or an empty string. */
+export function longDate(value: string): string {
+  const d = fromIso(value);
+  return d ? `${d.day} ${MONTHS[d.month]} ${d.year}` : '';
+}
+
+/** The weeks of a month, Sunday first; null fills the days of the neighbouring months. */
+export function monthGrid(year: number, month: number): (number | null)[][] {
+  const lead = new Date(year, month, 1).getDay();
+  const length = new Date(year, month + 1, 0).getDate();
+  const cells: (number | null)[] = [...Array(lead).fill(null), ...Array.from({ length }, (_, i) => i + 1)];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}

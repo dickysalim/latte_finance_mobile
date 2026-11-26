@@ -70,7 +70,9 @@ function Gate() {
           headerShown: false,
           // A new screen slides in from the right; going back slides it out to the right, on every platform including web.
           animation: 'slide_from_right',
-          cardStyle: { backgroundColor: palette.background },
+          // flex and minHeight keep each page exactly one screen tall. On mobile web the stack otherwise lets a long
+          // page grow past the screen, so its own scroll view never scrolls and the keyboard covers fields.
+          cardStyle: { backgroundColor: palette.background, flex: 1, minHeight: 0 },
         }}
       />
     </>
