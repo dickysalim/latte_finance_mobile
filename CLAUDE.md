@@ -53,5 +53,6 @@ Run `typecheck`, `lint` and `test` before declaring any task done. Both `npm run
 - Expo changes between SDKs. Before using an Expo, EAS or React Native API, check the versioned docs at `https://docs.expo.dev/versions/v58.0.0/` instead of trusting memory.
 - Everything must render on web as well as native: no native-only modules without a web fallback.
 - Anything pinned to the bottom of the screen (nav bar, footer button, chat box) sits 46px above the bottom edge of the viewport. Use `stickyBottom` from `@/theme`; a `footer` on `Screen` already does it. Exception: with the keyboard open, the chat box and footer buttons sit 8px above the keyboard.
+- No layout shifts. Anything that appears after the page is drawn (an estimate, hint, error, status, icon) has its space reserved from the start, so nothing around it moves.
 - Money and dates follow the design: show account bill day 0 as "unknown", use the device time zone (Asia/Jakarta when unknown), never UTC, for "today" and cycles.
 - Commit messages are short and plain, with no personal data.

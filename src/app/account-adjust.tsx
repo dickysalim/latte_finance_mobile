@@ -1,12 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { adjustBalance, getSetting, listAccounts, listCategories, type Account, type CategoryGroup } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { BalanceBlock } from '@/components/balance-block';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
+import { ChoicePills } from '@/components/choice-pills';
 import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
@@ -19,6 +20,13 @@ import { formatRupiah, roundMoney } from '@/lib/money';
 import { palette, radius, spacing } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 
+/** A card's new figure can be typed either way round. */
+const CARD_MODES = [
+  { value: 'spent', label: 'Amount Spent' },
+  { value: 'left', label: 'Limit Left' },
+] as const;
+type CardMode = (typeof CARD_MODES)[number]['value'];
+
 /** Adjust Balance (story 24): the new amount, an optional category and whether it stays out of the calculations. */
 export default function AdjustBalanceScreen() {
   const goBack = useGoBack();
@@ -26,6 +34,7 @@ export default function AdjustBalanceScreen() {
   const [account, setAccount] = useState<Account | null>(null);
   const [groups, setGroups] = useState<CategoryGroup[]>([]);
   const [amount, setAmount] = useState('');
+  const [mode, setMode] = useState<CardMode | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -50,10 +59,14 @@ export default function AdjustBalanceScreen() {
   }, [id]);
 
   const card = account?.type === 'credit_card';
-  // A card shows what is owed; the saved balance of a card is the negative of that.
-  const toBalance = (typed: string) => (card ? -Number(typed) : Number(typed));
+  const limit = account?.credit_limit ?? 0;
+  // The saved balance of a card is the negative of what is spent; limit left = limit minus spent.
+  const toBalance = (typed: string) => {
+    if (!card) return Number(typed);
+    return mode === 'left' ? roundMoney(Number(typed) - limit) : -Number(typed);
+  };
   const delta = account && amount !== '' ? roundMoney(toBalance(amount) - account.balance) : 0;
-  // The figure on screen: a card shows what is owed, which rises as the balance falls.
+  // The figure on screen: a card shows what is spent, which rises as the balance falls.
   const rises = card ? delta < 0 : delta > 0;
   const options = delta === 0 ? [] : groups.filter((g) => g.type === (delta > 0 ? 'income' : 'expense'));
   // A category only counts while it fits the direction of the change.
@@ -62,7 +75,8 @@ export default function AdjustBalanceScreen() {
   async function save() {
     if (!account) return;
     setNotice(null);
-    if (amount === '') return setError('Enter an amount, 0 or more');
+    if (amount === '') return setError(card && !mode ? 'Choose Amount Spent or Limit Left first' : 'Enter an amount, 0 or more');
+    if (mode === 'left' && Number(amount) > limit) return setError('Cannot be more than the card limit');
     setBusy(true);
     try {
       // Read the balance again so a retry after a lost reply cannot adjust twice.
@@ -98,32 +112,46 @@ export default function AdjustBalanceScreen() {
         notice ? null : <ActivityIndicator color={palette.brand} />
       ) : (
         <>
-          <ThemedText variant="headline" style={styles.name}>
-            {account.name}
-          </ThemedText>
-          <BalanceBlock card={card} amount={card ? Math.max(0, -account.balance) : account.balance}>
-            {delta !== 0 ? (
-              <ThemedText variant="bodyStrong" style={{ color: delta > 0 ? palette.success : palette.error }}>
-                {`${rises ? '▲ +' : '▼ -'}${formatRupiah(Math.abs(delta))}`}
-              </ThemedText>
-            ) : null}
+          <BalanceBlock owner={account.name} card={card} amount={card ? Math.max(0, -account.balance) : account.balance}>
+            {/* Always there, blank until there is a change, so nothing below moves when it appears. */}
+            <ThemedText variant="bodyStrong" style={{ color: delta > 0 ? palette.success : palette.error }}>
+              {delta === 0 ? ' ' : `${rises ? '▲ +' : '▼ -'}${formatRupiah(Math.abs(delta))}`}
+            </ThemedText>
           </BalanceBlock>
-          <MoneyField
-            label={card ? 'New amount owed (Rp)' : 'New balance (Rp)'}
-            value={amount}
-            onChange={(t) => {
-              setAmount(t);
-              setError(undefined);
-            }}
-            error={error}
-          />
-          <SelectBox
-            label="Category"
-            text={category?.name ?? 'No category'}
-            hint={delta === 0 ? 'Enter a new amount first.' : undefined}
-            disabled={delta === 0}
-            onPress={() => setPicking(true)}
-          />
+          {card ? (
+            <ChoicePills
+              label="Enter as"
+              options={CARD_MODES}
+              value={mode}
+              onChange={(next) => {
+                // The same figure means something else the other way round, so it starts empty again.
+                if (next !== mode) setAmount('');
+                setMode(next);
+                setError(undefined);
+              }}
+            />
+          ) : null}
+          {/* One group: the field's reserved hint line is the whole gap down to Category. */}
+          <View style={styles.amountGroup}>
+            <MoneyField
+              label={!card ? 'New balance (Rp)' : mode === 'spent' ? 'New amount spent (Rp)' : mode === 'left' ? 'New limit left (Rp)' : 'New amount (Rp)'}
+              value={amount}
+              onChange={(t) => {
+                setAmount(t);
+                setError(undefined);
+              }}
+              error={error}
+              disabled={card && !mode}
+              hint={card && !mode ? 'Choose Amount Spent or Limit Left first.' : mode === 'left' ? `Card limit ${formatRupiah(limit)}.` : ' '}
+            />
+            <SelectBox
+              label="Category"
+              text={category?.name ?? 'No category'}
+              hint={delta === 0 ? 'Enter a new amount first.' : 'Optional.'}
+              disabled={delta === 0}
+              onPress={() => setPicking(true)}
+            />
+          </View>
           {picking ? (
             <Sheet title="Category" onClose={() => setPicking(false)}>
               <ScrollView>
@@ -154,7 +182,7 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
 }
 
 const styles = StyleSheet.create({
-  name: { textAlign: 'center' },
+  amountGroup: { gap: spacing.xs },
   group: { paddingHorizontal: spacing.sm, paddingTop: spacing.md },
   choice: { padding: spacing.sm, borderRadius: radius.md },
   choiceOn: { backgroundColor: palette.appBorder },

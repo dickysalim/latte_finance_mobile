@@ -15,12 +15,13 @@ type Props = {
   onChange: (value: string) => void;
   error?: string;
   hint?: string;
+  disabled?: boolean;
 };
 
 const shown = (value: string) => (value === '' ? '0' : formatNumber(Number(value)));
 
 /** A money input: tapping it opens the app's calculator instead of the keyboard. */
-export function MoneyField({ label, value, onChange, error, hint }: Props) {
+export function MoneyField({ label, value, onChange, error, hint, disabled }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<ComponentRef<typeof View>>(null);
   const makeRoom = usePanelSpace();
@@ -36,11 +37,13 @@ export function MoneyField({ label, value, onChange, error, hint }: Props) {
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityValue={{ text: shown(value) }}
+        accessibilityState={{ disabled: !!disabled }}
+        disabled={disabled}
         onPress={() => {
           Keyboard.dismiss();
           setOpen(true);
         }}
-        style={[styles.box, open && styles.boxOpen, !!error && styles.boxError]}
+        style={[styles.box, open && styles.boxOpen, !!error && styles.boxError, disabled && styles.boxOff]}
       >
         <ThemedText style={[styles.text, value === '' && styles.empty]}>{shown(value)}</ThemedText>
       </Pressable>
@@ -128,6 +131,7 @@ const styles = StyleSheet.create({
     borderColor: palette.borderStrong,
     backgroundColor: palette.surface,
   },
+  boxOff: { backgroundColor: palette.surfacePressed },
   boxOpen: { borderColor: palette.primary },
   boxError: { borderColor: palette.errorBorder },
   text: { fontSize: 16 },

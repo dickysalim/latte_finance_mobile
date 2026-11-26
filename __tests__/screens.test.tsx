@@ -586,6 +586,26 @@ describe('Adjust Balance', () => {
     api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta' });
   });
 
+  /** A card needs the way of entering picked first. */
+  async function typeSpent(keys: string) {
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Amount Spent' }));
+    await typeMoney('New amount spent (Rp)', keys);
+  }
+
+  it('a card cannot type an amount before choosing how to enter it, and limit left works backwards from the limit', async () => {
+    await render(<AdjustBalanceScreen />);
+    expect(await screen.findByRole('button', { name: 'New amount (Rp)' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Limit Left' }));
+    await typeMoney('New limit left (Rp)', '6000000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
+    expect(await screen.findByText('Cannot be more than the card limit')).toBeTruthy();
+    await typeMoney('New limit left (Rp)', '3000000');
+    expect(screen.getByText('▲ +Rp 1.000.000')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -1_000_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: false });
+  });
+
   it('opens from Edit Account', async () => {
     await render(<EditAccountScreen />);
     await fireEvent.press(await screen.findByRole('link', { name: 'Adjust Balance' }));
@@ -594,7 +614,9 @@ describe('Adjust Balance', () => {
 
   it('offers expense categories when a card owes more, and can hide the adjustment', async () => {
     await render(<AdjustBalanceScreen />);
-    await typeMoney('New amount owed (Rp)', '1200000');
+    expect(await screen.findByText('Card A')).toBeTruthy();
+    expect(screen.getByText('Current Amount Spent')).toBeTruthy();
+    await typeSpent( '1200000');
     expect(screen.getByText('▲ +Rp 200.000')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     expect(screen.queryByRole('button', { name: 'salary' })).toBeNull();
@@ -607,10 +629,10 @@ describe('Adjust Balance', () => {
 
   it('drops a category that no longer fits the direction', async () => {
     await render(<AdjustBalanceScreen />);
-    await typeMoney('New amount owed (Rp)', '1200000');
+    await typeSpent( '1200000');
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
     await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
-    await typeMoney('New amount owed (Rp)', '500000');
+    await typeSpent( '500000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(api.adjustBalance).toHaveBeenCalledWith('c1', 500_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: false });

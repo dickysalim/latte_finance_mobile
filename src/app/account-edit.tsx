@@ -127,20 +127,6 @@ function EditForm({ account }: { account: Account }) {
       <PanelHeader title="Edit Account" left={<BackButton />} />
       <IconPicker value={icon} onChange={setIcon} />
       <TextField label="Account Name" value={values.name} onChangeText={set('name')} error={errors.name} maxLength={60} autoCapitalize="words" />
-      <BalanceBlock card={card} amount={shown}>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Adjust Balance"
-          onPress={() => router.push(`/account-adjust?id=${account.id}` as Href)}
-          hitSlop={8}
-          style={styles.adjust}
-        >
-          <ThemedText variant="bodyStrong" style={styles.adjustText}>
-            Adjust Balance
-          </ThemedText>
-        </Pressable>
-      </BalanceBlock>
-
       {card ? (
         <>
           <MoneyField label="Credit limit (Rp)" value={values.credit_limit} onChange={set('credit_limit')} error={errors.credit_limit} />
@@ -165,6 +151,21 @@ function EditForm({ account }: { account: Account }) {
           hint="Leave empty for no target."
         />
       ) : null}
+
+      {/* Last on the page: every field you can change comes first. */}
+      <BalanceBlock card={card} amount={shown}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Adjust Balance"
+          onPress={() => router.push(`/account-adjust?id=${account.id}` as Href)}
+          hitSlop={8}
+          style={styles.adjust}
+        >
+          <ThemedText variant="bodyStrong" style={styles.adjustText}>
+            Adjust Balance
+          </ThemedText>
+        </Pressable>
+      </BalanceBlock>
     </Screen>
   );
 }
