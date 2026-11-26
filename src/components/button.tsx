@@ -16,12 +16,14 @@ type Props = {
   variant?: keyof typeof variants;
   loading?: boolean;
   disabled?: boolean;
+  /** A shorter button that is only as wide as its text, centred. */
+  small?: boolean;
   /** Small leading element, for example a provider mark. */
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ title, onPress, variant = 'primary', loading, disabled, icon, style }: Props) {
+export function Button({ title, onPress, variant = 'primary', loading, disabled, small, icon, style }: Props) {
   const v = variants[variant];
   const inactive = !!(disabled || loading);
   return (
@@ -39,6 +41,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
           opacity: disabled ? 0.45 : 1,
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
+        small && styles.small,
         style,
       ]}
     >
@@ -65,5 +68,6 @@ const styles = StyleSheet.create({
     // Web: pointer cursor and no text selection on press.
     cursor: 'pointer',
   },
+  small: { minHeight: 40, alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

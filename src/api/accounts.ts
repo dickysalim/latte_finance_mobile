@@ -52,14 +52,20 @@ export async function updateAccount(id: string, changes: AccountUpdate): Promise
   changed();
 }
 
+/** The account leaves the lists; what was recorded on it stays. */
+export async function deleteAccount(id: string): Promise<void> {
+  await authedPost('/account-delete', { id });
+  changed();
+}
+
 /** Moves a balance by `delta` rupiah. The date is today in the household's time zone. */
 export async function adjustBalance(
   account_id: string,
   delta: number,
   timezone: string,
-  options: { category_id?: string; exclude_from_pnl?: boolean } = {},
+  options: { name?: string; description?: string; category_id?: string; exclude_from_pnl?: boolean } = {},
 ): Promise<void> {
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-  await authedPost('/adjust-create', { account_id, date, name: 'Balance adjustment', amount: Math.abs(delta), direction: delta > 0 ? 'up' : 'down', ...options });
+  await authedPost('/adjust-create', { account_id, date, amount: Math.abs(delta), direction: delta > 0 ? 'up' : 'down', ...options });
   changed();
 }

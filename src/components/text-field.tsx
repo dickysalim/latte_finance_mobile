@@ -8,9 +8,11 @@ type Props = Omit<TextInputProps, 'style'> & {
   label: string;
   error?: string;
   hint?: string;
+  /** Shows how much of maxLength is used, on the hint line. */
+  counter?: boolean;
 };
 
-export function TextField({ label, error, hint, secureTextEntry, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, error, hint, counter, secureTextEntry, onFocus, onBlur, ...input }: Props) {
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const isPassword = !!secureTextEntry;
@@ -21,6 +23,7 @@ export function TextField({ label, error, hint, secureTextEntry, onFocus, onBlur
       <View
         style={[
           styles.box,
+          input.multiline && styles.boxMultiline,
           focused && styles.boxFocused,
           !!error && styles.boxError,
         ]}
@@ -38,7 +41,7 @@ export function TextField({ label, error, hint, secureTextEntry, onFocus, onBlur
             setFocused(false);
             onBlur?.(e);
           }}
-          style={styles.input}
+          style={[styles.input, input.multiline && styles.inputMultiline]}
           {...input}
         />
         {isPassword ? (
@@ -60,6 +63,11 @@ export function TextField({ label, error, hint, secureTextEntry, onFocus, onBlur
         </ThemedText>
       ) : hint ? (
         <ThemedText variant="caption">{hint}</ThemedText>
+      ) : null}
+      {counter ? (
+        <ThemedText variant="caption" style={styles.counter}>
+          {`${input.value?.length ?? 0}/${input.maxLength}`}
+        </ThemedText>
       ) : null}
     </View>
   );
@@ -89,5 +97,9 @@ const styles = StyleSheet.create({
     // Web: the field box draws the focus ring, not the input.
     outlineWidth: 0,
   },
+  // A fixed height: long text wraps and scrolls inside, and nothing below moves.
+  boxMultiline: { height: 112, alignItems: 'stretch' },
+  inputMultiline: { textAlignVertical: 'top' },
+  counter: { alignSelf: 'flex-end' },
   toggle: { color: palette.textMuted, fontFamily: fontFamily.bodySemiBold },
 });

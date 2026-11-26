@@ -52,7 +52,9 @@ Run `typecheck`, `lint` and `test` before declaring any task done. Both `npm run
 - The API base URL comes from `EXPO_PUBLIC_API_URL` (see `.env.example`), read only in `src/api/config.ts`. Screens call the worker through `src/api`, never with a hard-coded URL.
 - Expo changes between SDKs. Before using an Expo, EAS or React Native API, check the versioned docs at `https://docs.expo.dev/versions/v58.0.0/` instead of trusting memory.
 - Everything must render on web as well as native: no native-only modules without a web fallback.
-- Anything pinned to the bottom of the screen (nav bar, footer button, chat box) sits 46px above the bottom edge of the viewport. Use `stickyBottom` from `@/theme`; a `footer` on `Screen` already does it. Exception: with the keyboard open, the chat box and footer buttons sit 8px above the keyboard.
+- Anything pinned to the bottom of the screen (nav bar, footer button, chat box) sits 46px above the bottom edge of the viewport. Use `stickyBottom` from `@/theme`; a `footer` on `Screen` already does it. 
+- When the keyboard is up, the space belongs to what is being typed: buttons stuck to the bottom of the screen are hidden (together with any message in that footer) and return when it closes. `Screen` does this for every `footer`. Keep one only when it is part of the typing itself, such as the chat box and its send button, which sit 8px above the keyboard. Buttons that scroll with the page stay, and the app's calculator is not the keyboard.
 - No layout shifts. Anything that appears after the page is drawn (an estimate, hint, error, status, icon) has its space reserved from the start, so nothing around it moves.
+- Every description field is a taller box that wraps (`TextField multiline`). Name and description fields have a `maxLength` and show it (`counter`).
 - Money and dates follow the design: show account bill day 0 as "unknown", use the device time zone (Asia/Jakarta when unknown), never UTC, for "today" and cycles.
 - Commit messages are short and plain, with no personal data.

@@ -39,17 +39,29 @@ jest.mock('expo-router', () => ({
   useFocusEffect: () => {},
 }));
 jest.mock('expo-secure-store', () => ({}));
+let mockKeyboard = false;
+jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), listCategories: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
+  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; listCategories: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
+const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
   mockMe = null;
   mockParams = {};
+  mockKeyboard = false;
+});
+
+describe('Keyboard', () => {
+  it('hides the footer button while the keyboard is up, and keeps the form', async () => {
+    mockKeyboard = true;
+    await render(<NewAccountScreen />);
+    expect(screen.getByLabelText('Account Name')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add Account' })).toBeNull();
+  });
 });
 
 describe('Home', () => {
@@ -484,6 +496,18 @@ describe('Add Account', () => {
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Travel Card', type: 'credit_card', credit_limit: 10000000, bill_day: 0 }));
   });
 
+  it('a new card can start with an amount already spent, not carried over from a typed balance', async () => {
+    api.createAccount.mockResolvedValue('id-3');
+    await render(<NewAccountScreen />);
+    await typeMoney('Initial Balance (Rp)', '5000');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Credit Card' }));
+    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Travel Card');
+    await typeMoney('Credit limit (Rp)', '10000000');
+    await typeMoney('Initial Amount Spent (Rp)', '250000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
+    await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Travel Card', type: 'credit_card', credit_limit: 10000000, bill_day: 0, opening_balance: 250000 }));
+  });
+
   it('shows the server answer when the name is already used', async () => {
     api.createAccount.mockRejectedValue(new ApiError(409, 'account_name_taken', 'Account name already used'));
     await render(<NewAccountScreen />);
@@ -608,8 +632,31 @@ describe('Adjust Balance', () => {
 
   it('opens from Edit Account', async () => {
     await render(<EditAccountScreen />);
-    await fireEvent.press(await screen.findByRole('link', { name: 'Adjust Balance' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adjust Balance' }));
     expect(mockPush).toHaveBeenCalledWith('/account-adjust?id=c1');
+  });
+
+  it('deletes an account only after confirming, and shows why when it cannot', async () => {
+    api.deleteAccount.mockRejectedValueOnce(new ApiError(409, 'account_in_use', 'This account is used by a loan or a recurring bill, change them first')).mockResolvedValue(undefined);
+    await render(<EditAccountScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete Account' }));
+    expect(api.deleteAccount).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/used by a loan or a recurring bill/)).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.deleteAccount).toHaveBeenLastCalledWith('c1');
+  });
+
+  it('sends a typed name and description with the adjustment', async () => {
+    await render(<AdjustBalanceScreen />);
+    await typeSpent('1200000');
+    await fireEvent.changeText(screen.getByLabelText('Name (optional)'), ' Late fee ');
+    await fireEvent.changeText(screen.getByLabelText('Description (optional)'), 'Charged by the bank');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { name: 'Late fee', description: 'Charged by the bank', category_id: undefined, exclude_from_pnl: false });
   });
 
   it('offers expense categories when a card owes more, and can hide the adjustment', async () => {

@@ -4,7 +4,9 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PanelSpaceContext, type MakeRoom } from '@/lib/panelSpace';
+import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
+import { useWebTyping } from '@/lib/useWebTyping';
 import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
 
 /**
@@ -14,6 +16,10 @@ import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme
 export function Screen({ children, align = 'center', footer }: { children: ReactNode; align?: 'center' | 'top'; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const covered = useWebKeyboardInset();
+  // Native has keyboard events. The web has none: the keyboard either covers the page or shrinks it.
+  const nativeKeyboard = useKeyboardOpen(false);
+  const webTyping = useWebTyping();
+  const typing = nativeKeyboard || covered > 0 || webTyping;
   // A bottom panel such as the calculator lies over the page: leave room for it and scroll its field into view.
   const [panel, setPanel] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -52,8 +58,9 @@ export function Screen({ children, align = 'center', footer }: { children: React
           </Animated.View>
         </ScrollView>
         {/* The safe area view already pads by the bottom inset, so the footer adds only the rest of the distance. */}
-        {footer ? (
-          <View style={[styles.footer, { paddingBottom: covered > 0 ? spacing.sm : Math.max(0, stickyBottom - insets.bottom) }]}>
+        {/* Hidden while typing, so the space goes to the field. The page above does not move. */}
+        {footer && !typing ? (
+          <View style={[styles.footer, { paddingBottom: Math.max(0, stickyBottom - insets.bottom) }]}>
             <View style={styles.footerInner}>{footer}</View>
           </View>
         ) : null}

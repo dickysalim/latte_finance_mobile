@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
-import { listAccounts, onAccountsChanged, updateAccount, type Account, type AccountUpdate } from '@/api';
+import { deleteAccount, listAccounts, onAccountsChanged, updateAccount, type Account, type AccountUpdate } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { BalanceBlock } from '@/components/balance-block';
 import { Button } from '@/components/button';
@@ -11,6 +11,7 @@ import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
+import { Sheet } from '@/components/sheet';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import type { AccountIconKey } from '@/lib/accountIcons';
@@ -18,7 +19,7 @@ import { toFormProblem } from '@/lib/errors';
 import { palette, spacing } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 
-/** Edit Account (story 17): name, icon and the facts of the type. The balance is changed on its own page. */
+/** Edit Account (stories 17 and 36): name, icon and the facts of the type, and deleting. The balance is changed on its own page. */
 export default function EditAccountScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const [account, setAccount] = useState<Account | null>(null);
@@ -75,6 +76,9 @@ function EditForm({ account }: { account: Account }) {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const set = (field: Field, filter: (t: string) => string = (t) => t) => (text: string) => {
     setValues((v) => ({ ...v, [field]: filter(text) }));
@@ -111,6 +115,19 @@ function EditForm({ account }: { account: Account }) {
       else setNotice(p.message ?? 'Could not save the account. Please try again.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function remove() {
+    setDeleteError(null);
+    setDeleting(true);
+    try {
+      await deleteAccount(account.id);
+      setConfirming(false);
+      goBack();
+    } catch (error) {
+      setDeleteError(toFormProblem(error).message ?? 'Could not delete the account. Please try again.');
+      setDeleting(false);
     }
   }
 
@@ -154,23 +171,46 @@ function EditForm({ account }: { account: Account }) {
 
       {/* Last on the page: every field you can change comes first. */}
       <BalanceBlock card={card} amount={shown}>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel="Adjust Balance"
+        <Button
+          title="Adjust Balance"
+          variant="secondary"
+          small
           onPress={() => router.push(`/account-adjust?id=${account.id}` as Href)}
-          hitSlop={8}
           style={styles.adjust}
-        >
-          <ThemedText variant="bodyStrong" style={styles.adjustText}>
-            Adjust Balance
-          </ThemedText>
-        </Pressable>
+        />
       </BalanceBlock>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Delete Account"
+        onPress={() => {
+          setDeleteError(null);
+          setConfirming(true);
+        }}
+        hitSlop={8}
+        style={styles.delete}
+      >
+        <ThemedText variant="caption" style={styles.deleteText}>
+          Delete Account
+        </ThemedText>
+      </Pressable>
+      {confirming ? (
+        <Sheet title={`Delete ${account.name}?`} onClose={() => setConfirming(false)}>
+          <ThemedText>It leaves your accounts. What was recorded on it stays in the history. This cannot be undone.</ThemedText>
+          {/* Always there, blank until something goes wrong, so the buttons never move. Two lines for the longest message. */}
+          <ThemedText variant="error" accessibilityRole={deleteError ? 'alert' : undefined} style={styles.deleteProblem}>
+            {deleteError ?? ' '}
+          </ThemedText>
+          <Button title="Delete" loading={deleting} onPress={() => void remove()} />
+          <Button title="Cancel" variant="ghost" onPress={() => setConfirming(false)} />
+        </Sheet>
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   adjust: { marginTop: spacing.md },
-  adjustText: { textDecorationLine: 'underline' },
+  delete: { alignSelf: 'center' },
+  deleteText: { textDecorationLine: 'underline' },
+  deleteProblem: { minHeight: 40 },
 });

@@ -14,6 +14,7 @@ import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
 import { SelectBox } from '@/components/select-box';
 import { Sheet } from '@/components/sheet';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { toFormProblem } from '@/lib/errors';
 import { formatRupiah, roundMoney } from '@/lib/money';
@@ -27,7 +28,7 @@ const CARD_MODES = [
 ] as const;
 type CardMode = (typeof CARD_MODES)[number]['value'];
 
-/** Adjust Balance (story 24): the new amount, an optional category and whether it stays out of the calculations. */
+/** Adjust Balance (story 24): the new amount, an optional category, name and description, and whether it stays out of the calculations. */
 export default function AdjustBalanceScreen() {
   const goBack = useGoBack();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -37,6 +38,8 @@ export default function AdjustBalanceScreen() {
   const [mode, setMode] = useState<CardMode | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [hidden, setHidden] = useState(false);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string | null>(null);
@@ -83,7 +86,13 @@ export default function AdjustBalanceScreen() {
       const [list, setting] = await Promise.all([listAccounts(), getSetting()]);
       const current = list.find((a) => a.id === account.id)?.balance ?? account.balance;
       const change = roundMoney(toBalance(amount) - current);
-      if (change !== 0) await adjustBalance(account.id, change, setting.timezone, { category_id: category?.id, exclude_from_pnl: hidden });
+      if (change !== 0) await adjustBalance(account.id, change, setting.timezone, {
+        // Left out when empty: the worker fills in the defaults.
+        name: name.trim() || undefined,
+        description: description.trim() || undefined,
+        category_id: category?.id,
+        exclude_from_pnl: hidden,
+      });
       goBack();
     } catch (e) {
       setNotice(toFormProblem(e).message ?? 'Could not adjust the balance. Please try again.');
@@ -152,6 +161,8 @@ export default function AdjustBalanceScreen() {
               onPress={() => setPicking(true)}
             />
           </View>
+          <TextField label="Name (optional)" value={name} onChangeText={setName} maxLength={100} counter />
+          <TextField label="Description (optional)" value={description} onChangeText={setDescription} maxLength={500} counter multiline />
           {picking ? (
             <Sheet title="Category" onClose={() => setPicking(false)}>
               <ScrollView>

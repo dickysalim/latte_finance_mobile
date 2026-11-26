@@ -64,7 +64,7 @@ export default function NewAccountScreen() {
       input.credit_limit = Number(values.credit_limit);
       input.bill_day = toNumber(values.bill_day) ?? 0;
     }
-    if (type !== 'credit_card' && values.opening_balance !== '') input.opening_balance = Number(values.opening_balance);
+    if (values.opening_balance !== '') input.opening_balance = Number(values.opening_balance);
 
     setBusy(true);
     try {
@@ -112,7 +112,11 @@ export default function NewAccountScreen() {
                 accessibilityRole="tab"
                 accessibilityLabel={t.label}
                 accessibilityState={{ selected }}
-                onPress={() => setType(t.value)}
+                onPress={() => {
+                  // A balance and a card's spent amount are not the same figure, so it starts empty again.
+                  if ((t.value === 'credit_card') !== (type === 'credit_card')) set('opening_balance')('');
+                  setType(t.value);
+                }}
                 style={[styles.type, selected && styles.typeOn]}
               >
                 <ThemedText style={[styles.typeText, selected && styles.typeTextOn]}>{t.label}</ThemedText>
@@ -152,15 +156,14 @@ export default function NewAccountScreen() {
         />
       ) : null}
 
-      {type !== 'credit_card' ? (
-        <MoneyField
-          label="Initial Balance (Rp)"
-          value={values.opening_balance}
-          onChange={set('opening_balance')}
-          error={errors.opening_balance}
-          hint="Money already in this account. Optional."
-        />
-      ) : null}
+      {/* For a card this is what was already spent; the worker counts it against the limit. */}
+      <MoneyField
+        label={type === 'credit_card' ? 'Initial Amount Spent (Rp)' : 'Initial Balance (Rp)'}
+        value={values.opening_balance}
+        onChange={set('opening_balance')}
+        error={errors.opening_balance}
+        hint={type === 'credit_card' ? 'Already spent on this card. Optional.' : 'Money already in this account. Optional.'}
+      />
 
     </Screen>
   );
