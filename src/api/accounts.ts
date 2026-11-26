@@ -1,3 +1,4 @@
+import type { AccountIconKey } from '@/lib/accountIcons';
 import { authedPost } from './session';
 
 export type AccountType = 'bank_account' | 'saving_account' | 'credit_card';
@@ -13,6 +14,8 @@ export type Account = {
   /** Whole rupiah. A credit card shows what is owed as a negative balance. */
   balance: number;
   is_active: boolean;
+  /** The picked icon, or the default for the type. */
+  icon: AccountIconKey;
 };
 
 export const listAccounts = () => authedPost<{ accounts: Account[] }>('/account-list').then((r) => r.accounts);
@@ -24,11 +27,13 @@ export type NewAccount = {
   credit_limit?: number;
   bill_day?: number;
   opening_balance?: number;
+  icon?: AccountIconKey;
 };
 
 const listeners = new Set<() => void>();
+const changed = () => listeners.forEach((l) => l());
 
-/** Lists call this to refresh when an account was added somewhere else. Returns the way to stop listening. */
+/** Lists call this to refresh when an account was added or changed somewhere else. Returns the way to stop listening. */
 export function onAccountsChanged(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -36,6 +41,25 @@ export function onAccountsChanged(listener: () => void): () => void {
 
 export async function createAccount(input: NewAccount): Promise<string> {
   const { id } = await authedPost<{ id: string }>('/account-create', input);
-  listeners.forEach((l) => l());
+  changed();
   return id;
+}
+
+export type AccountUpdate = Partial<Pick<NewAccount, 'name' | 'icon' | 'target_saving' | 'credit_limit' | 'bill_day'>>;
+
+export async function updateAccount(id: string, changes: AccountUpdate): Promise<void> {
+  await authedPost('/account-update', { id, ...changes });
+  changed();
+}
+
+/** Moves a balance by `delta` rupiah. The date is today in the household's time zone. */
+export async function adjustBalance(
+  account_id: string,
+  delta: number,
+  timezone: string,
+  options: { category_id?: string; exclude_from_pnl?: boolean } = {},
+): Promise<void> {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  await authedPost('/adjust-create', { account_id, date, name: 'Balance adjustment', amount: Math.abs(delta), direction: delta > 0 ? 'up' : 'down', ...options });
+  changed();
 }

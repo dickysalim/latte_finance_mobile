@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +9,7 @@ import { solmsAnswer, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom } from '@/theme';
+import { useGoBack } from '@/lib/useGoBack';
 
 type Message = { id: number; from: 'solms' | 'me'; text: string };
 
@@ -29,7 +29,7 @@ const PREVIEW: { mood: SolmsMood; label: string }[] = [
 
 /** Full page chat with Solms, with his stage on top. A mock: nothing is sent or saved, and the replies are fixed. */
 export default function SolmsChatScreen() {
-  const router = useRouter();
+  const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const thread = useRef<ScrollViewInstance>(null);
   const input = useRef<TextInputInstance>(null);
@@ -83,7 +83,7 @@ export default function SolmsChatScreen() {
       <KeyboardAvoidingView style={[styles.flex, covered > 0 && { paddingBottom: covered }]} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <View>
           <SolmsStage mood={mood} topInset={insets.top} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={[styles.back, { top: insets.top + spacing.sm }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={[styles.back, { top: insets.top + spacing.sm }]}>
             <ChevronIcon color={palette.textHeading} direction="left" />
           </Pressable>
         </View>

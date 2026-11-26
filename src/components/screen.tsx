@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PanelSpaceContext, type MakeRoom } from '@/lib/panelSpace';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
 
@@ -13,17 +14,41 @@ import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme
 export function Screen({ children, align = 'center', footer }: { children: ReactNode; align?: 'center' | 'top'; footer?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const covered = useWebKeyboardInset();
+  // A bottom panel such as the calculator lies over the page: leave room for it and scroll its field into view.
+  const [panel, setPanel] = useState(0);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const { height: windowHeight } = useWindowDimensions();
+  const makeRoom = useCallback<MakeRoom>(
+    (field, panelHeight) => {
+      setPanel(panelHeight);
+      if (!field || !panelHeight) return;
+      // Waits for the new padding, otherwise there is nothing to scroll into yet.
+      setTimeout(() => {
+        field.measureInWindow?.((_x, y, _width, height) => {
+          const hidden = y + height + spacing.md - (windowHeight - panelHeight);
+          if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true });
+        });
+      }, 50);
+    },
+    [windowHeight],
+  );
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={[styles.flex, covered > 0 && { paddingBottom: covered }]} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <ScrollView
-          contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop]}
+          ref={scroll}
+          onScroll={(e) => {
+            offset.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
+          contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop, panel > 0 && { paddingBottom: panel }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* A top-aligned screen is pushed by the stack, which slides it in; the rise would fight that. */}
           <Animated.View entering={align === 'top' ? undefined : FadeInDown.duration(motion.base)} style={styles.content}>
-            {children}
+            <PanelSpaceContext value={makeRoom}>{children}</PanelSpaceContext>
           </Animated.View>
         </ScrollView>
         {/* The safe area view already pads by the bottom inset, so the footer adds only the rest of the distance. */}

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChevronIcon } from '@/components/icons';
@@ -7,10 +7,11 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { HOUSEHOLD_MENU } from '@/lib/householdMenu';
 import { palette, radius, spacing } from '@/theme';
+import { useGoBack } from '@/lib/useGoBack';
 
 /** A page of the Household menu. Its flow is not built yet, and it says so. */
 export default function ManageSectionScreen() {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { section } = useLocalSearchParams<{ section?: string }>();
   const item = HOUSEHOLD_MENU.find((m) => m.key === section);
 
@@ -19,7 +20,7 @@ export default function ManageSectionScreen() {
       <PanelHeader
         title={item?.label ?? 'Household'}
         left={
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={styles.back}>
             <ChevronIcon color={palette.textHeading} direction="left" />
           </Pressable>
         }

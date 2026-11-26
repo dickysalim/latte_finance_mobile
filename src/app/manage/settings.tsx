@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { useAuth } from '@/auth/provider';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { ChoicePills } from '@/components/choice-pills';
+import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
@@ -18,6 +18,7 @@ import { householdLabel } from '@/lib/displayName';
 import { toFormProblem } from '@/lib/errors';
 import { timezoneOptions } from '@/lib/timezones';
 import { palette, radius, spacing } from '@/theme';
+import { useGoBack } from '@/lib/useGoBack';
 
 type Field = 'name' | 'cycle_start_day' | 'savings_target_amount' | 'timezone';
 
@@ -30,7 +31,7 @@ const digits = (text: string) => text.replace(/\D/g, '');
 
 /** Household Settings (story 13): the household's name (owner only), cycle start day, savings target and time zone. */
 export default function SettingsScreen() {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { me, reload } = useAuth();
   const [typedHousehold, setTypedHousehold] = useState<string | null>(null);
   const household = typedHousehold ?? me?.household_name ?? '';
@@ -87,7 +88,7 @@ export default function SettingsScreen() {
         await updateHousehold(household.trim());
         await reload();
       }
-      router.back();
+      goBack();
     } catch (error) {
       const p = toFormProblem(error);
       if (Object.keys(p.fields).length > 0) setErrors(p.fields);
@@ -136,13 +137,12 @@ export default function SettingsScreen() {
             keyboardType="number-pad"
             maxLength={2}
           />
-          <TextField
+          <MoneyField
             label="Savings target (Rp)"
             value={values.savings_target_amount}
-            onChangeText={set('savings_target_amount', digits)}
+            onChange={set('savings_target_amount')}
             error={errors.savings_target_amount}
             hint="How much to grow each cycle. 0 for no target."
-            keyboardType="number-pad"
           />
           <View style={{ gap: spacing.xs }}>
             <ChoicePills label="Target measured by" options={METRICS} value={metric} onChange={setMetric} />

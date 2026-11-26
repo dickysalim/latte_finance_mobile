@@ -1,17 +1,21 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { createAccount, type AccountType, type NewAccount } from '@/api';
 import { Button } from '@/components/button';
 import { ChevronIcon } from '@/components/icons';
+import { IconPicker } from '@/components/icon-picker';
+import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TextField } from '@/components/text-field';
 import { PanelHeader } from '@/components/panel-header';
+import { DEFAULT_ICON, type AccountIconKey } from '@/lib/accountIcons';
 import { toFormProblem } from '@/lib/errors';
 import { fontFamily, palette, radius, spacing } from '@/theme';
+import { useGoBack } from '@/lib/useGoBack';
 
 type Field = 'name' | 'target_saving' | 'credit_limit' | 'bill_day' | 'opening_balance';
 
@@ -26,9 +30,11 @@ const toNumber = (text: string) => (text === '' ? undefined : Number(text));
 
 /** Add Account (stories 14-16): name and type, the facts that belong to the type, and an optional opening balance. */
 export default function NewAccountScreen() {
-  const router = useRouter();
+  const goBack = useGoBack();
   const params = useLocalSearchParams<{ type?: string }>();
   const [type, setType] = useState<AccountType>(TYPES.find((t) => t.value === params.type)?.value ?? 'bank_account');
+  // Until the user picks one, the icon follows the account type.
+  const [icon, setIcon] = useState<AccountIconKey | null>(null);
   const [values, setValues] = useState<Record<Field, string>>({ name: '', target_saving: '', credit_limit: '', bill_day: '', opening_balance: '' });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,6 +58,7 @@ export default function NewAccountScreen() {
     if (Object.keys(found).length > 0) return;
 
     const input: NewAccount = { name, type };
+    if (icon) input.icon = icon;
     if (type === 'saving_account') input.target_saving = toNumber(values.target_saving) ?? 0;
     if (type === 'credit_card') {
       input.credit_limit = Number(values.credit_limit);
@@ -62,7 +69,7 @@ export default function NewAccountScreen() {
     setBusy(true);
     try {
       await createAccount(input);
-      router.back();
+      goBack();
     } catch (error) {
       const p = toFormProblem(error);
       if (p.code === 'account_name_taken') setErrors({ name: p.message });
@@ -86,12 +93,13 @@ export default function NewAccountScreen() {
       <PanelHeader
         title="Add Account"
         left={
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={styles.back}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={styles.back}>
             <ChevronIcon color={palette.textHeading} direction="left" />
           </Pressable>
         }
       />
 
+      <IconPicker value={icon ?? DEFAULT_ICON[type]} onChange={setIcon} />
       <TextField label="Account Name" value={values.name} onChangeText={set('name')} error={errors.name} maxLength={60} autoCapitalize="words" />
       <View style={styles.typeField}>
         <ThemedText variant="label">Account Type</ThemedText>
@@ -116,12 +124,11 @@ export default function NewAccountScreen() {
 
       {type === 'credit_card' ? (
         <>
-          <TextField
+          <MoneyField
             label="Credit limit (Rp)"
             value={values.credit_limit}
-            onChangeText={set('credit_limit', digits)}
+            onChange={set('credit_limit')}
             error={errors.credit_limit}
-            keyboardType="number-pad"
           />
           <TextField
             label="Bill day"
@@ -136,24 +143,22 @@ export default function NewAccountScreen() {
       ) : null}
 
       {type === 'saving_account' ? (
-        <TextField
+        <MoneyField
           label="Saving target (Rp)"
           value={values.target_saving}
-          onChangeText={set('target_saving', digits)}
+          onChange={set('target_saving')}
           error={errors.target_saving}
           hint="Leave empty for no target."
-          keyboardType="number-pad"
         />
       ) : null}
 
       {type !== 'credit_card' ? (
-        <TextField
+        <MoneyField
           label="Initial Balance (Rp)"
           value={values.opening_balance}
-          onChangeText={set('opening_balance', digits)}
+          onChange={set('opening_balance')}
           error={errors.opening_balance}
           hint="Money already in this account. Optional."
-          keyboardType="number-pad"
         />
       ) : null}
 

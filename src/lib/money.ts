@@ -1,5 +1,19 @@
-/** Money is a whole number of rupiah. "Rp 12.480.000": dots between thousands, no decimals. */
+/** Money has at most 2 decimals. This also clears float leftovers such as 0.1 + 0.2. */
+export function roundMoney(amount: number): number {
+  return Math.round(amount * 100) / 100;
+}
+
+const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/** "1.250.000" or "1.250,50": dots between thousands, a comma before the decimals, shown only when there are any. */
+export function formatNumber(amount: number): string {
+  const [whole, cents] = Math.abs(roundMoney(amount)).toFixed(2).split('.');
+  const sign = roundMoney(amount) < 0 ? '-' : '';
+  return `${sign}${group(whole)}${cents === '00' ? '' : `,${cents}`}`;
+}
+
+/** "Rp 12.480.000", "-Rp 2.500,50". */
 export function formatRupiah(amount: number): string {
-  const sign = amount < 0 ? '-' : '';
-  return `${sign}Rp ${Math.abs(Math.trunc(amount)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+  const text = formatNumber(amount);
+  return text.startsWith('-') ? `-Rp ${text.slice(1)}` : `Rp ${text}`;
 }

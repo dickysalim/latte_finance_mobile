@@ -1,14 +1,14 @@
-import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { palette, radius } from '@/theme';
+import { useGoBack } from '@/lib/useGoBack';
 import { ChevronIcon } from './icons';
 
 /** The round Back button at the left of a page header. */
 export function BackButton() {
-  const router = useRouter();
+  const goBack = useGoBack();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={styles.back}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={styles.back}>
       <ChevronIcon color={palette.textHeading} direction="left" />
     </Pressable>
   );

@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { changePassword } from '@/api';
@@ -13,12 +12,13 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { toFormProblem } from '@/lib/errors';
 import { limits, validation } from '@/lib/validation';
+import { useGoBack } from '@/lib/useGoBack';
 
 type Field = 'current_password' | 'new_password' | 'repeat';
 
 /** Change Password (story: Alice changes her password). Other devices are logged out. */
 export default function PasswordScreen() {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { me } = useAuth();
   const [values, setValues] = useState<Record<Field, string>>({ current_password: '', new_password: '', repeat: '' });
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
@@ -76,7 +76,7 @@ export default function PasswordScreen() {
         <>
           {notice ? <Notice tone="error">{notice}</Notice> : null}
           {saved ? <Notice tone="success">Password changed. Your other devices are logged out.</Notice> : null}
-          <Button title={saved ? 'Done' : 'Change Password'} loading={busy} onPress={() => (saved ? router.back() : void onSubmit())} />
+          <Button title={saved ? 'Done' : 'Change Password'} loading={busy} onPress={() => (saved ? goBack() : void onSubmit())} />
         </>
       }
     >

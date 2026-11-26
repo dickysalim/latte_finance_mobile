@@ -1,11 +1,11 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { updateProfile, type Gender, type Me, type ProfileInput } from '@/api';
 import { useAuth } from '@/auth/provider';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
+import { Checkbox } from '@/components/checkbox';
 import { ChoicePills } from '@/components/choice-pills';
 import { DatePicker } from '@/components/date-picker';
 import { Notice } from '@/components/notice';
@@ -13,12 +13,12 @@ import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
 import { SelectBox } from '@/components/select-box';
 import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
 import { longDate } from '@/lib/calendar';
 import { displayName } from '@/lib/displayName';
 import { toFormProblem } from '@/lib/errors';
 import { clean, cleanName, limits, typedName, typedUsername, validation, type FieldErrors } from '@/lib/validation';
-import { palette, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
+import { useGoBack } from '@/lib/useGoBack';
 
 type Field = 'name' | 'username' | 'date_of_birth';
 
@@ -36,7 +36,7 @@ export default function ProfileScreen() {
 }
 
 function ProfileForm({ me }: { me: Me }) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { reload } = useAuth();
   const [values, setValues] = useState({ name: displayName(me.name), username: me.username ?? '', date_of_birth: me.date_of_birth ?? '' });
   const [gender, setGender] = useState<Gender | null>(me.gender);
@@ -71,7 +71,7 @@ function ProfileForm({ me }: { me: Me }) {
     try {
       await updateProfile(input);
       await reload();
-      router.back();
+      goBack();
     } catch (error) {
       const p = toFormProblem(error);
       if (p.code === 'username_taken') setErrors({ username: p.message });
@@ -136,23 +136,17 @@ function ProfileForm({ me }: { me: Me }) {
             }}
           />
         ) : null}
-        <Pressable
-          accessibilityRole="checkbox"
+        <Checkbox
+          label="Prefer not to say"
           accessibilityLabel="Prefer not to say my date of birth"
-          accessibilityState={{ checked: declined }}
-          aria-checked={declined}
-          onPress={() => {
+          checked={declined}
+          onToggle={() => {
             setDeclined((d) => !d);
             // Preferring not to say leaves the date empty.
             if (!declined) setValues((v) => ({ ...v, date_of_birth: '' }));
             setErrors((e) => ({ ...e, date_of_birth: undefined }));
           }}
-          hitSlop={8}
-          style={styles.decline}
-        >
-          <View style={[styles.check, declined && styles.checkOn]}>{declined ? <ThemedText style={styles.tick}>✓</ThemedText> : null}</View>
-          <ThemedText variant="label">Prefer not to say</ThemedText>
-        </Pressable>
+        />
       </View>
     </Screen>
   );
@@ -160,8 +154,4 @@ function ProfileForm({ me }: { me: Me }) {
 
 const styles = StyleSheet.create({
   birth: { gap: spacing.sm },
-  decline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  check: { width: 22, height: 22, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md / 2, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
-  checkOn: { backgroundColor: palette.brand, borderColor: palette.brand },
-  tick: { fontSize: 14, lineHeight: 18, color: palette.onBrand },
 });

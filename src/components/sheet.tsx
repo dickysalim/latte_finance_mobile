@@ -1,17 +1,26 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
 import { ThemedText } from './themed-text';
 
-/** A panel that slides up from the bottom over a dimmed page. Tapping outside closes it. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+type Props = {
+  title?: string;
+  /** False leaves the page behind as it is, for a panel that works together with it. */
+  dim?: boolean;
+  onLayout?: (e: LayoutChangeEvent) => void;
+  onClose: () => void;
+  children: ReactNode;
+};
+
+/** A panel that slides up from the bottom, by default over a dimmed page. Tapping outside closes it. */
+export function Sheet({ title, dim = true, onLayout, onClose, children }: Props) {
   return (
     <Modal transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.wrap}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.dim} />
-        <View style={styles.panel} accessibilityViewIsModal>
-          <ThemedText variant="headline">{title}</ThemedText>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[styles.outside, dim && styles.dim]} />
+        <View style={[styles.panel, !dim && styles.lifted]} onLayout={onLayout} accessibilityViewIsModal>
+          {title ? <ThemedText variant="headline">{title}</ThemedText> : null}
           {children}
         </View>
       </View>
@@ -21,7 +30,10 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
-  dim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.35)' },
+  outside: { ...StyleSheet.absoluteFill },
+  dim: { backgroundColor: 'rgba(0, 0, 0, 0.35)' },
+  // Without dimming, a shadow is what separates the panel from the page.
+  lifted: { boxShadow: '0 -4px 16px rgba(0, 0, 0, 0.12)' },
   panel: {
     width: '100%',
     maxWidth: maxContentWidth,

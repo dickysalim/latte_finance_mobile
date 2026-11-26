@@ -1,0 +1,161 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet } from 'react-native';
+
+import { adjustBalance, getSetting, listAccounts, listCategories, type Account, type CategoryGroup } from '@/api';
+import { BackButton } from '@/components/back-button';
+import { BalanceBlock } from '@/components/balance-block';
+import { Button } from '@/components/button';
+import { Checkbox } from '@/components/checkbox';
+import { MoneyField } from '@/components/money-field';
+import { Notice } from '@/components/notice';
+import { PanelHeader } from '@/components/panel-header';
+import { Screen } from '@/components/screen';
+import { SelectBox } from '@/components/select-box';
+import { Sheet } from '@/components/sheet';
+import { ThemedText } from '@/components/themed-text';
+import { toFormProblem } from '@/lib/errors';
+import { formatRupiah, roundMoney } from '@/lib/money';
+import { palette, radius, spacing } from '@/theme';
+import { useGoBack } from '@/lib/useGoBack';
+
+/** Adjust Balance (story 24): the new amount, an optional category and whether it stays out of the calculations. */
+export default function AdjustBalanceScreen() {
+  const goBack = useGoBack();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const [account, setAccount] = useState<Account | null>(null);
+  const [groups, setGroups] = useState<CategoryGroup[]>([]);
+  const [amount, setAmount] = useState('');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([listAccounts(), listCategories()])
+      .then(([accounts, found]) => {
+        if (!alive) return;
+        const match = accounts.find((a) => a.id === id);
+        if (!match) return setNotice('Account not found');
+        setAccount(match);
+        setGroups(found);
+      })
+      .catch(() => alive && setNotice('Could not load the account. Please try again.'));
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  const card = account?.type === 'credit_card';
+  // A card shows what is owed; the saved balance of a card is the negative of that.
+  const toBalance = (typed: string) => (card ? -Number(typed) : Number(typed));
+  const delta = account && amount !== '' ? roundMoney(toBalance(amount) - account.balance) : 0;
+  // The figure on screen: a card shows what is owed, which rises as the balance falls.
+  const rises = card ? delta < 0 : delta > 0;
+  const options = delta === 0 ? [] : groups.filter((g) => g.type === (delta > 0 ? 'income' : 'expense'));
+  // A category only counts while it fits the direction of the change.
+  const category = options.flatMap((g) => g.categories).find((c) => c.id === categoryId) ?? null;
+
+  async function save() {
+    if (!account) return;
+    setNotice(null);
+    if (amount === '') return setError('Enter an amount, 0 or more');
+    setBusy(true);
+    try {
+      // Read the balance again so a retry after a lost reply cannot adjust twice.
+      const [list, setting] = await Promise.all([listAccounts(), getSetting()]);
+      const current = list.find((a) => a.id === account.id)?.balance ?? account.balance;
+      const change = roundMoney(toBalance(amount) - current);
+      if (change !== 0) await adjustBalance(account.id, change, setting.timezone, { category_id: category?.id, exclude_from_pnl: hidden });
+      goBack();
+    } catch (e) {
+      setNotice(toFormProblem(e).message ?? 'Could not adjust the balance. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const pick = (next: string | null) => {
+    setCategoryId(next);
+    setPicking(false);
+  };
+
+  return (
+    <Screen
+      align="top"
+      footer={
+        <>
+          {notice ? <Notice tone="error">{notice}</Notice> : null}
+          {account ? <Button title="Save Adjustment" loading={busy} disabled={amount !== '' && delta === 0} onPress={() => void save()} /> : null}
+        </>
+      }
+    >
+      <PanelHeader title="Adjust Balance" left={<BackButton />} />
+      {!account ? (
+        notice ? null : <ActivityIndicator color={palette.brand} />
+      ) : (
+        <>
+          <ThemedText variant="headline" style={styles.name}>
+            {account.name}
+          </ThemedText>
+          <BalanceBlock card={card} amount={card ? Math.max(0, -account.balance) : account.balance}>
+            {delta !== 0 ? (
+              <ThemedText variant="bodyStrong" style={{ color: delta > 0 ? palette.success : palette.error }}>
+                {`${rises ? '▲ +' : '▼ -'}${formatRupiah(Math.abs(delta))}`}
+              </ThemedText>
+            ) : null}
+          </BalanceBlock>
+          <MoneyField
+            label={card ? 'New amount owed (Rp)' : 'New balance (Rp)'}
+            value={amount}
+            onChange={(t) => {
+              setAmount(t);
+              setError(undefined);
+            }}
+            error={error}
+          />
+          <SelectBox
+            label="Category"
+            text={category?.name ?? 'No category'}
+            hint={delta === 0 ? 'Enter a new amount first.' : undefined}
+            disabled={delta === 0}
+            onPress={() => setPicking(true)}
+          />
+          {picking ? (
+            <Sheet title="Category" onClose={() => setPicking(false)}>
+              <ScrollView>
+                <Choice label="No category" selected={!category} onPress={() => pick(null)} />
+                {options.map((g) => [
+                  <ThemedText key={g.id} variant="caption" style={styles.group}>
+                    {g.name}
+                  </ThemedText>,
+                  ...g.categories.map((c) => <Choice key={c.id} label={c.name} selected={c.id === category?.id} onPress={() => pick(c.id)} />),
+                ])}
+              </ScrollView>
+            </Sheet>
+          ) : null}
+          <Checkbox label="Hide from calculations" checked={hidden} onToggle={() => setHidden((h) => !h)} />
+          <ThemedText variant="caption">Hidden adjustments still change the balance, but are left out of profit and loss and budgets.</ThemedText>
+        </>
+      )}
+    </Screen>
+  );
+}
+
+function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={[styles.choice, selected && styles.choiceOn]}>
+      <ThemedText variant="bodyStrong">{label}</ThemedText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  name: { textAlign: 'center' },
+  group: { paddingHorizontal: spacing.sm, paddingTop: spacing.md },
+  choice: { padding: spacing.sm, borderRadius: radius.md },
+  choiceOn: { backgroundColor: palette.appBorder },
+});

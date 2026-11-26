@@ -103,7 +103,7 @@ export default function AccountsScreen() {
       ) : (
         <View style={styles.list}>
           {shown.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((a) => (
-            <AccountCard key={a.id} account={a} />
+            <AccountCard key={a.id} account={a} onPress={() => router.push(`/account-edit?id=${a.id}` as Href)} />
           ))}
           <Pager page={at} pages={pages} onChange={setPage} />
         </View>

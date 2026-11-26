@@ -1,20 +1,29 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Account } from '@/api';
 import { formatRupiah } from '@/lib/money';
 import { palette, radius, spacing } from '@/theme';
+import { AccountIcon } from './account-icon';
 import { ThemedText } from './themed-text';
 
-/** One account in a list: name, balance and the facts that belong to its type. */
-export function AccountCard({ account }: { account: Account }) {
+/** One account in a list: icon, name, balance and the facts that belong to its type. Tapping it opens the editor. */
+export function AccountCard({ account, onPress }: { account: Account; onPress: () => void }) {
   const { type, balance } = account;
   const owed = Math.max(0, -balance);
   const limit = account.credit_limit ?? 0;
   const target = account.target_saving ?? 0;
 
   return (
-    <View style={styles.card} accessibilityLabel={`Account ${account.name}`}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Account ${account.name}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
       <View style={styles.row}>
+        <View style={styles.badge}>
+          <AccountIcon name={account.icon} color={palette.brand} size={22} />
+        </View>
         <ThemedText variant="bodyStrong" style={styles.name} numberOfLines={1}>
           {account.name}
         </ThemedText>
@@ -37,7 +46,7 @@ export function AccountCard({ account }: { account: Account }) {
           <ThemedText variant="caption">{`Target ${formatRupiah(target)}`}</ThemedText>
         </>
       ) : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -62,6 +71,8 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   name: { flex: 1 },
+  pressed: { opacity: 0.8 },
+  badge: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.appBorder },
   track: { height: 6, borderRadius: radius.full, overflow: 'hidden', backgroundColor: palette.appBorder },
   fill: { height: '100%', borderRadius: radius.full, backgroundColor: palette.brand },
 });

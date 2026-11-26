@@ -5,6 +5,8 @@ import HomeScreen from '@/app/(tabs)/index';
 import ConfigScreen from '@/app/(tabs)/config';
 import AccountsScreen from '@/app/(tabs)/accounts';
 import NewAccountScreen from '@/app/account-new';
+import EditAccountScreen from '@/app/account-edit';
+import AdjustBalanceScreen from '@/app/account-adjust';
 import HouseholdScreen from '@/app/(tabs)/household';
 import SolmsChatScreen from '@/app/solms-chat';
 import ManageSectionScreen from '@/app/manage/[section]';
@@ -25,20 +27,24 @@ jest.mock('@/auth/provider', () => ({
 }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockHistory = true;
+let mockPath = '/';
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace, canGoBack: () => mockHistory }),
+  usePathname: () => mockPath,
   useLocalSearchParams: () => mockParams,
   useFocusEffect: () => {},
 }));
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
+  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), listCategories: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
+const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; listCategories: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -361,7 +367,7 @@ describe('Solms moods', () => {
 
 describe('Accounts', () => {
   const account = (over: Record<string, unknown>) => ({
-    id: String(Math.random()), target_saving: null, credit_limit: null, bill_day: null, balance: 0, is_active: true, ...over,
+    id: String(Math.random()), target_saving: null, credit_limit: null, bill_day: null, balance: 0, is_active: true, icon: 'cash', ...over,
   });
 
   it('shows 20 cards a page and starts a tab at page 1', async () => {
@@ -423,6 +429,16 @@ describe('Accounts', () => {
   });
 });
 
+/** Opens a money field's calculator, presses the keys and closes it. */
+async function typeMoney(label: string, keys: string) {
+  await fireEvent.press(await screen.findByRole('button', { name: label }));
+  for (const key of keys.match(/000|./g)!) {
+    const name = { ',': 'Decimal comma', '+': 'Plus', '-': 'Minus', '*': 'Multiply', '/': 'Divide' }[key] ?? key;
+    await fireEvent.press(screen.getByRole('button', { name }));
+  }
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+}
+
 describe('Add Account', () => {
   it('the Accounts screen has a + button (Add Account) that opens the form on the current tab', async () => {
     api.listAccounts.mockResolvedValue([]);
@@ -436,7 +452,7 @@ describe('Add Account', () => {
     api.createAccount.mockResolvedValue('id-1');
     await render(<NewAccountScreen />);
     await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Main Bank');
-    await fireEvent.changeText(screen.getByLabelText('Initial Balance (Rp)'), '1.500a000');
+    await typeMoney('Initial Balance (Rp)', '1500000');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Main Bank', type: 'bank_account', opening_balance: 1500000 }));
     expect(mockBack).toHaveBeenCalled();
@@ -463,7 +479,7 @@ describe('Add Account', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     expect(await screen.findByText('Enter the card limit')).toBeTruthy();
     expect(api.createAccount).not.toHaveBeenCalled();
-    await fireEvent.changeText(screen.getByLabelText('Credit limit (Rp)'), '10000000');
+    await typeMoney('Credit limit (Rp)', '10000000');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Travel Card', type: 'credit_card', credit_limit: 10000000, bill_day: 0 }));
   });
@@ -475,5 +491,128 @@ describe('Add Account', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     expect(await screen.findByText('Account name already used')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('Money calculator', () => {
+  it('shows the formula above the keys and the result in the field, with dot notation', async () => {
+    api.createAccount.mockResolvedValue('id-3');
+    await render(<NewAccountScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Initial Balance (Rp)' }));
+    for (const name of ['1', '000', '000', 'Plus', '2', '5', '0', 'Decimal comma', '5']) await fireEvent.press(screen.getByRole('button', { name }));
+    expect(screen.getByTestId('calculator-formula')).toHaveTextContent('1.000.000 + 250,5');
+    expect(screen.getByText('1.000.250,50', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('button', { name: 'Plus' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Main');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
+    await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Main', type: 'bank_account', opening_balance: 1000250.5 }));
+  });
+
+  it('cannot finish on a negative amount', async () => {
+    await render(<NewAccountScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Initial Balance (Rp)' }));
+    for (const name of ['5', 'Minus', '9']) await fireEvent.press(screen.getByRole('button', { name }));
+    expect(screen.getByText('The amount cannot be negative')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
+  });
+});
+
+describe('Back without history', () => {
+  afterEach(() => {
+    mockHistory = true;
+    mockPath = '/';
+  });
+
+  it('goes to the page above when the screen was reloaded or opened from a link', async () => {
+    mockHistory = false;
+    mockPath = '/account-edit';
+    api.listAccounts.mockResolvedValue([]);
+    await render(<EditAccountScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Back' }));
+    expect(mockReplace).toHaveBeenCalledWith('/accounts');
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+});
+
+describe('Edit Account', () => {
+  const card = { id: 'c1', name: 'Card A', type: 'credit_card', target_saving: null, credit_limit: 5_000_000, bill_day: 0, balance: -1_000_000, is_active: true, icon: 'card' };
+
+  it('a card on the Accounts screen opens its editor', async () => {
+    api.listAccounts.mockResolvedValue([{ ...card, type: 'bank_account', name: 'Main', id: 'b1' }]);
+    await render(<AccountsScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Account Main' }));
+    expect(mockPush).toHaveBeenCalledWith('/account-edit?id=b1');
+  });
+
+  it('saves only what changed, and shows the balance without a field to type in', async () => {
+    mockParams = { id: 'c1' };
+    api.listAccounts.mockResolvedValue([card]);
+    await render(<EditAccountScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Account Name'), 'Visa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Change icon' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Wallet icon' }));
+    expect(screen.queryByRole('radio', { name: 'Wallet icon' })).toBeNull();
+    expect(screen.getByText('Rp 1.000.000')).toBeTruthy();
+    expect(screen.queryByLabelText('Amount owed (Rp)')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.updateAccount).toHaveBeenCalledWith('c1', { name: 'Visa', icon: 'wallet' });
+    expect(api.adjustBalance).not.toHaveBeenCalled();
+  });
+
+  it('changes nothing when nothing was edited', async () => {
+    mockParams = { id: 'c1' };
+    api.listAccounts.mockResolvedValue([card]);
+    await render(<EditAccountScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.updateAccount).not.toHaveBeenCalled();
+    expect(api.adjustBalance).not.toHaveBeenCalled();
+  });
+});
+
+describe('Adjust Balance', () => {
+  const card = { id: 'c1', name: 'Card A', type: 'credit_card', target_saving: null, credit_limit: 5_000_000, bill_day: 0, balance: -1_000_000, is_active: true, icon: 'card' };
+  const groups = [
+    { id: 'g1', name: 'Food', type: 'expense', icon: 'x', categories: [{ id: 'k1', name: 'coffee', is_active: true }] },
+    { id: 'g2', name: 'Income', type: 'income', icon: 'x', categories: [{ id: 'k2', name: 'salary', is_active: true }] },
+  ];
+
+  beforeEach(() => {
+    mockParams = { id: 'c1' };
+    api.listAccounts.mockResolvedValue([card]);
+    api.listCategories.mockResolvedValue(groups);
+    api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta' });
+  });
+
+  it('opens from Edit Account', async () => {
+    await render(<EditAccountScreen />);
+    await fireEvent.press(await screen.findByRole('link', { name: 'Adjust Balance' }));
+    expect(mockPush).toHaveBeenCalledWith('/account-adjust?id=c1');
+  });
+
+  it('offers expense categories when a card owes more, and can hide the adjustment', async () => {
+    await render(<AdjustBalanceScreen />);
+    await typeMoney('New amount owed (Rp)', '1200000');
+    expect(screen.getByText('▲ +Rp 200.000')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
+    expect(screen.queryByRole('button', { name: 'salary' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Hide from calculations' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { category_id: 'k1', exclude_from_pnl: true });
+  });
+
+  it('drops a category that no longer fits the direction', async () => {
+    await render(<AdjustBalanceScreen />);
+    await typeMoney('New amount owed (Rp)', '1200000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
+    await typeMoney('New amount owed (Rp)', '500000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', 500_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: false });
   });
 });
