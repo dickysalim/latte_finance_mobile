@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { floatingRow, palette, spacing } from '@/theme';
+import { floatingRow, palette, radius, spacing } from '@/theme';
 import { Button } from './button';
 import { ProgressBar } from './progress-bar';
 import { ThemedText } from './themed-text';
@@ -22,14 +22,23 @@ type Props = {
   onEdit: () => void;
   /** Keeps the first row for the name and caption, so a long name fits. The amount moves down beside the button. */
   amountBelow?: boolean;
+  /** A small flag at the top that says what kind of thing this is. */
+  flag?: { label: string; tone: 'expense' | 'income' };
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit, amountBelow }: Props) {
+export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit, amountBelow, flag }: Props) {
   return (
     <View style={styles.card}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
       <Pressable accessibilityRole="button" accessibilityLabel={editLabel} onPress={onEdit} style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
+        {flag ? (
+          <View style={[styles.flag, flag.tone === 'income' ? styles.flagIncome : styles.flagExpense]}>
+            <ThemedText variant="caption" style={flag.tone === 'income' ? styles.incomeText : styles.overText}>
+              {flag.label}
+            </ThemedText>
+          </View>
+        ) : null}
         <View style={styles.row}>
           {icon}
           <View style={styles.name}>
@@ -70,4 +79,8 @@ const styles = StyleSheet.create({
   apart: { marginTop: spacing.sm },
   action: { minWidth: 88 },
   overText: { color: palette.error },
+  flag: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, borderRadius: radius.full },
+  flagExpense: { backgroundColor: palette.errorSurface },
+  flagIncome: { backgroundColor: palette.successSurface },
+  incomeText: { color: palette.success },
 });

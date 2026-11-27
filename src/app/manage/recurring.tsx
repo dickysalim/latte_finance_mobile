@@ -1,11 +1,17 @@
 import { useRouter, type Href } from 'expo-router';
 
-import { listRecurring } from '@/api';
+import { listRecurring, type Recurring } from '@/api';
 import { GroupIcon } from '@/components/group-icon';
 import { ListPage } from '@/components/list-page';
 import { PlanCard } from '@/components/plan-card';
 import { longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
+
+// Inactive: not started yet, or ended.
+const TABS = [
+  { value: 'active', label: 'Active', empty: 'No active recurring.', holds: (r: Recurring) => r.state === 'active' },
+  { value: 'inactive', label: 'Inactive', empty: 'No inactive recurring.', holds: (r: Recurring) => r.state !== 'active' },
+] as const;
 
 /** Recurring (stories 30, 52): bills and income that repeat, and whether this cycle's was paid or received. */
 export default function RecurringScreen() {
@@ -16,6 +22,7 @@ export default function RecurringScreen() {
       add={{ title: '+ Add Recurring', onPress: () => router.push('/manage/recurring-form' as Href) }}
       load={listRecurring}
       pageSize={10}
+      tabs={TABS}
       empty="Nothing repeats yet. Add a bill such as rent, or an income such as a salary."
       problem="Could not load the recurring list. Please try again."
     >
@@ -27,12 +34,23 @@ export default function RecurringScreen() {
               key={r.id}
               icon={<GroupIcon icon={r.category_icon} color={r.color} />}
               title={r.name}
-              caption={`${income ? 'Income' : 'Bill'} · ${r.account_name}`}
+              flag={{ label: income ? 'Income' : 'Expense', tone: r.kind }}
+              caption={r.account_name}
               amount={r.amount ? formatRupiah(r.amount) : 'Varies'}
               amountBelow
-              status={r.paid ? (income ? 'Received this cycle' : 'Paid this cycle') : `Due ${longDate(r.due_date)}`}
+              status={
+                r.state === 'upcoming'
+                  ? `Starts ${longDate(r.start_date)}`
+                  : r.state === 'ended'
+                    ? `Ended ${longDate(r.end_date!)}`
+                    : r.paid
+                      ? income
+                        ? 'Received this cycle'
+                        : 'Paid this cycle'
+                      : `Due ${longDate(r.due_date)}`
+              }
               action={
-                r.paid
+                r.paid || r.state !== 'active'
                   ? undefined
                   : {
                       title: income ? 'Receive' : 'Pay',

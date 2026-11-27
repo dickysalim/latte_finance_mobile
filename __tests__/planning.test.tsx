@@ -35,7 +35,7 @@ jest.mock('@/api', () => ({
 const api = jest.requireMock('@/api') as Record<string, jest.Mock>;
 
 const target = { category_name: 'Rent', category_icon: '🏠', color: '#A5D8FF', account_name: 'Bank' };
-const rent = { ...target, id: 'r1', name: 'Rent', description: '', kind: 'expense', amount: 0, recurring_day: 5, category_id: 'c1', account_id: 'a1', auto_debit: false, due_date: '2026-12-05', paid: false };
+const rent = { ...target, id: 'r1', name: 'Rent', description: '', kind: 'expense', amount: 0, recurring_day: 5, category_id: 'c1', account_id: 'a1', auto_debit: false, due_date: '2026-12-05', paid: false, state: 'active', start_date: '2026-01-01', end_date: null };
 const loan = { ...target, id: 'l1', name: 'Car', category_id: 'c1', account_id: 'a1', monthly_payment_amount: 2000, total_terms: 12, terms_paid: 12, terms_left: 0, payment_day: 10, finish_date: '2027-01-10' };
 
 beforeEach(() => {
@@ -103,6 +103,20 @@ describe('Planning lists', () => {
     expect(screen.getByText('⚠ Over the limit! This takes Visa Rp 250 past its limit of Rp 1.000.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(api.payRecurring).toHaveBeenCalledWith('r1', expect.objectContaining({ amount: 500, account_id: 'a3' })));
+  });
+
+  it('says when a recurring starts later or has ended, with no Pay button', async () => {
+    api.listRecurring.mockResolvedValue([
+      { ...rent, id: 'r2', name: 'Later', state: 'upcoming', start_date: '2027-01-01' },
+      { ...rent, id: 'r3', name: 'Old', state: 'ended', end_date: '2026-10-31' },
+    ]);
+    await render(<RecurringScreen />);
+    expect(await screen.findByText('No active recurring.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inactive' }));
+    expect(screen.getByText('Starts 1 January 2027')).toBeTruthy();
+    expect(screen.getAllByText('Expense')).toHaveLength(2);
+    expect(screen.getByText('Ended 31 October 2026')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Pay / })).toBeNull();
   });
 
   it('has no Pay button on a finished loan or a settled bill, and says when a budget is passed', async () => {

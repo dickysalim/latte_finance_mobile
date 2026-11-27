@@ -16,6 +16,7 @@ import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChoicePills } from '@/components/choice-pills';
+import { DateField } from '@/components/date-field';
 import { DeleteLink } from '@/components/delete-link';
 import { AccountSelect, CategorySelect } from '@/components/entity-selects';
 import { LimitWarning } from '@/components/limit-warning';
@@ -62,6 +63,8 @@ function Form({ accounts, groups, item }: Data) {
   const [day, setDay] = useState(item ? String(item.recurring_day) : '');
   const [auto, setAuto] = useState(item?.auto_debit ?? false);
   const [description, setDescription] = useState(item?.description ?? '');
+  const [start, setStart] = useState(item?.start_date ?? '');
+  const [end, setEnd] = useState(item?.end_date ?? '');
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save. Please try again.', { recurring_name_taken: 'name' });
   const income = kind === 'income';
 
@@ -75,6 +78,8 @@ function Form({ accounts, groups, item }: Data) {
         category_id: categoryId ? undefined : 'Choose a category',
         account_id: accountId ? undefined : 'Choose an account',
         recurring_day: Number(day) >= 1 && Number(day) <= 31 ? undefined : 'Day must be 1 to 31',
+        start_date: start ? undefined : 'Choose the start date',
+        end_date: end && end < start ? 'Cannot be before the start date' : undefined,
       },
       async () => {
         const input = {
@@ -85,6 +90,8 @@ function Form({ accounts, groups, item }: Data) {
           category_id: categoryId!,
           account_id: accountId!,
           auto_debit: auto,
+          start_date: start,
+          end_date: end || null,
         };
         await (item ? updateRecurring(item.id, input) : createRecurring(input));
       },
@@ -132,6 +139,8 @@ function Form({ accounts, groups, item }: Data) {
         hint="1 to 31."
         whole
       />
+      <DateField label="Start date" value={start} onChange={clear('start_date', setStart)} error={errors.start_date} future />
+      <DateField label="End date" value={end} onChange={clear('end_date', setEnd)} onClear={() => clear('end_date', setEnd)('')} error={errors.end_date} hint="Optional." future />
       {item ? (
         <DeleteLink
           label="Delete Recurring"
