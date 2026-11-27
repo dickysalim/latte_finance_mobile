@@ -33,6 +33,9 @@ export type NewAccount = {
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
+/** A payment made elsewhere moves balances: this tells the account lists. */
+export const accountsChanged = changed;
+
 /** Lists call this to refresh when an account was added or changed somewhere else. Returns the way to stop listening. */
 export function onAccountsChanged(listener: () => void): () => void {
   listeners.add(listener);

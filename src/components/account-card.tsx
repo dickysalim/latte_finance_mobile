@@ -4,6 +4,7 @@ import type { Account } from '@/api';
 import { formatRupiah } from '@/lib/money';
 import { floatingRow, palette, radius, spacing } from '@/theme';
 import { AccountIcon } from './account-icon';
+import { ProgressBar } from './progress-bar';
 import { ThemedText } from './themed-text';
 
 /** One account in a list: icon, name, balance and the facts that belong to its type. Tapping it opens the editor. */
@@ -32,7 +33,7 @@ export function AccountCard({ account, onPress }: { account: Account; onPress: (
 
       {type === 'credit_card' ? (
         <>
-          <Progress ratio={limit > 0 ? owed / limit : 0} />
+          <ProgressBar ratio={limit > 0 ? owed / limit : 0} />
           <View style={styles.row}>
             <ThemedText variant="caption">{`Limit ${formatRupiah(limit)}`}</ThemedText>
             <ThemedText variant="caption">{account.bill_day ? `Bill day ${account.bill_day}` : 'Bill day unknown'}</ThemedText>
@@ -42,20 +43,11 @@ export function AccountCard({ account, onPress }: { account: Account; onPress: (
 
       {type === 'saving_account' && target > 0 ? (
         <>
-          <Progress ratio={balance / target} />
+          <ProgressBar ratio={balance / target} />
           <ThemedText variant="caption">{`Target ${formatRupiah(target)}`}</ThemedText>
         </>
       ) : null}
     </Pressable>
-  );
-}
-
-function Progress({ ratio }: { ratio: number }) {
-  const pct = Math.round(Math.min(1, Math.max(0, ratio)) * 100);
-  return (
-    <View style={styles.track}>
-      <View style={[styles.fill, { width: `${pct}%` }]} />
-    </View>
   );
 }
 
@@ -65,6 +57,4 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   pressed: { opacity: 0.8 },
   badge: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.appBorder },
-  track: { height: 6, borderRadius: radius.full, overflow: 'hidden', backgroundColor: palette.appBorder },
-  fill: { height: '100%', borderRadius: radius.full, backgroundColor: palette.brand },
 });

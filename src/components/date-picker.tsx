@@ -13,23 +13,29 @@ type Props = {
   value: string;
   /** The year shown first when there is no value. */
   startYear: number;
+  /** Allows days after today, such as the end of a budget. */
+  future?: boolean;
   onPick: (value: string) => void;
   onClose: () => void;
 };
 
-/** A calendar in a bottom sheet. Days after today cannot be picked. Tap the month or the year to jump. */
-export function DatePicker({ title, value, startYear, onPick, onClose }: Props) {
+/** How far ahead `future` reaches. */
+const YEARS_AHEAD = 50;
+
+/** A calendar in a bottom sheet. Days after today cannot be picked unless `future` is set. Tap the month or the year to jump. */
+export function DatePicker({ title, value, startYear, future = false, onPick, onClose }: Props) {
   const today = new Date();
   const chosen = fromIso(value);
   const [shown, setShown] = useState({ year: chosen?.year ?? startYear, month: chosen?.month ?? today.getMonth() });
   const [view, setView] = useState<'days' | 'months' | 'years'>('days');
-  const max = toIso({ year: today.getFullYear(), month: today.getMonth(), day: today.getDate() });
+  const last = future ? new Date(today.getFullYear() + YEARS_AHEAD, 11, 31) : today;
+  const max = toIso({ year: last.getFullYear(), month: last.getMonth(), day: last.getDate() });
 
   const step = (by: number) => {
     const at = new Date(shown.year, shown.month + by, 1);
-    if (at.getFullYear() >= FIRST_YEAR && at <= today) setShown({ year: at.getFullYear(), month: at.getMonth() });
+    if (at.getFullYear() >= FIRST_YEAR && at <= last) setShown({ year: at.getFullYear(), month: at.getMonth() });
   };
-  const years = Array.from({ length: today.getFullYear() - FIRST_YEAR + 1 }, (_, i) => today.getFullYear() - i);
+  const years = Array.from({ length: last.getFullYear() - FIRST_YEAR + 1 }, (_, i) => last.getFullYear() - i);
 
   return (
     <Sheet title={title} onClose={onClose}>

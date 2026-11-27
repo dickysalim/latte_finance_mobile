@@ -1,0 +1,67 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { floatingRow, palette, spacing } from '@/theme';
+import { Button } from './button';
+import { ProgressBar } from './progress-bar';
+import { ThemedText } from './themed-text';
+
+type Props = {
+  icon: ReactNode;
+  title: string;
+  caption: string;
+  amount: string;
+  /** 0 to 1; left out when there is nothing to fill. */
+  ratio?: number;
+  over?: boolean;
+  /** The line at the bottom, such as "Due 5 December". */
+  status: string;
+  /** The small button beside the status, such as "Pay". */
+  action?: { title: string; label: string; onPress: () => void };
+  editLabel: string;
+  onEdit: () => void;
+};
+
+/** One planned thing in a list. Tapping it opens it for changes. */
+export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit }: Props) {
+  return (
+    <View style={styles.card}>
+      {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
+      <Pressable accessibilityRole="button" accessibilityLabel={editLabel} onPress={onEdit} style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
+        <View style={styles.row}>
+          {icon}
+          <View style={styles.name}>
+            <ThemedText variant="bodyStrong" numberOfLines={1}>
+              {title}
+            </ThemedText>
+            <ThemedText variant="caption" numberOfLines={2}>
+              {caption}
+            </ThemedText>
+          </View>
+          <ThemedText variant="bodyStrong">{amount}</ThemedText>
+        </View>
+        {ratio === undefined ? null : <ProgressBar ratio={ratio} over={over} />}
+      </Pressable>
+      <View style={styles.footer}>
+        <ThemedText variant="caption" style={[styles.name, over && styles.overText]}>
+          {status}
+        </ThemedText>
+        {action ? (
+          <Button title={action.title} accessibilityLabel={action.label} variant="secondary" small onPress={action.onPress} style={styles.action} />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { ...floatingRow, padding: spacing.md, gap: spacing.sm },
+  body: { gap: spacing.sm },
+  pressed: { opacity: 0.8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  name: { flex: 1 },
+  // The height of the button, whether or not there is one, so cards do not change size when something is paid.
+  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40 },
+  action: { minWidth: 88 },
+  overText: { color: palette.error },
+});

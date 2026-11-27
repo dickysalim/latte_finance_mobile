@@ -1,0 +1,42 @@
+import { useRouter, type Href } from 'expo-router';
+
+import { listLoans } from '@/api';
+import { GroupIcon } from '@/components/group-icon';
+import { ListPage } from '@/components/list-page';
+import { PlanCard } from '@/components/plan-card';
+import { longDate } from '@/lib/calendar';
+import { formatRupiah } from '@/lib/money';
+
+/** Loan (story 31): instalment loans, how many terms are paid and when each one ends. */
+export default function LoansScreen() {
+  const router = useRouter();
+  return (
+    <ListPage
+      title="Loan"
+      add={{ title: '+ Add Loan', onPress: () => router.push('/manage/loan-form' as Href) }}
+      load={listLoans}
+      empty="No loans yet. Add one such as a car lease or a home loan."
+      problem="Could not load the loans. Please try again."
+    >
+      {(loans) =>
+        loans.map((l) => {
+          const done = l.terms_left <= 0;
+          return (
+            <PlanCard
+              key={l.id}
+              icon={<GroupIcon icon={l.category_icon} color={l.color} />}
+              title={l.name}
+              caption={`${l.terms_paid} of ${l.total_terms} terms paid · ${l.account_name}`}
+              amount={formatRupiah(l.monthly_payment_amount)}
+              ratio={l.terms_paid / l.total_terms}
+              status={done ? 'Fully paid' : `Day ${l.payment_day} · ends ${longDate(l.finish_date)}`}
+              action={done ? undefined : { title: 'Pay', label: `Pay ${l.name}`, onPress: () => router.push(`/manage/pay?kind=loan&id=${l.id}` as Href) }}
+              editLabel={`Edit loan ${l.name}`}
+              onEdit={() => router.push(`/manage/loan-form?id=${l.id}` as Href)}
+            />
+          );
+        })
+      }
+    </ListPage>
+  );
+}

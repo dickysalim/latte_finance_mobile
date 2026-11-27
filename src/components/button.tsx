@@ -12,6 +12,8 @@ const variants = {
 
 type Props = {
   title: string;
+  /** What a screen reader says, when the title alone is not enough. */
+  accessibilityLabel?: string;
   onPress?: () => void;
   variant?: keyof typeof variants;
   loading?: boolean;
@@ -23,13 +25,13 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ title, onPress, variant = 'primary', loading, disabled, small, icon, style }: Props) {
+export function Button({ title, accessibilityLabel, onPress, variant = 'primary', loading, disabled, small, icon, style }: Props) {
   const v = variants[variant];
   const inactive = !!(disabled || loading);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: inactive, busy: !!loading }}
       disabled={inactive}
       onPress={onPress}

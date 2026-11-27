@@ -1,0 +1,49 @@
+import { useRouter, type Href } from 'expo-router';
+
+import { listRecurring } from '@/api';
+import { GroupIcon } from '@/components/group-icon';
+import { ListPage } from '@/components/list-page';
+import { PlanCard } from '@/components/plan-card';
+import { longDate } from '@/lib/calendar';
+import { formatRupiah } from '@/lib/money';
+
+/** Recurring (stories 30, 52): bills and income that repeat, and whether this cycle's was paid or received. */
+export default function RecurringScreen() {
+  const router = useRouter();
+  return (
+    <ListPage
+      title="Recurring"
+      add={{ title: '+ Add Recurring', onPress: () => router.push('/manage/recurring-form' as Href) }}
+      load={listRecurring}
+      empty="Nothing repeats yet. Add a bill such as rent, or an income such as a salary."
+      problem="Could not load the recurring list. Please try again."
+    >
+      {(items) =>
+        items.map((r) => {
+          const income = r.kind === 'income';
+          return (
+            <PlanCard
+              key={r.id}
+              icon={<GroupIcon icon={r.category_icon} color={r.color} />}
+              title={r.name}
+              caption={`${income ? 'Income' : 'Bill'} · ${r.account_name}`}
+              amount={r.amount ? formatRupiah(r.amount) : 'Varies'}
+              status={r.paid ? (income ? 'Received this cycle' : 'Paid this cycle') : `Due ${longDate(r.due_date)}`}
+              action={
+                r.paid
+                  ? undefined
+                  : {
+                      title: income ? 'Receive' : 'Pay',
+                      label: `${income ? 'Receive' : 'Pay'} ${r.name}`,
+                      onPress: () => router.push(`/manage/pay?kind=recurring&id=${r.id}` as Href),
+                    }
+              }
+              editLabel={`Edit recurring ${r.name}`}
+              onEdit={() => router.push(`/manage/recurring-form?id=${r.id}` as Href)}
+            />
+          );
+        })
+      }
+    </ListPage>
+  );
+}

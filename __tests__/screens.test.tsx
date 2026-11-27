@@ -227,9 +227,9 @@ describe('Household menu', () => {
   });
 
   it('shows a titled placeholder with Back', async () => {
-    mockParams = { section: 'budgets' };
+    mockParams = { section: 'members' };
     await render(<ManageSectionScreen />);
-    expect(screen.getByRole('header', { name: 'Budget' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Household Member' })).toBeTruthy();
     expect(screen.getByText('Not built yet')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
