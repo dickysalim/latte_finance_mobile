@@ -16,6 +16,8 @@ export const radius = {
 
 export const shadows = {
   card: '0 1px 2px rgba(17, 24, 39, 0.05)',
+  /** Under a list row, so it floats. No outline goes with it. */
+  row: '0 3px 12px rgba(55, 31, 26, 0.11), 0 1px 3px rgba(55, 31, 26, 0.07)',
 } as const;
 
 export const motion = {

@@ -16,6 +16,10 @@ import ProfileScreen from '@/app/manage/profile';
 import SettingsScreen from '@/app/manage/settings';
 import LoginScreen from '@/app/login';
 import SignupScreen from '@/app/signup';
+import CategoriesScreen from '@/app/manage/categories';
+import NewCategoryScreen from '@/app/manage/category-new';
+import EditCategoryScreen from '@/app/manage/category-edit';
+import EditGroupScreen from '@/app/manage/group-edit';
 
 const mockReload = jest.fn();
 const mockSignOut = jest.fn();
@@ -43,10 +47,10 @@ let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
+  return { ...actual, login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
+const api = jest.requireMock('@/api') as { login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -61,6 +65,14 @@ describe('Keyboard', () => {
     await render(<NewAccountScreen />);
     expect(screen.getByLabelText('Account Name')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add Account' })).toBeNull();
+  });
+
+  it('hides the footer button as soon as a field takes focus, before any keyboard event', async () => {
+    await render(<NewAccountScreen />);
+    await fireEvent(screen.getByLabelText('Account Name'), 'focus');
+    expect(screen.queryByRole('button', { name: 'Add Account' })).toBeNull();
+    await fireEvent(screen.getByLabelText('Account Name'), 'blur');
+    expect(await screen.findByRole('button', { name: 'Add Account' })).toBeTruthy();
   });
 });
 
@@ -205,11 +217,13 @@ describe('SignupScreen', () => {
 describe('Household menu', () => {
   it('lists the five choices and opens the one pressed', async () => {
     await render(<HouseholdScreen />);
-    for (const name of ['Recurring', 'Debts & Loan', 'Credit Card Bills', 'Budget', 'Category', 'Household Member']) {
+    for (const name of ['Recurring', 'Loan', 'Lend & Borrow', 'Credit Card Bills', 'Budget', 'Category', 'Household Member']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
-    await fireEvent.press(screen.getByRole('button', { name: 'Debts & Loan' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Loan' }));
     expect(mockPush).toHaveBeenCalledWith('/manage/loans');
+    await fireEvent.press(screen.getByRole('button', { name: 'Lend & Borrow' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/lend-borrow');
   });
 
   it('shows a titled placeholder with Back', async () => {
@@ -575,6 +589,8 @@ describe('Edit Account', () => {
     await render(<EditAccountScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Account Name'), 'Visa');
     await fireEvent.press(screen.getByRole('button', { name: 'Change icon' }));
+    await fireEvent.changeText(screen.getByLabelText('Search icons'), 'wallet purse');
+    expect(screen.queryByRole('radio', { name: 'Cash icon' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Wallet icon' }));
     expect(screen.queryByRole('radio', { name: 'Wallet icon' })).toBeNull();
     expect(screen.getByText('Rp 1.000.000')).toBeTruthy();
@@ -683,5 +699,116 @@ describe('Adjust Balance', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(api.adjustBalance).toHaveBeenCalledWith('c1', 500_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: false });
+  });
+});
+
+describe('Category', () => {
+  const groups = [
+    { id: 'g1', name: 'Home', type: 'expense', icon: '🏠', color: '#A5D8FF', categories: [{ id: 'c1', name: 'Rent', icon: '🔑', is_active: true }] },
+    { id: 'g2', name: 'Work', type: 'income', icon: '💼', color: '#B2F2BB', categories: [{ id: 'c2', name: 'Salary', icon: '💵', is_active: true }] },
+  ];
+  beforeEach(() => api.listCategories.mockResolvedValue(groups));
+
+  it('lists the groups and categories of the picked type', async () => {
+    await render(<CategoriesScreen />);
+    expect(await screen.findByText('Rent')).toBeTruthy();
+    expect(screen.getByText('🏠')).toBeTruthy();
+    expect(screen.getByText('🔑')).toBeTruthy();
+    expect(screen.queryByText('Salary')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
+    expect(screen.getByText('Salary')).toBeTruthy();
+    expect(screen.queryByText('Rent')).toBeNull();
+  });
+
+  it('opens a group or a category for changes', async () => {
+    await render(<CategoriesScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit group Home' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/manage/group-edit?id=g1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit category Rent' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/manage/category-edit?id=c1');
+  });
+
+  it('lists a group\'s categories and opens one for changes', async () => {
+    mockParams = { id: 'g1' };
+    await render(<EditGroupScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Edit category Rent' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/manage/category-edit?id=c1');
+    expect(screen.queryByText('Salary')).toBeNull();
+  });
+
+  it('deletes a category only after asking again', async () => {
+    api.deleteCategory.mockResolvedValue(undefined);
+    mockParams = { id: 'c1' };
+    await render(<EditCategoryScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete Category' }));
+    expect(api.deleteCategory).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    expect(api.deleteCategory).toHaveBeenCalledWith('c1');
+  });
+
+  it('says why a group cannot be deleted', async () => {
+    api.deleteGroup.mockRejectedValue(new ApiError(409, 'group_in_use', 'Move or delete its categories first'));
+    mockParams = { id: 'g1' };
+    await render(<EditGroupScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete Group' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    expect(api.deleteGroup).toHaveBeenCalledWith('g1');
+    expect(await screen.findByText('Move or delete its categories first')).toBeTruthy();
+  });
+
+  it('saves a group with its new name and color', async () => {
+    api.updateGroup.mockResolvedValue(undefined);
+    mockParams = { id: 'g1' };
+    await render(<EditGroupScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Group Name'), 'House');
+    await fireEvent.press(screen.getByRole('button', { name: 'Change Group Icon' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Color' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Deep Pink color' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(api.updateGroup).toHaveBeenCalledWith('g1', { name: 'House', icon: '🏠', color: '#F783AC' });
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  });
+
+  it('saves a category, and shows a taken name on the field', async () => {
+    const { ApiError } = jest.requireActual('@/api');
+    api.updateCategory.mockRejectedValueOnce(new ApiError(409, 'category_name_taken', 'Category name already used')).mockResolvedValue(undefined);
+    mockParams = { id: 'c1' };
+    await render(<EditCategoryScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Category name already used')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Category Name'), 'Lease');
+    await fireEvent.press(screen.getByRole('button', { name: 'Change Category Icon' }));
+    await fireEvent.changeText(screen.getByLabelText('Search icons'), 'paw');
+    expect(screen.queryByRole('radio', { name: 'Category Icon 🚗' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Category Icon 🐾' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(api.updateCategory).toHaveBeenLastCalledWith('c1', { name: 'Lease', icon: '🐾', group_id: 'g1' });
+  });
+
+  it('adds a category to a new group, and does not make the group twice on retry', async () => {
+    const { ApiError } = jest.requireActual('@/api');
+    api.createGroup.mockResolvedValue('g9');
+    api.createCategory.mockRejectedValueOnce(new ApiError(409, 'name_taken', 'Category name already used')).mockResolvedValue('c9');
+    mockParams = { type: 'expense' };
+    await render(<NewCategoryScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Category Name'), 'Rent');
+    await fireEvent.press(screen.getByRole('button', { name: 'Group' }));
+    await fireEvent.changeText(screen.getByLabelText('Search groups'), 'zzz');
+    expect(screen.getByText('No groups found')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: '+ New group' }));
+    await fireEvent.changeText(screen.getByLabelText('New Group Name'), 'Garden');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Category' }));
+    expect(await screen.findByText('Category name already used')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Category Name'), 'Plants');
+    await fireEvent.press(screen.getByRole('button', { name: 'Change Category Icon' }));
+    await fireEvent.changeText(screen.getByLabelText('Search icons'), 'paw');
+    expect(screen.queryByRole('radio', { name: 'Category Icon 🚗' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Category Icon 🐾' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Category' }));
+    expect(api.createGroup).toHaveBeenCalledTimes(1);
+    expect(api.createGroup).toHaveBeenCalledWith({ name: 'Garden', type: 'expense', icon: '📦', color: '#E9ECEF' });
+    expect(api.createCategory).toHaveBeenLastCalledWith({ group_id: 'g9', name: 'Plants', icon: '🐾' });
   });
 });

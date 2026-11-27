@@ -4,7 +4,7 @@ import { fontFamily, palette, radius, spacing } from '@/theme';
 import { ThemedText } from './themed-text';
 
 type Props<T extends string> = {
-  label: string;
+  label?: string;
   options: readonly { value: T; label: string }[];
   /** null: nothing chosen yet. */
   value: T | null;
@@ -15,7 +15,7 @@ type Props<T extends string> = {
 export function ChoicePills<T extends string>({ label, options, value, onChange }: Props<T>) {
   return (
     <View style={styles.field}>
-      <ThemedText variant="label">{label}</ThemedText>
+      {label ? <ThemedText variant="label">{label}</ThemedText> : null}
       <View style={styles.row} accessibilityRole="tablist">
         {options.map((o) => {
           const selected = o.value === value;

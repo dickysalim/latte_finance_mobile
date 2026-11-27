@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimens
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FieldFocusContext, useFieldFocus } from '@/lib/fieldFocus';
 import { PanelSpaceContext, type MakeRoom } from '@/lib/panelSpace';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
@@ -19,7 +20,8 @@ export function Screen({ children, align = 'center', footer }: { children: React
   // Native has keyboard events. The web has none: the keyboard either covers the page or shrinks it.
   const nativeKeyboard = useKeyboardOpen(false);
   const webTyping = useWebTyping();
-  const typing = nativeKeyboard || covered > 0 || webTyping;
+  const [fieldFocused, reportFocus] = useFieldFocus(nativeKeyboard);
+  const typing = fieldFocused || nativeKeyboard || covered > 0 || webTyping;
   // A bottom panel such as the calculator lies over the page: leave room for it and scroll its field into view.
   const [panel, setPanel] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -54,7 +56,9 @@ export function Screen({ children, align = 'center', footer }: { children: React
         >
           {/* A top-aligned screen is pushed by the stack, which slides it in; the rise would fight that. */}
           <Animated.View entering={align === 'top' ? undefined : FadeInDown.duration(motion.base)} style={styles.content}>
-            <PanelSpaceContext value={makeRoom}>{children}</PanelSpaceContext>
+            <PanelSpaceContext value={makeRoom}>
+              <FieldFocusContext value={reportFocus}>{children}</FieldFocusContext>
+            </PanelSpaceContext>
           </Animated.View>
         </ScrollView>
         {/* The safe area view already pads by the bottom inset, so the footer adds only the rest of the distance. */}

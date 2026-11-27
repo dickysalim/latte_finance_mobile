@@ -5,7 +5,7 @@ import { colors, palette, radius, spacing } from '@/theme';
 import { TextField } from './text-field';
 import { ThemedText } from './themed-text';
 
-const barColor = { 1: palette.error, 2: colors.sage500, 3: colors.sage700, 4: palette.success } as const;
+const barColor = { 1: palette.error, 2: colors.latte500, 3: colors.latte700, 4: palette.success } as const;
 
 /** Four bars and a word under the password: Weak, Fair, Good or Strong. */
 function StrengthMeter({ password, username }: { password: string; username: string }) {
@@ -76,5 +76,5 @@ const styles = StyleSheet.create({
   group: { gap: spacing.sm },
   meter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   bars: { flex: 1, flexDirection: 'row', gap: spacing.xs },
-  bar: { flex: 1, height: 4, borderRadius: radius.full, backgroundColor: colors.sage200 },
+  bar: { flex: 1, height: 4, borderRadius: radius.full, backgroundColor: colors.latte200 },
 });

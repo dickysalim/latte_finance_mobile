@@ -20,7 +20,7 @@ type Props = {
 const UP = '#8EE3A8';
 const DOWN = '#FF9C94';
 
-/** Olive hero at the top of Home: Net Balance, the headline number and the change since last month. */
+/** Espresso hero at the top of Home: Net Balance, the headline number and the change since last month. */
 export function BalanceHero({ netBalance, changeFromLastMonth, children }: Props) {
   const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useState(false);

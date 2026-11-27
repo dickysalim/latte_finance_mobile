@@ -1,12 +1,13 @@
 import { useRouter, type Href } from 'expo-router';
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { palette, radius, spacing } from '@/theme';
+import { floatingRow, palette, radius, spacing } from '@/theme';
 import { ChevronIcon } from './icons';
 import { ThemedText } from './themed-text';
 
-/** A card of rows, each opening its page under /manage. */
-export function MenuList({ items }: { items: readonly { key: string; label: string }[] }) {
+/** One floating card of rows, each opening its page under /manage. A row may have an icon in front. */
+export function MenuList<K extends string>({ items, icon }: { items: readonly { key: K; label: string }[]; icon?: (key: K) => ReactNode }) {
   const router = useRouter();
 
   return (
@@ -19,7 +20,10 @@ export function MenuList({ items }: { items: readonly { key: string; label: stri
           onPress={() => router.push(`/manage/${item.key}` as Href)}
           style={({ pressed }) => [styles.row, index > 0 && styles.rowLine, pressed && styles.rowPressed]}
         >
-          <ThemedText variant="bodyStrong">{item.label}</ThemedText>
+          <View style={styles.name}>
+            {icon ? <View style={styles.icon}>{icon(item.key)}</View> : null}
+            <ThemedText variant="bodyStrong">{item.label}</ThemedText>
+          </View>
           <ChevronIcon color={palette.textHint} direction="right" />
         </Pressable>
       ))}
@@ -28,15 +32,11 @@ export function MenuList({ items }: { items: readonly { key: string; label: stri
 }
 
 const styles = StyleSheet.create({
-  menu: {
-    overflow: 'hidden',
-    borderRadius: radius.lg + 4,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: palette.appBorder,
-    backgroundColor: palette.surface,
-  },
+  // Clips the pressed tint to the rounded corners; the card's own shadow is drawn outside and stays.
+  menu: { ...floatingRow, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56, paddingHorizontal: spacing.lg },
   rowLine: { borderTopWidth: 1, borderTopColor: palette.appBorder },
   rowPressed: { backgroundColor: palette.surfacePressed },
+  name: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  icon: { width: 36, height: 36, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.appBorder },
 });

@@ -5,6 +5,7 @@ export function parentOf(path: string): string {
   if (path.startsWith('/account-')) return '/accounts';
   if (path === '/solms-chat') return '/solms';
   if (/^\/manage\/(profile|password|settings|delete-account)$/.test(path)) return '/config';
+  if (/^\/manage\/(category-new|category-edit|group-edit)$/.test(path)) return '/manage/categories';
   if (path.startsWith('/manage/')) return '/household';
   return '/';
 }

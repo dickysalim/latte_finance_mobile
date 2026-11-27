@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     borderRadius: radius.full,
     backgroundColor: palette.brand,
-    boxShadow: '0 3px 8px rgba(63, 98, 18, 0.3)',
+    boxShadow: '0 3px 8px rgba(55, 31, 26, 0.3)',
   },
   addPressed: { opacity: 0.8 },
   addText: { fontFamily: fontFamily.bodyMedium, fontSize: 15, color: palette.onBrand },

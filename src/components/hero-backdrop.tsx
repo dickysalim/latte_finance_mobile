@@ -22,7 +22,7 @@ function specks(count: number) {
 }
 const SPECKS = specks(320);
 
-/** Sage olive backdrop for the Home hero: gradient, faint glow, haze and grain. */
+/** Espresso backdrop for the Home hero: gradient, faint glow, haze and grain. */
 export function HeroBackdrop() {
   return (
     <Svg
@@ -35,18 +35,18 @@ export function HeroBackdrop() {
     >
       <Defs>
         <LinearGradient id="base" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#5C8A1C" />
-          <Stop offset="0.45" stopColor="#3F6212" />
-          <Stop offset="1" stopColor="#1D3005" />
+          <Stop offset="0" stopColor="#6A4334" />
+          <Stop offset="0.45" stopColor="#3F241D" />
+          <Stop offset="1" stopColor="#1E0F0B" />
         </LinearGradient>
         <RadialGradient id="glow" cx="0.82" cy="0.05" rx="0.7" ry="0.8">
-          <Stop offset="0" stopColor="#E6F5BE" stopOpacity="0.20" />
-          <Stop offset="0.5" stopColor="#BEDD7E" stopOpacity="0.07" />
-          <Stop offset="1" stopColor="#BEDD7E" stopOpacity="0" />
+          <Stop offset="0" stopColor="#F3DCC0" stopOpacity="0.20" />
+          <Stop offset="0.5" stopColor="#D9A877" stopOpacity="0.07" />
+          <Stop offset="1" stopColor="#D9A877" stopOpacity="0" />
         </RadialGradient>
         <RadialGradient id="haze" cx="0.12" cy="1" rx="0.75" ry="0.65">
-          <Stop offset="0" stopColor="#CDE795" stopOpacity="0.09" />
-          <Stop offset="1" stopColor="#CDE795" stopOpacity="0" />
+          <Stop offset="0" stopColor="#DFBF9F" stopOpacity="0.09" />
+          <Stop offset="1" stopColor="#DFBF9F" stopOpacity="0" />
         </RadialGradient>
         <LinearGradient id="veil" x1="0" y1="0" x2="0" y2="1">
           <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.04" />
@@ -62,7 +62,7 @@ export function HeroBackdrop() {
       <Rect x="0" y="0" width={W} height={H} fill="url(#veil)" />
 
       {SPECKS.map((s) => (
-        <Circle key={s.key} cx={s.cx} cy={s.cy} r={s.r} fill={s.light ? '#F1FADA' : '#000000'} opacity={s.opacity} />
+        <Circle key={s.key} cx={s.cx} cy={s.cy} r={s.r} fill={s.light ? '#F8EBDD' : '#000000'} opacity={s.opacity} />
       ))}
     </Svg>
   );

@@ -18,8 +18,8 @@ const items: Record<string, { label: string; icon: (color: string) => ReactEleme
 
 /**
  * The bar of the signed-in app: a white rounded square that floats above the bottom edge,
- * five equal items, the active one on a soft olive tile. The centre item (Solms) is featured:
- * its icon and label sit inside a raised olive circle.
+ * five equal items, the active one on a soft espresso tile. The centre item (Solms) is featured:
+ * its icon and label sit inside a raised espresso circle.
  */
 export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
   const bottom = Math.max(insets.bottom, stickyBottom);
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     borderColor: palette.appBorder,
     backgroundColor: palette.surface,
     ...(Platform.OS === 'web'
-      ? { boxShadow: `0 10px 30px ${palette.brandShadow}, 0 2px 6px rgba(36, 42, 24, 0.06)` }
+      ? { boxShadow: `0 10px 30px ${palette.brandShadow}, 0 2px 6px rgba(55, 31, 26, 0.06)` }
       : { shadowColor: palette.brand, shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 8 }),
   },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: palette.surface,
     backgroundColor: palette.brand,
-    boxShadow: '0 6px 14px rgba(63, 98, 18, 0.35)',
+    boxShadow: '0 6px 14px rgba(55, 31, 26, 0.35)',
   },
   label: { fontFamily: fontFamily.bodySemiBold, fontSize: 11, lineHeight: 14 },
 });

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
+import { FieldFocusContext } from '@/lib/fieldFocus';
 import { controlHeight, fontFamily, palette, radius, spacing } from '@/theme';
 import { ThemedText } from './themed-text';
 
@@ -16,6 +17,7 @@ export function TextField({ label, error, hint, counter, secureTextEntry, onFocu
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const isPassword = !!secureTextEntry;
+  const reportFocus = useContext(FieldFocusContext);
 
   return (
     <View style={styles.field}>
@@ -35,10 +37,12 @@ export function TextField({ label, error, hint, counter, secureTextEntry, onFocu
           secureTextEntry={isPassword && !revealed}
           onFocus={(e) => {
             setFocused(true);
+            reportFocus(true);
             onFocus?.(e);
           }}
           onBlur={(e) => {
             setFocused(false);
+            reportFocus(false);
             onBlur?.(e);
           }}
           style={[styles.input, input.multiline && styles.inputMultiline]}

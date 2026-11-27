@@ -26,19 +26,24 @@ export function useWebTyping(): boolean {
       tallest = Math.max(tallest, window.innerHeight);
       setTyping(isTextField(document.activeElement) && (isPhone() || tallest - window.innerHeight > 120));
     };
-    // Waits a moment, so moving from one field to the next does not flash the buttons.
+    // Focus is read at once, so the buttons leave before the keyboard starts to move them.
+    // Leaving waits a moment, so moving from one field to the next does not flash them.
+    const now = () => {
+      clearTimeout(timer);
+      check();
+    };
     const later = () => {
       clearTimeout(timer);
       timer = setTimeout(check, 50);
     };
 
-    document.addEventListener('focusin', later);
+    document.addEventListener('focusin', now);
     document.addEventListener('focusout', later);
     window.addEventListener('resize', later);
     later();
     return () => {
       clearTimeout(timer);
-      document.removeEventListener('focusin', later);
+      document.removeEventListener('focusin', now);
       document.removeEventListener('focusout', later);
       window.removeEventListener('resize', later);
     };

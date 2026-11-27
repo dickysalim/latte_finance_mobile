@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Account } from '@/api';
 import { formatRupiah } from '@/lib/money';
-import { palette, radius, spacing } from '@/theme';
+import { floatingRow, palette, radius, spacing } from '@/theme';
 import { AccountIcon } from './account-icon';
 import { ThemedText } from './themed-text';
 
@@ -60,15 +60,7 @@ function Progress({ ratio }: { ratio: number }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: palette.appBorder,
-    backgroundColor: palette.surface,
-  },
+  card: { ...floatingRow, gap: spacing.sm, padding: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   name: { flex: 1 },
   pressed: { opacity: 0.8 },
