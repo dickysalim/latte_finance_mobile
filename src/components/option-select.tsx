@@ -3,18 +3,21 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
 import { matches } from '@/lib/matches';
 import { floatingRow, palette, spacing } from '@/theme';
+import { ChoicePills } from './choice-pills';
 import { PickerModal } from './picker-modal';
 import { SelectBox } from './select-box';
 import { TextField } from './text-field';
 import { ThemedText } from './themed-text';
 
-export type Option = { id: string; label: string; icon?: ReactNode };
+export type Option = { id: string; label: string; icon?: ReactNode; group?: string; /** Shown at the end of the row, such as a balance. */ detail?: string; /** Shown under the row, such as a card's limit. */ more?: ReactNode };
 
 type Props = {
   label: string;
-  /** What is being picked, when the label does not say it, such as "account" for "Paid from". */
+  /** What is being picked, when the label does not say it, such as "account" for "Pay from". */
   noun?: string;
   options: Option[];
+  /** Pills above the list that show one group of options at a time. */
+  groups?: readonly { value: string; label: string }[];
   value: string | null;
   onChange: (id: string) => void;
   error?: string;
@@ -25,11 +28,14 @@ type Props = {
 };
 
 /** One choice out of a list, picked from a full screen with a search. */
-export function OptionSelect({ label, noun = label.toLowerCase(), options, value, onChange, error, hint, disabled, text }: Props) {
+export function OptionSelect({ label, noun = label.toLowerCase(), options, groups, value, onChange, error, hint, disabled, text }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState('');
   const chosen = options.find((o) => o.id === value);
-  const found = options.filter((o) => matches(o.label, query));
+  // Until one is tapped: the group of the chosen option, or the first.
+  const group = picked || (chosen?.group ?? groups?.[0]?.value);
+  const found = options.filter((o) => (!groups || o.group === group) && matches(o.label, query));
   const close = () => {
     // The search field must lose focus before it goes, or the page keeps its footer hidden.
     Keyboard.dismiss();
@@ -45,6 +51,7 @@ export function OptionSelect({ label, noun = label.toLowerCase(), options, value
         disabled={disabled}
         onPress={() => {
           setQuery('');
+          setPicked('');
           setOpen(true);
         }}
       />
@@ -52,7 +59,12 @@ export function OptionSelect({ label, noun = label.toLowerCase(), options, value
         <PickerModal
           title={`Choose ${noun[0].toUpperCase()}${noun.slice(1)}`}
           onClose={close}
-          top={<TextField label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />}
+          top={
+            <>
+              {groups ? <ChoicePills options={groups} value={group ?? null} onChange={setPicked} /> : null}
+              <TextField label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
+            </>
+          }
         >
           {found.length === 0 ? (
             <ThemedText variant="caption" style={styles.none}>
@@ -72,8 +84,14 @@ export function OptionSelect({ label, noun = label.toLowerCase(), options, value
                   }}
                   style={[styles.choice, i > 0 && styles.line, o.id === value && styles.on]}
                 >
-                  {o.icon}
-                  <ThemedText variant="bodyStrong">{o.label}</ThemedText>
+                  <View style={styles.row}>
+                    {o.icon}
+                    <ThemedText variant="bodyStrong" style={styles.name}>
+                      {o.label}
+                    </ThemedText>
+                    {o.detail ? <ThemedText variant="caption">{o.detail}</ThemedText> : null}
+                  </View>
+                  {o.more}
                 </Pressable>
               ))}
             </View>
@@ -86,8 +104,10 @@ export function OptionSelect({ label, noun = label.toLowerCase(), options, value
 
 const styles = StyleSheet.create({
   list: { ...floatingRow, overflow: 'hidden', marginHorizontal: spacing.sm, marginTop: spacing.xs },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md },
+  choice: { justifyContent: 'center', gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   line: { borderTopWidth: 1, borderTopColor: palette.appBorder },
   on: { backgroundColor: palette.appBorder },
+  name: { flex: 1 },
   none: { textAlign: 'center' },
 });

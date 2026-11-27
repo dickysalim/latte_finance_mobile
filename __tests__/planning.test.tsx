@@ -56,6 +56,55 @@ describe('Planning lists', () => {
     expect(mockPush).toHaveBeenCalledWith('/manage/pay?kind=recurring&id=r1');
   });
 
+  it('shows recurring ten at a time, adding the next ten at the end of the scroll', async () => {
+    api.listRecurring.mockResolvedValue(Array.from({ length: 25 }, (_, i) => ({ ...rent, id: `r${i}`, name: `Bill ${i + 1}` })));
+    await render(<RecurringScreen />);
+    expect(await screen.findByText('Bill 10')).toBeTruthy();
+    expect(screen.queryByText('Bill 11')).toBeNull();
+    await fireEvent.scroll(screen.getByText('Bill 10'), {
+      nativeEvent: { contentOffset: { y: 900 }, contentSize: { height: 1500, width: 400 }, layoutMeasurement: { height: 600, width: 400 } },
+    });
+    expect(screen.getByText('Bill 20')).toBeTruthy();
+    expect(screen.queryByText('Bill 21')).toBeNull();
+  });
+
+  it('switches the account picker between Balance, Saving and Credit Card', async () => {
+    mockParams = { kind: 'recurring', id: 'r1' };
+    api.listRecurring.mockResolvedValue([rent]);
+    api.listAccounts.mockResolvedValue([
+      { id: 'a1', name: 'Bank', type: 'bank_account', icon: 'bank', balance: 1500 },
+      { id: 'a2', name: 'Holiday', type: 'saving_account', icon: 'bank', balance: 0 },
+      { id: 'a3', name: 'Visa', type: 'credit_card', icon: 'card', balance: -750, credit_limit: 5000 },
+    ]);
+    await render(<PayScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pay from' }));
+    expect(screen.getByRole('tab', { name: 'Balance', selected: true })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Visa' })).toBeNull();
+    expect(screen.getByText('Rp 1.500')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Credit Card' }));
+    expect(screen.getByRole('button', { name: 'Visa' })).toBeTruthy();
+    expect(screen.getByText('Rp 750')).toBeTruthy();
+    expect(screen.getByText('Limit Rp 5.000')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Bank' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Saving' }));
+    expect(screen.getByRole('button', { name: 'Holiday' })).toBeTruthy();
+  });
+
+  it('warns when a payment brings a card near its limit, harder when past it, and still lets it through', async () => {
+    mockParams = { kind: 'recurring', id: 'r1' };
+    api.listRecurring.mockResolvedValue([{ ...rent, account_id: 'a3', amount: 100 }]);
+    api.listAccounts.mockResolvedValue([{ id: 'a3', name: 'Visa', type: 'credit_card', icon: 'card', balance: -750, credit_limit: 1000 }]);
+    api.payRecurring.mockResolvedValue(undefined);
+    await render(<PayScreen />);
+    expect(await screen.findByText('⚠ This brings Visa close to its limit: Rp 850 of Rp 1.000.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Amount (Rp)' }));
+    for (const name of ['5', '0', '0']) await fireEvent.press(screen.getByRole('button', { name }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByText('⚠ Over the limit! This takes Visa Rp 250 past its limit of Rp 1.000.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(api.payRecurring).toHaveBeenCalledWith('r1', expect.objectContaining({ amount: 500, account_id: 'a3' })));
+  });
+
   it('has no Pay button on a finished loan or a settled bill, and says when a budget is passed', async () => {
     api.listLoans.mockResolvedValue([loan]);
     await render(<LoansScreen />);
@@ -100,6 +149,6 @@ describe('Planning forms', () => {
     expect(await screen.findByText('Already paid this cycle')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(api.payRecurring).toHaveBeenLastCalledWith('r1', { amount: 500, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+    expect(api.payRecurring).toHaveBeenLastCalledWith('r1', { amount: 500, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), account_id: 'a1' });
   });
 });

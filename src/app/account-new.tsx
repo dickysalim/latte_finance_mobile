@@ -25,7 +25,6 @@ const TYPES: { value: AccountType; label: string }[] = [
   { value: 'saving_account', label: 'Saving' },
 ];
 
-const digits = (text: string) => text.replace(/\D/g, '');
 const toNumber = (text: string) => (text === '' ? undefined : Number(text));
 
 /** Add Account (stories 14-16): name and type, the facts that belong to the type, and an optional opening balance. */
@@ -134,14 +133,13 @@ export default function NewAccountScreen() {
             onChange={set('credit_limit')}
             error={errors.credit_limit}
           />
-          <TextField
+          <MoneyField
             label="Bill day"
             value={values.bill_day}
-            onChangeText={set('bill_day', digits)}
+            onChange={set('bill_day')}
             error={errors.bill_day}
             hint="1 to 31. Empty if unknown."
-            keyboardType="number-pad"
-            maxLength={2}
+            whole
           />
         </>
       ) : null}

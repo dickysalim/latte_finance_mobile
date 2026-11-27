@@ -1,4 +1,4 @@
-/** Latte palette, from the logo: espresso for the brand, milk-latte as the accent, light grey behind; plain red and green for errors and success. */
+/** Latte palette, from the logo: espresso for the brand, milk-latte as the accent, light grey behind; plain red, amber and green for errors, warnings and success. */
 export const colors = {
   white: '#FFFFFF',
   black: '#000000',
@@ -16,6 +16,8 @@ export const colors = {
   espresso: '#371F1A',
   espressoSoft: '#55332A',
   milk: '#DFBF9F',
+  amber50: '#FFFBEB',
+  amber700: '#B45309',
   red50: '#FEF2F2',
   red500: '#EF4444',
   red600: '#DC2626',
@@ -41,6 +43,8 @@ export const palette = {
   error: colors.red600,
   errorBorder: colors.red500,
   errorSurface: colors.red50,
+  warning: colors.amber700,
+  warningSurface: colors.amber50,
   success: colors.green600,
   successSurface: colors.green50,
   disabled: colors.latte300,

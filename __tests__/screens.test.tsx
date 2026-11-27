@@ -316,10 +316,11 @@ describe('Edit profile and household settings', () => {
     api.getSetting.mockResolvedValue({ cycle_start_day: 1, savings_target_amount: 0, savings_target_metrics: 'net_balance', timezone: 'Asia/Jakarta' });
     api.updateSetting.mockResolvedValue({});
     await render(<SettingsScreen />);
-    await fireEvent.changeText(await screen.findByLabelText('Cycle start day'), '40');
+    await screen.findByLabelText('Cycle start day');
+    await typeMoney('Cycle start day', '40');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('Cycle start day must be 1 to 31')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Cycle start day'), '25');
+    await typeMoney('Cycle start day', '25');
     await fireEvent.press(screen.getByRole('tab', { name: 'Net Worth' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
@@ -552,6 +553,18 @@ describe('Money calculator', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Initial Balance (Rp)' }));
     for (const name of ['5', 'Minus', '9']) await fireEvent.press(screen.getByRole('button', { name }));
     expect(screen.getByText('The amount cannot be negative')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
+  });
+});
+
+describe('Calculator for whole numbers', () => {
+  it('has no decimal comma and cannot finish on a fraction', async () => {
+    api.getSetting.mockResolvedValue({ cycle_start_day: 1, savings_target_amount: 0, savings_target_metrics: 'net_balance', timezone: 'Asia/Jakarta' });
+    await render(<SettingsScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cycle start day' }));
+    expect(screen.getByRole('button', { name: 'Decimal comma' })).toBeDisabled();
+    for (const name of ['5', 'Divide', '2']) await fireEvent.press(screen.getByRole('button', { name }));
+    expect(screen.getByText('Use a whole number')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
   });
 });

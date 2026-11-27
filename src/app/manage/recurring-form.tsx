@@ -18,13 +18,14 @@ import { Checkbox } from '@/components/checkbox';
 import { ChoicePills } from '@/components/choice-pills';
 import { DeleteLink } from '@/components/delete-link';
 import { AccountSelect, CategorySelect } from '@/components/entity-selects';
+import { LimitWarning } from '@/components/limit-warning';
 import { LoadGate } from '@/components/load-gate';
 import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { digits } from '@/lib/dates';
+import { spendWarning } from '@/lib/cardLimit';
 import { useGoBack } from '@/lib/useGoBack';
 import { useSubmit } from '@/lib/useSubmit';
 
@@ -64,6 +65,9 @@ function Form({ accounts, groups, item }: Data) {
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save. Please try again.', { recurring_name_taken: 'name' });
   const income = kind === 'income';
 
+  // A card may go over its limit: this warns and does not stop.
+  const warning = income ? null : spendWarning(accounts.find((a) => a.id === accountId), Number(amount));
+
   const save = () =>
     submit(
       {
@@ -91,6 +95,7 @@ function Form({ accounts, groups, item }: Data) {
       align="top"
       footer={
         <>
+          {warning ? <LimitWarning {...warning} /> : null}
           {notice ? <Notice tone="error">{notice}</Notice> : null}
           <Button title={item ? 'Save' : 'Add Recurring'} loading={busy} onPress={() => void save()} />
         </>
@@ -109,26 +114,24 @@ function Form({ accounts, groups, item }: Data) {
         />
       )}
       <TextField label="Name" value={name} onChangeText={clear('name', setName)} error={errors.name} maxLength={100} counter autoCapitalize="words" />
-      <MoneyField label="Amount (Rp)" value={amount} onChange={clear('amount', setAmount)} error={errors.amount} hint="Leave empty if it varies." />
+      <TextField label="Description" value={description} onChangeText={clear('description', setDescription)} error={errors.description} maxLength={500} counter multiline />
       <CategorySelect groups={groups} type={kind} value={categoryId} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
       <AccountSelect
         accounts={accounts}
-        label={income ? 'Received in' : 'Paid from'}
         value={accountId}
         onChange={clear('account_id', setAccountId)}
         error={errors.account_id}
       />
-      <TextField
+      <MoneyField label="Amount (Rp)" value={amount} onChange={clear('amount', setAmount)} error={errors.amount} hint="Leave empty if it varies." />
+      <Checkbox label={income ? 'Arrives automatically' : 'Auto debit'} checked={auto} onToggle={() => setAuto((v) => !v)} />
+      <MoneyField
         label="Day of the month"
         value={day}
-        onChangeText={clear('recurring_day', (t: string) => setDay(digits(t)))}
+        onChange={clear('recurring_day', setDay)}
         error={errors.recurring_day}
         hint="1 to 31."
-        keyboardType="number-pad"
-        maxLength={2}
+        whole
       />
-      <Checkbox label={income ? 'Arrives automatically' : 'Auto debit'} checked={auto} onToggle={() => setAuto((v) => !v)} />
-      <TextField label="Description" value={description} onChangeText={clear('description', setDescription)} error={errors.description} maxLength={500} counter multiline />
       {item ? (
         <DeleteLink
           label="Delete Recurring"

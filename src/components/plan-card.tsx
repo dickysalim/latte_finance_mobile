@@ -20,10 +20,12 @@ type Props = {
   action?: { title: string; label: string; onPress: () => void };
   editLabel: string;
   onEdit: () => void;
+  /** Keeps the first row for the name and caption, so a long name fits. The amount moves down beside the button. */
+  amountBelow?: boolean;
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit }: Props) {
+export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit, amountBelow }: Props) {
   return (
     <View style={styles.card}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
@@ -31,21 +33,24 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, status, ac
         <View style={styles.row}>
           {icon}
           <View style={styles.name}>
-            <ThemedText variant="bodyStrong" numberOfLines={1}>
+            <ThemedText variant="bodyStrong" numberOfLines={amountBelow ? 2 : 1}>
               {title}
             </ThemedText>
             <ThemedText variant="caption" numberOfLines={2}>
               {caption}
             </ThemedText>
           </View>
-          <ThemedText variant="bodyStrong">{amount}</ThemedText>
+          {amountBelow ? null : <ThemedText variant="bodyStrong">{amount}</ThemedText>}
         </View>
         {ratio === undefined ? null : <ProgressBar ratio={ratio} over={over} />}
       </Pressable>
-      <View style={styles.footer}>
-        <ThemedText variant="caption" style={[styles.name, over && styles.overText]}>
-          {status}
-        </ThemedText>
+      <View style={[styles.footer, amountBelow && styles.apart]}>
+        <View style={styles.name}>
+          {amountBelow ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
+          <ThemedText variant="caption" style={over && styles.overText}>
+            {status}
+          </ThemedText>
+        </View>
         {action ? (
           <Button title={action.title} accessibilityLabel={action.label} variant="secondary" small onPress={action.onPress} style={styles.action} />
         ) : null}
@@ -62,6 +67,7 @@ const styles = StyleSheet.create({
   name: { flex: 1 },
   // The height of the button, whether or not there is one, so cards do not change size when something is paid.
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40 },
+  apart: { marginTop: spacing.sm },
   action: { minWidth: 88 },
   overText: { color: palette.error },
 });

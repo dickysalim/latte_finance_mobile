@@ -1,17 +1,20 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { listAccounts, listCardBills, listLoans, listRecurring, payCardBill, payLoan, payRecurring, type Account } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { DateField } from '@/components/date-field';
 import { AccountSelect } from '@/components/entity-selects';
+import { LimitWarning } from '@/components/limit-warning';
 import { LoadGate } from '@/components/load-gate';
 import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
-import { Screen } from '@/components/screen';
+import { Screen, Stack } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { spendWarning } from '@/lib/cardLimit';
 import { longDate } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { formatRupiah } from '@/lib/money';
@@ -23,29 +26,37 @@ type Data = {
   note: string;
   amount: number;
   today: string;
-  /** Only a card bill asks which account pays it. */
-  from?: Account[];
+  /** The accounts to choose from. A loan has no choice. */
+  from?: { label: string; accounts: Account[]; initial: string | null; cards?: boolean };
+  /** The account charged when there is no choice. */
+  account?: Account;
+  /** Money coming in, which never fills a card. */
+  income?: boolean;
   pay: (input: { amount: number; date: string; from_account_id: string }) => Promise<void>;
 };
 
 async function load(kind: string | undefined, id: string | undefined): Promise<Data> {
   const today = await householdToday();
   if (kind === 'recurring') {
-    const item = (await listRecurring()).find((r) => r.id === id);
+    const [items, accounts] = await Promise.all([listRecurring(), listAccounts()]);
+    const item = items.find((r) => r.id === id);
     if (item) {
       const income = item.kind === 'income';
       return {
-        title: income ? 'Receive' : 'Pay',
+        title: income ? 'Receive Recurrings' : 'Pay Recurrings',
         name: item.name,
-        note: `${income ? 'Into' : 'From'} ${item.account_name}`,
+        note: `Due ${longDate(item.due_date)}`,
         amount: item.amount,
         today,
-        pay: ({ amount, date }) => payRecurring(item.id, { amount, date }),
+        income,
+        from: { label: income ? 'Receive into' : 'Pay from', accounts, initial: item.account_id },
+        pay: ({ amount, date, from_account_id }) => payRecurring(item.id, { amount, date, account_id: from_account_id }),
       };
     }
   }
   if (kind === 'loan') {
-    const item = (await listLoans()).find((l) => l.id === id);
+    const [loans, accounts] = await Promise.all([listLoans(), listAccounts()]);
+    const item = loans.find((l) => l.id === id);
     if (item) {
       return {
         title: 'Pay Loan',
@@ -53,6 +64,7 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
         note: `Term ${item.terms_paid + 1} of ${item.total_terms}, from ${item.account_name}`,
         amount: item.monthly_payment_amount,
         today,
+        account: accounts.find((a) => a.id === item.account_id),
         pay: ({ amount, date }) => payLoan(item.id, { amount, date }),
       };
     }
@@ -67,7 +79,7 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
         note: `Statement ${longDate(item.date)}, remaining ${formatRupiah(item.remaining)}`,
         amount: item.remaining,
         today,
-        from: accounts.filter((a) => a.id !== item.account_id && a.type !== 'credit_card'),
+        from: { label: 'Pay from', accounts: accounts.filter((a) => a.id !== item.account_id && a.type !== 'credit_card'), initial: null, cards: false },
         pay: (input) => payCardBill(item.id, input),
       };
     }
@@ -85,11 +97,15 @@ export default function PayScreen() {
   );
 }
 
-function Form({ title, name, note, amount: due, today, from, pay }: Data) {
+function Form({ title, name, note, amount: due, today, from, account, income, pay }: Data) {
   const [amount, setAmount] = useState(due ? String(due) : '');
   const [date, setDate] = useState(today);
-  const [fromId, setFromId] = useState<string | null>(null);
+  const [fromId, setFromId] = useState<string | null>(from?.initial ?? null);
   const { errors, notice, busy, submit, clear } = useSubmit('Could not record the payment. Please try again.', { over_remaining: 'amount' });
+  // A card may go over its limit: this warns and does not stop.
+  const charged = from ? from.accounts.find((a) => a.id === fromId) : account;
+  // A card bill moves money onto the card it pays, from an account that is never a card.
+  const warning = income ? null : spendWarning(charged, Number(amount));
 
   const save = () =>
     submit(
@@ -105,17 +121,28 @@ function Form({ title, name, note, amount: due, today, from, pay }: Data) {
       align="top"
       footer={
         <>
+          {warning ? <LimitWarning {...warning} /> : null}
           {notice ? <Notice tone="error">{notice}</Notice> : null}
           <Button title="Confirm" loading={busy} onPress={() => void save()} />
         </>
       }
     >
       <PanelHeader title={title} left={<BackButton />} />
-      <ThemedText variant="headline">{name}</ThemedText>
-      <ThemedText variant="caption">{note}</ThemedText>
+      <Stack gap="xs">
+        <ThemedText variant="headline" style={styles.center}>
+          {name}
+        </ThemedText>
+        <ThemedText variant="caption" style={styles.center}>
+          {note}
+        </ThemedText>
+      </Stack>
       <MoneyField label="Amount (Rp)" value={amount} onChange={clear('amount', setAmount)} error={errors.amount} />
-      {from ? <AccountSelect accounts={from} label="Pay from" value={fromId} onChange={clear('from_account_id', setFromId)} error={errors.from_account_id} /> : null}
+      {from ? <AccountSelect accounts={from.accounts} cards={from.cards} label={from.label} value={fromId} onChange={clear('from_account_id', setFromId)} error={errors.from_account_id} /> : null}
       <DateField label="Date" value={date} onChange={clear('date', setDate)} error={errors.date} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  center: { textAlign: 'center' },
+});

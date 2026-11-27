@@ -15,6 +15,7 @@ export default function RecurringScreen() {
       title="Recurring"
       add={{ title: '+ Add Recurring', onPress: () => router.push('/manage/recurring-form' as Href) }}
       load={listRecurring}
+      pageSize={10}
       empty="Nothing repeats yet. Add a bill such as rent, or an income such as a salary."
       problem="Could not load the recurring list. Please try again."
     >
@@ -28,6 +29,7 @@ export default function RecurringScreen() {
               title={r.name}
               caption={`${income ? 'Income' : 'Bill'} · ${r.account_name}`}
               amount={r.amount ? formatRupiah(r.amount) : 'Varies'}
+              amountBelow
               status={r.paid ? (income ? 'Received this cycle' : 'Paid this cycle') : `Due ${longDate(r.due_date)}`}
               action={
                 r.paid

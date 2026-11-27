@@ -27,8 +27,6 @@ const METRICS: { value: SavingsMetric; label: string; note: string }[] = [
   { value: 'net_worth', label: 'Net Worth', note: 'Net balance plus the money in your savings.' },
 ];
 
-const digits = (text: string) => text.replace(/\D/g, '');
-
 /** Household Settings (story 13): the household's name (owner only), cycle start day, savings target and time zone. */
 export default function SettingsScreen() {
   const goBack = useGoBack();
@@ -128,14 +126,13 @@ export default function SettingsScreen() {
             editable={!!me?.is_owner}
             maxLength={40}
           />
-          <TextField
+          <MoneyField
             label="Cycle start day"
             value={values.cycle_start_day}
-            onChangeText={set('cycle_start_day', digits)}
+            onChange={set('cycle_start_day')}
             error={errors.cycle_start_day}
             hint="Day of the month a new cycle starts, 1 to 31. Past months are recalculated."
-            keyboardType="number-pad"
-            maxLength={2}
+            whole
           />
           <MoneyField
             label="Savings target (Rp)"

@@ -7,13 +7,14 @@ import { Button } from '@/components/button';
 import { DateField } from '@/components/date-field';
 import { DeleteLink } from '@/components/delete-link';
 import { AccountSelect, CategorySelect } from '@/components/entity-selects';
+import { LimitWarning } from '@/components/limit-warning';
 import { LoadGate } from '@/components/load-gate';
 import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { digits } from '@/lib/dates';
+import { spendWarning } from '@/lib/cardLimit';
 import { useGoBack } from '@/lib/useGoBack';
 import { useSubmit } from '@/lib/useSubmit';
 
@@ -35,9 +36,6 @@ export default function LoanFormScreen() {
   );
 }
 
-/** Digits and one decimal point, from either a comma or a point. */
-const rateText = (text: string) => text.replace(',', '.').replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
-
 function Form({ accounts, groups, item }: Data) {
   const goBack = useGoBack();
   const [name, setName] = useState(item?.name ?? '');
@@ -49,6 +47,9 @@ function Form({ accounts, groups, item }: Data) {
   const [rate, setRate] = useState(item?.interest_rate ? String(item.interest_rate) : '');
   const [start, setStart] = useState(item?.start_date ?? '');
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save the loan. Please try again.', { loan_name_taken: 'name', loan_terms: 'total_terms' });
+
+  // A card may go over its limit: this warns and does not stop.
+  const warning = spendWarning(accounts.find((a) => a.id === accountId), Number(payment));
 
   const save = () =>
     submit(
@@ -81,6 +82,7 @@ function Form({ accounts, groups, item }: Data) {
       align="top"
       footer={
         <>
+          {warning ? <LimitWarning {...warning} /> : null}
           {notice ? <Notice tone="error">{notice}</Notice> : null}
           <Button title={item ? 'Save' : 'Add Loan'} loading={busy} onPress={() => void save()} />
         </>
@@ -90,33 +92,29 @@ function Form({ accounts, groups, item }: Data) {
       <TextField label="Loan Name" value={name} onChangeText={clear('name', setName)} error={errors.name} maxLength={100} counter autoCapitalize="words" />
       <MoneyField label="Monthly payment (Rp)" value={payment} onChange={clear('monthly_payment_amount', setPayment)} error={errors.monthly_payment_amount} />
       <CategorySelect groups={groups} type="expense" value={categoryId} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
-      <AccountSelect accounts={accounts} label="Paid from" value={accountId} onChange={clear('account_id', setAccountId)} error={errors.account_id} />
+      <AccountSelect accounts={accounts} value={accountId} onChange={clear('account_id', setAccountId)} error={errors.account_id} />
       <DateField label="First payment date" value={start} onChange={clear('start_date', setStart)} error={errors.start_date} future />
-      <TextField
+      <MoneyField
         label="Total terms (months)"
         value={total}
-        onChangeText={clear('total_terms', (t: string) => setTotal(digits(t)))}
+        onChange={clear('total_terms', setTotal)}
         error={errors.total_terms}
-        keyboardType="number-pad"
-        maxLength={4}
+        whole
       />
-      <TextField
+      <MoneyField
         label="Terms already paid"
         value={offset}
-        onChangeText={clear('terms_paid_offset', (t: string) => setOffset(digits(t)))}
+        onChange={clear('terms_paid_offset', setOffset)}
         error={errors.terms_paid_offset}
         hint="Paid before you added it here. Optional."
-        keyboardType="number-pad"
-        maxLength={4}
+        whole
       />
-      <TextField
+      <MoneyField
         label="Interest rate (% a year)"
         value={rate}
-        onChangeText={clear('interest_rate', (t: string) => setRate(rateText(t)))}
+        onChange={clear('interest_rate', setRate)}
         error={errors.interest_rate}
         hint="Optional. Only kept for reference."
-        keyboardType="decimal-pad"
-        maxLength={6}
       />
       {item ? (
         <DeleteLink

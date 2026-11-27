@@ -56,8 +56,6 @@ export default function EditAccountScreen() {
 
 type Field = 'name' | 'target_saving' | 'credit_limit' | 'bill_day';
 
-const digits = (text: string) => text.replace(/\D/g, '');
-
 function EditForm({ account }: { account: Account }) {
   const goBack = useGoBack();
   const router = useRouter();
@@ -147,14 +145,13 @@ function EditForm({ account }: { account: Account }) {
       {card ? (
         <>
           <MoneyField label="Credit limit (Rp)" value={values.credit_limit} onChange={set('credit_limit')} error={errors.credit_limit} />
-          <TextField
+          <MoneyField
             label="Bill day"
             value={values.bill_day}
-            onChangeText={set('bill_day', digits)}
+            onChange={set('bill_day')}
             error={errors.bill_day}
             hint="1 to 31. Empty if unknown."
-            keyboardType="number-pad"
-            maxLength={2}
+            whole
           />
         </>
       ) : null}

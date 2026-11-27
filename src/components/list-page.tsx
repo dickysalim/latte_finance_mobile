@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { onPlanningChanged } from '@/api';
@@ -20,13 +20,18 @@ type Props<T> = {
   /** Shown when the list cannot be read. */
   problem: string;
   children: (items: T[]) => ReactNode;
+  /** Shows this many at first, and as many again each time the page is scrolled to its end. */
+  pageSize?: number;
 };
 
 /** A Household page that lists planned things, with a button to add one. */
-export function ListPage<T>({ title, add, load, empty, problem, children }: Props<T>) {
+export function ListPage<T>({ title, add, load, empty, problem, children, pageSize }: Props<T>) {
   const { data, failed, retry } = useLoaded(load, onPlanningChanged);
+  const [shown, setShown] = useState(pageSize ?? Infinity);
+  // Counted from what is on screen, so several scroll events before the next render add one page, not several.
+  const more = pageSize && data && shown < data.length ? () => setShown(shown + pageSize) : undefined;
   return (
-    <Screen align="top">
+    <Screen align="top" onEndReached={more}>
       <PanelHeader title={title} left={<BackButton />} />
       <Button title={add.title} variant="secondary" onPress={add.onPress} />
       {failed ? (
@@ -39,7 +44,7 @@ export function ListPage<T>({ title, add, load, empty, problem, children }: Prop
       ) : data.length === 0 ? (
         <ThemedText variant="caption">{empty}</ThemedText>
       ) : (
-        children(data)
+        children(data.slice(0, shown))
       )}
     </Screen>
   );

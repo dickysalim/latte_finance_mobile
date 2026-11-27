@@ -108,7 +108,7 @@ export const listRecurring = () => authedPost<{ recurring: Recurring[] }>('/recu
 export const createRecurring = (input: RecurringInput) => change('/recurring-create', input);
 export const updateRecurring = (id: string, input: RecurringInput) => change('/recurring-update', { id, ...input });
 export const deleteRecurring = (id: string) => change('/recurring-delete', { id });
-export const payRecurring = (id: string, input: { amount: number; date: string }) => pay('/recurring-pay', { id, ...input });
+export const payRecurring = (id: string, input: { amount: number; date: string; account_id: string }) => pay('/recurring-pay', { id, ...input });
 
 export const listLoans = () => authedPost<{ loans: Loan[] }>('/loan-list').then((r) => r.loans);
 export const createLoan = (input: LoanInput) => change('/loan-create', input);

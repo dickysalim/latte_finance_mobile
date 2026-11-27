@@ -14,7 +14,18 @@ import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme
  * Page frame: warm background, one centred column, keyboard aware.
  * The content rises in once on mount (Reanimated drops this to a fade when the user asked for reduced motion).
  */
-export function Screen({ children, align = 'center', footer }: { children: ReactNode; align?: 'center' | 'top'; footer?: ReactNode }) {
+export function Screen({
+  children,
+  align = 'center',
+  footer,
+  onEndReached,
+}: {
+  children: ReactNode;
+  align?: 'center' | 'top';
+  footer?: ReactNode;
+  /** Called when the page is scrolled near its end, or is too short to scroll. May be called more than once. */
+  onEndReached?: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const covered = useWebKeyboardInset();
   // Native has keyboard events. The web has none: the keyboard either covers the page or shrinks it.
@@ -22,10 +33,11 @@ export function Screen({ children, align = 'center', footer }: { children: React
   const webTyping = useWebTyping();
   const [fieldFocused, reportFocus] = useFieldFocus(nativeKeyboard);
   const typing = fieldFocused || nativeKeyboard || covered > 0 || webTyping;
-  // A bottom panel such as the calculator lies over the page: leave room for it and scroll its field into view.
+  // A bottom panel such as the calculator lies over the page: its field is moved to sit just above it.
   const [panel, setPanel] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
+  const viewHeight = useRef(0);
   const { height: windowHeight } = useWindowDimensions();
   const makeRoom = useCallback<MakeRoom>(
     (field, panelHeight) => {
@@ -34,8 +46,9 @@ export function Screen({ children, align = 'center', footer }: { children: React
       // Waits for the new padding, otherwise there is nothing to scroll into yet.
       setTimeout(() => {
         field.measureInWindow?.((_x, y, _width, height) => {
-          const hidden = y + height + spacing.md - (windowHeight - panelHeight);
-          if (hidden > 0) scroll.current?.scrollTo({ y: offset.current + hidden, animated: true });
+          // Never past the start of the page: a field near the top stays where it is.
+          const target = offset.current + y + height + panelGap - (windowHeight - panelHeight);
+          scroll.current?.scrollTo({ y: Math.max(0, target), animated: true });
         });
       }, 50);
     },
@@ -47,10 +60,18 @@ export function Screen({ children, align = 'center', footer }: { children: React
         <ScrollView
           ref={scroll}
           onScroll={(e) => {
-            offset.current = e.nativeEvent.contentOffset.y;
+            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+            offset.current = contentOffset.y;
+            if (contentOffset.y + layoutMeasurement.height >= contentSize.height - endDistance) onEndReached?.();
+          }}
+          onLayout={(e) => {
+            viewHeight.current = e.nativeEvent.layout.height;
+          }}
+          onContentSizeChange={(_width, height) => {
+            if (viewHeight.current > 0 && height <= viewHeight.current) onEndReached?.();
           }}
           scrollEventThrottle={16}
-          contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop, panel > 0 && { paddingBottom: panel }]}
+          contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop, panel > 0 && { paddingBottom: panel + panelGap }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -72,6 +93,12 @@ export function Screen({ children, align = 'center', footer }: { children: React
     </SafeAreaView>
   );
 }
+
+/** Between a field and the bottom panel it works with. */
+const panelGap = 48;
+
+/** How close to the end of the page counts as reaching it. */
+const endDistance = 120;
 
 /** A group of items with one tight rhythm; use between a heading and its body. */
 export function Stack({ gap = 'md', children }: { gap?: keyof typeof spacing; children: ReactNode }) {

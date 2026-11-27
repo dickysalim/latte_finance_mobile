@@ -1,17 +1,17 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Account } from '@/api';
+import { owed } from '@/lib/cardLimit';
 import { formatRupiah } from '@/lib/money';
 import { floatingRow, palette, radius, spacing } from '@/theme';
 import { AccountIcon } from './account-icon';
+import { CardUsage } from './card-usage';
 import { ProgressBar } from './progress-bar';
 import { ThemedText } from './themed-text';
 
 /** One account in a list: icon, name, balance and the facts that belong to its type. Tapping it opens the editor. */
 export function AccountCard({ account, onPress }: { account: Account; onPress: () => void }) {
   const { type, balance } = account;
-  const owed = Math.max(0, -balance);
-  const limit = account.credit_limit ?? 0;
   const target = account.target_saving ?? 0;
 
   return (
@@ -28,17 +28,11 @@ export function AccountCard({ account, onPress }: { account: Account; onPress: (
         <ThemedText variant="bodyStrong" style={styles.name} numberOfLines={1}>
           {account.name}
         </ThemedText>
-        <ThemedText variant="bodyStrong">{type === 'credit_card' ? formatRupiah(owed) : formatRupiah(balance)}</ThemedText>
+        <ThemedText variant="bodyStrong">{type === 'credit_card' ? formatRupiah(owed(account)) : formatRupiah(balance)}</ThemedText>
       </View>
 
       {type === 'credit_card' ? (
-        <>
-          <ProgressBar ratio={limit > 0 ? owed / limit : 0} />
-          <View style={styles.row}>
-            <ThemedText variant="caption">{`Limit ${formatRupiah(limit)}`}</ThemedText>
-            <ThemedText variant="caption">{account.bill_day ? `Bill day ${account.bill_day}` : 'Bill day unknown'}</ThemedText>
-          </View>
-        </>
+        <CardUsage account={account} note={account.bill_day ? `Bill day ${account.bill_day}` : 'Bill day unknown'} />
       ) : null}
 
       {type === 'saving_account' && target > 0 ? (

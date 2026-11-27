@@ -16,12 +16,14 @@ type Props = {
   error?: string;
   hint?: string;
   disabled?: boolean;
+  /** For counts and days: no decimals. */
+  whole?: boolean;
 };
 
 const shown = (value: string) => (value === '' ? '0' : formatNumber(Number(value)));
 
-/** A money input: tapping it opens the app's calculator instead of the keyboard. */
-export function MoneyField({ label, value, onChange, error, hint, disabled }: Props) {
+/** The input for money and every other number: tapping it opens the app's calculator instead of the keyboard. */
+export function MoneyField({ label, value, onChange, error, hint, disabled, whole }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<ComponentRef<typeof View>>(null);
   const makeRoom = usePanelSpace();
@@ -54,7 +56,7 @@ export function MoneyField({ label, value, onChange, error, hint, disabled }: Pr
       ) : hint ? (
         <ThemedText variant="caption">{hint}</ThemedText>
       ) : null}
-      {open ? <Calculator value={value} onChange={onChange} onHeight={(height) => makeRoom(box.current, height)} onClose={close} /> : null}
+      {open ? <Calculator whole={whole} value={value} onChange={onChange} onHeight={(height) => makeRoom(box.current, height)} onClose={close} /> : null}
     </View>
   );
 }
@@ -70,15 +72,17 @@ const ROWS: PadKey[][] = [
   [digit('0'), digit('000'), { key: ',', face: ',', name: 'Decimal comma' }, { key: 'done', face: 'Done', name: 'Done' }],
 ];
 
-type CalculatorProps = { value: string; onChange: (v: string) => void; onHeight: (height: number) => void; onClose: () => void };
+type CalculatorProps = { whole?: boolean; value: string; onChange: (v: string) => void; onHeight: (height: number) => void; onClose: () => void };
 
 /** The formula and the keys only: the result is written into the field, which stays in view above. */
-function Calculator({ value, onChange, onHeight, onClose }: CalculatorProps) {
+function Calculator({ whole, value, onChange, onHeight, onClose }: CalculatorProps) {
   const [formula, setFormula] = useState(value);
   // The first digit typed replaces the saved amount; an operator or delete carries on from it.
   const [touched, setTouched] = useState(false);
   const result = evaluate(formula);
-  const problem = formula === '' ? null : result === null ? 'That cannot be calculated' : result < 0 ? 'The amount cannot be negative' : null;
+  const fits = (n: number) => n >= 0 && (!whole || Number.isInteger(n));
+  const problem =
+    formula === '' ? null : result === null ? 'That cannot be calculated' : result < 0 ? 'The amount cannot be negative' : fits(result) ? null : 'Use a whole number';
 
   function tap(key: Key) {
     const startsOver = !touched && /^(\d+|,)$/.test(key);
@@ -87,7 +91,7 @@ function Calculator({ value, onChange, onHeight, onClose }: CalculatorProps) {
     setFormula(next);
     const total = evaluate(next);
     if (next === '') onChange('');
-    else if (total !== null && total >= 0) onChange(String(total));
+    else if (total !== null && fits(total)) onChange(String(total));
   }
 
   return (
@@ -98,21 +102,24 @@ function Calculator({ value, onChange, onHeight, onClose }: CalculatorProps) {
       <View style={styles.pad}>
         {ROWS.map((row) => (
           <View key={row[0].name} style={styles.row}>
-            {row.map((k) => (
+            {row.map((k) => {
+              const off = (k.key === 'done' && !!problem) || (!!whole && k.key === ',');
+              return (
               <Pressable
                 key={k.name}
                 accessibilityRole="button"
                 accessibilityLabel={k.name}
-                accessibilityState={{ disabled: k.key === 'done' && !!problem }}
-                disabled={k.key === 'done' && !!problem}
+                accessibilityState={{ disabled: off }}
+                disabled={off}
                 onPress={() => (k.key === 'done' ? onClose() : tap(k.key))}
-                style={({ pressed }) => [styles.key, !/^[\d,]/.test(k.face) && styles.keyOperator, k.key === 'done' && styles.keyDone, pressed && styles.keyPressed]}
+                style={({ pressed }) => [styles.key, !/^[\d,]/.test(k.face) && styles.keyOperator, k.key === 'done' && styles.keyDone, !!whole && k.key === ',' && styles.keyOff, pressed && styles.keyPressed]}
               >
                 <ThemedText variant="bodyStrong" style={[styles.face, k.key === 'done' && styles.faceDone]}>
                   {k.face}
                 </ThemedText>
               </Pressable>
-            ))}
+              );
+            })}
           </View>
         ))}
       </View>
@@ -143,6 +150,7 @@ const styles = StyleSheet.create({
   keyOperator: { backgroundColor: palette.appBorder },
   keyDone: { backgroundColor: palette.primary, borderColor: palette.primary },
   keyPressed: { opacity: 0.6 },
+  keyOff: { opacity: 0.3 },
   face: { fontSize: 20 },
   faceDone: { fontSize: 16, color: palette.surface },
 });
