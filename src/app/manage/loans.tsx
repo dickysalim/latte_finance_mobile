@@ -33,7 +33,7 @@ export default function LoansScreen() {
                 left: `${l.terms_paid} of ${l.total_terms} terms paid · ${Math.floor((l.terms_paid / l.total_terms) * 100)}%`,
                 right: `Ends ${longDate(l.finish_date)}`,
               }}
-              statusBelow
+              narrowAction
               amount={formatRupiah(l.monthly_payment_amount)}
               ratio={l.terms_paid / l.total_terms}
               amountBelow

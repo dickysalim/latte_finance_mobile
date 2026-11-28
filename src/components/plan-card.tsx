@@ -28,19 +28,14 @@ type Props = {
   amountBelow?: boolean;
   /** Small flags at the top that say what kind of thing this is. */
   flags?: { label: string; tone: 'expense' | 'income' | 'auto' }[];
-  /** Gives the status a line of its own across the card, so a long one does not wrap. */
-  statusBelow?: boolean;
+  /** A slimmer button, so a long status stays on one line beside it. */
+  narrowAction?: boolean;
   /** Outlines the card and reddens the status: something here is late. */
   late?: boolean;
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, statusBelow, late }: Props) {
-  const statusLine = (
-    <ThemedText variant="caption" style={(over || late) && styles.overText}>
-      {status}
-    </ThemedText>
-  );
+export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, narrowAction, late }: Props) {
   return (
     <View style={[styles.card, late && styles.late]}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
@@ -80,13 +75,14 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
       <View style={[styles.footer, amountBelow && styles.apart]}>
         <View style={styles.name}>
           {amountBelow ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
-          {statusBelow ? null : statusLine}
+          <ThemedText variant="caption" style={(over || late) && styles.overText}>
+            {status}
+          </ThemedText>
         </View>
         {action ? (
-          <Button title={action.title} accessibilityLabel={action.label} variant="secondary" small onPress={action.onPress} style={styles.action} />
+          <Button title={action.title} accessibilityLabel={action.label} variant="secondary" small onPress={action.onPress} style={narrowAction ? styles.narrow : styles.action} />
         ) : null}
       </View>
-      {statusBelow ? statusLine : null}
     </View>
   );
 }
@@ -103,6 +99,7 @@ const styles = StyleSheet.create({
   summary: { marginTop: spacing.sm },
   ends: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: spacing.sm },
   action: { minWidth: 88 },
+  narrow: { minWidth: 64 },
   overText: { color: palette.error },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   flag: { paddingHorizontal: spacing.sm, borderRadius: radius.full },
