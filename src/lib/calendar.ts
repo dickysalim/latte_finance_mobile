@@ -29,6 +29,19 @@ export function monthsOn(value: string, months: number, day: number): string {
   return toIso({ year, month, day: Math.min(day, new Date(year, month + 1, 0).getDate()) });
 }
 
+/** `days` on from a date. */
+export function daysOn(value: string, days: number): string {
+  const d = fromIso(value);
+  if (!d) return '';
+  const next = new Date(d.year, d.month, d.day + days);
+  return toIso({ year: next.getFullYear(), month: next.getMonth(), day: next.getDate() });
+}
+
+/** The household cycle holding a date, as the first day of the month it starts in. */
+export function cycleMonth(value: string, startDay: number): string {
+  return monthsOn(value, value >= monthsOn(value, 0, startDay) ? 0 : -1, 1);
+}
+
 /** The weeks of a month, Sunday first; null fills the days of the neighbouring months. */
 export function monthGrid(year: number, month: number): (number | null)[][] {
   const lead = new Date(year, month, 1).getDay();

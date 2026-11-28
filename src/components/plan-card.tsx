@@ -16,6 +16,10 @@ type Props = {
   over?: boolean;
   /** A line above the bar. */
   summary?: string;
+  /** The summary in the small style of the caption. */
+  smallSummary?: boolean;
+  /** 0 to 1: a line across the bar. */
+  mark?: number;
   /** The line under the bar: one part at each end. */
   progress?: { left: string; right: string };
   /** The line at the bottom, such as "Due 5 December". */
@@ -35,7 +39,7 @@ type Props = {
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, narrowAction, late }: Props) {
+export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, narrowAction, late, smallSummary, mark }: Props) {
   return (
     <View style={[styles.card, late && styles.late]}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
@@ -63,8 +67,12 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
           </View>
           {amountBelow ? null : <ThemedText variant="bodyStrong">{amount}</ThemedText>}
         </View>
-        {summary ? <ThemedText style={styles.summary}>{summary}</ThemedText> : null}
-        {ratio === undefined ? null : <ProgressBar ratio={ratio} over={over} />}
+        {summary ? (
+          <ThemedText variant={smallSummary ? 'caption' : 'body'} style={styles.summary}>
+            {summary}
+          </ThemedText>
+        ) : null}
+        {ratio === undefined ? null : <ProgressBar ratio={ratio} over={over} mark={mark} />}
         {progress ? (
           <View style={styles.ends}>
             <ThemedText variant="caption">{progress.left}</ThemedText>

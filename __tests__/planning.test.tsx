@@ -18,6 +18,8 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn(), canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
+  // The month picker asks for focus, which needs a navigator.
+  useFocusEffect: () => {},
 }));
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/api', () => ({
@@ -43,7 +45,7 @@ const loan = { ...target, id: 'l1', name: 'Car', category_id: 'c1', account_id: 
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
-  api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta' });
+  api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta', cycle_start_day: 1 });
   api.listAccounts.mockResolvedValue([{ id: 'a1', name: 'Bank', type: 'bank_account', icon: 'bank' }]);
   api.listCategories.mockResolvedValue([{ id: 'g1', name: 'Home', type: 'expense', icon: '🏠', color: '#A5D8FF', categories: [{ id: 'c1', name: 'Rent', icon: '🏠', is_active: true }] }]);
 });
@@ -160,6 +162,40 @@ describe('Planning lists', () => {
     expect(screen.getByText('Paid this cycle')).toBeTruthy();
     // Pay stays: more than one term can be paid in a cycle.
     expect(screen.getByRole('button', { name: 'Pay Phone' })).toBeTruthy();
+  });
+
+  it('shows a card bill as due 14 days after its statement', async () => {
+    const bill = { id: 'b1', account_id: 'a2', account_name: 'Visa', date: '2026-12-25', amount: 300, minimum_payment: 50, paid: 0, remaining: 300, settled: false };
+    api.listCardBills.mockResolvedValue([bill, { ...bill, id: 'b2', date: '2026-11-15', minimum_payment: 0, paid: 100, remaining: 200 }]);
+    jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    await render(<CardBillsScreen />);
+    // The picker ends at the current cycle: the bill due in January is not reachable yet.
+    expect(await screen.findByText('Due 29 Nov 2026')).toBeTruthy();
+    expect(screen.queryByText('Due 8 Jan 2027')).toBeNull();
+    expect(screen.getByText('Due 1 Nov 2026 to 30 Nov 2026')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Month December 2026' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Pay Visa 15 Nov 2026' })).toBeTruthy();
+    jest.useRealTimers();
+  });
+
+  it('marks a card bill minimum settled, past due or settled', async () => {
+    const bill = { id: 'b1', account_id: 'a2', account_name: 'Visa', date: '2026-11-01', amount: 300, minimum_payment: 50, paid: 0, remaining: 300, settled: false };
+    api.listCardBills.mockResolvedValue([
+      bill,
+      { ...bill, id: 'b2', paid: 50, remaining: 250 },
+      { ...bill, id: 'b3', paid: 300, remaining: 0, settled: true },
+    ]);
+    jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    await render(<CardBillsScreen />);
+    expect(await screen.findByText('⚠ Past due since 15 Nov 2026')).toBeTruthy();
+    expect(screen.getByText(/Minimum settled\s+Due 15 Nov 2026/)).toBeTruthy();
+    expect(screen.getByText('Settled')).toBeTruthy();
+    expect(screen.getByText('Paid Rp 50 / 300')).toBeTruthy();
+    expect(screen.getAllByText('Minimum payment Rp 50')).toHaveLength(3);
+    expect(screen.getAllByTestId('progress-mark')).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /^Pay / })).toHaveLength(2);
+    jest.useRealTimers();
   });
 
   it('cuts a billion or more short, never rounding up', () => {

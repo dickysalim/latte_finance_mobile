@@ -14,6 +14,8 @@ type Props = {
   months: MonthOption[];
   selectedKey: string;
   onSelect: (key: string) => void;
+  /** For a light page. Without it the pills are for the dark hero. */
+  light?: boolean;
 };
 
 /** One month's slot on the track: the pill plus the gap to the next. */
@@ -33,7 +35,7 @@ const FADE = [1, 0.55, 0.2];
  * Month cycle on the hero. Every month is its own three letter glass pill on a track; the picked one is the bright
  * pill in the middle and the arrows sit right beside it. Drag the track, tap a month or use the arrows.
  */
-export function MonthSlider({ months, selectedKey, onSelect }: Props) {
+export function MonthSlider({ months, selectedKey, onSelect, light }: Props) {
   const scroll = useRef<{ scrollTo: (options: { x: number; animated?: boolean }) => void } | null>(null);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lockedUntil = useRef(0);
@@ -84,7 +86,7 @@ export function MonthSlider({ months, selectedKey, onSelect }: Props) {
 
   return (
     <View style={styles.wrap} accessibilityLabel="Month cycle">
-      <Arrow direction="left" label="Previous month" disabled={index === 0} onPress={() => step(-1)} />
+      <Arrow light={light} direction="left" label="Previous month" disabled={index === 0} onPress={() => step(-1)} />
       <View style={styles.track}>
         <ScrollView
           ref={(node) => {
@@ -110,9 +112,17 @@ export function MonthSlider({ months, selectedKey, onSelect }: Props) {
                 onPress={() => onSelect(m.key)}
                 style={[styles.slot, { opacity: FADE[Math.abs(i - index)] ?? 0 }]}
               >
-                <View style={[styles.pill, selected ? [styles.pillSelected, glass] : styles.pillIdle]}>
-                  {selected ? <Sheen /> : null}
-                  <ThemedText style={[styles.text, selected && styles.textSelected]} numberOfLines={1}>
+                <View
+                  style={[
+                    styles.pill,
+                    light ? (selected ? styles.lightSelected : styles.lightIdle) : selected ? [styles.pillSelected, glass] : styles.pillIdle,
+                  ]}
+                >
+                  {selected && !light ? <Sheen /> : null}
+                  <ThemedText
+                    style={[styles.text, selected && styles.textSelected, light && (selected ? styles.lightTextSelected : styles.lightText)]}
+                    numberOfLines={1}
+                  >
                     {m.label} {m.year}
                   </ThemedText>
                 </View>
@@ -121,7 +131,7 @@ export function MonthSlider({ months, selectedKey, onSelect }: Props) {
           })}
         </ScrollView>
       </View>
-      <Arrow direction="right" label="Next month" disabled={index === months.length - 1} onPress={() => step(1)} />
+      <Arrow light={light} direction="right" label="Next month" disabled={index === months.length - 1} onPress={() => step(1)} />
     </View>
   );
 }
@@ -142,7 +152,7 @@ function Sheen() {
   );
 }
 
-function Arrow({ direction, label, disabled, onPress }: { direction: 'left' | 'right'; label: string; disabled: boolean; onPress: () => void }) {
+function Arrow({ direction, label, disabled, onPress, light }: { direction: 'left' | 'right'; label: string; disabled: boolean; onPress: () => void; light?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -153,7 +163,7 @@ function Arrow({ direction, label, disabled, onPress }: { direction: 'left' | 'r
       onPress={onPress}
       style={[styles.arrow, disabled && styles.arrowDisabled]}
     >
-      <ChevronIcon direction={direction} size={18} color={palette.onBrandMuted} />
+      <ChevronIcon direction={direction} size={18} color={light ? palette.brand : palette.onBrandMuted} />
     </Pressable>
   );
 }
@@ -193,6 +203,10 @@ const styles = StyleSheet.create({
   },
   text: { fontFamily: fontFamily.bodyMedium, fontSize: 14, lineHeight: 18, color: palette.onBrandMuted },
   textSelected: { fontFamily: fontFamily.headingSemiBold, color: palette.onBrand },
+  lightIdle: { borderColor: palette.appBorder, backgroundColor: palette.surface },
+  lightSelected: { borderColor: palette.brand, backgroundColor: palette.brand },
+  lightText: { color: palette.textMuted },
+  lightTextSelected: { color: palette.onBrand },
   arrow: { width: ARROW, height: PILL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   arrowDisabled: { opacity: 0.25 },
 });

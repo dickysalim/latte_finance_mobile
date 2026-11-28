@@ -25,15 +25,18 @@ type Props<T> = {
   pageSize?: number;
   /** Pills that split the list; the first is shown at first. */
   tabs?: readonly { value: string; label: string; empty: string; holds: (item: T) => boolean }[];
+  /** A control above the list that narrows it, such as a month cycle picker. */
+  filter?: { control: ReactNode; holds: (item: T) => boolean; empty: string };
 };
 
 /** A Household page that lists planned things, with a button to add one. */
-export function ListPage<T>({ title, add, load, empty, problem, children, pageSize, tabs }: Props<T>) {
+export function ListPage<T>({ title, add, load, empty, problem, children, pageSize, tabs, filter }: Props<T>) {
   const { data, failed, retry } = useLoaded(load, onPlanningChanged);
   const [shown, setShown] = useState(pageSize ?? Infinity);
   const [picked, setPicked] = useState('');
   const tab = tabs?.find((t) => t.value === picked) ?? tabs?.[0];
-  const items = data && tab ? data.filter(tab.holds) : data;
+  const tabbed = data && tab ? data.filter(tab.holds) : data;
+  const items = tabbed && filter ? tabbed.filter(filter.holds) : tabbed;
   // Counted from what is on screen, so several scroll events before the next render add one page, not several.
   const more = pageSize && items && shown < items.length ? () => setShown(shown + pageSize) : undefined;
   return (
@@ -50,6 +53,7 @@ export function ListPage<T>({ title, add, load, empty, problem, children, pageSi
           }}
         />
       ) : null}
+      {filter?.control}
       {failed ? (
         <>
           <Notice tone="error">{problem}</Notice>
@@ -58,7 +62,7 @@ export function ListPage<T>({ title, add, load, empty, problem, children, pageSi
       ) : !items ? (
         <ActivityIndicator color={palette.brand} />
       ) : items.length === 0 ? (
-        <ThemedText variant="caption">{data?.length && tab ? tab.empty : empty}</ThemedText>
+        <ThemedText variant="caption">{data?.length && tab ? tab.empty : data?.length && filter ? filter.empty : empty}</ThemedText>
       ) : (
         children(items.slice(0, shown))
       )}
