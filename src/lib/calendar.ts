@@ -13,10 +13,10 @@ export function fromIso(value: string): Day | null {
   return m ? { year: Number(m[1]), month: Number(m[2]) - 1, day: Number(m[3]) } : null;
 }
 
-/** "28 February 1990", or an empty string. */
+/** "28 Feb 1990", or an empty string. Three letters, so a line with a date is not cut off. */
 export function longDate(value: string): string {
   const d = fromIso(value);
-  return d ? `${d.day} ${MONTHS[d.month]} ${d.year}` : '';
+  return d ? `${d.day} ${MONTHS[d.month]!.slice(0, 3)} ${d.year}` : '';
 }
 
 /** The weeks of a month, Sunday first; null fills the days of the neighbouring months. */

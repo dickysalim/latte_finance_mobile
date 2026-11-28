@@ -15,7 +15,7 @@ export type Recurring = Target & {
   recurring_day: number;
   category_id: string;
   account_id: string;
-  auto_debit: boolean;
+  auto_settle: boolean;
   start_date: string;
   /** null: it has no last day. */
   end_date: string | null;
@@ -23,9 +23,11 @@ export type Recurring = Target & {
   /** For an income: received. */
   paid: boolean;
   state: 'active' | 'upcoming' | 'ended';
+  /** Active, unpaid and past its due date. */
+  overdue: boolean;
 };
 
-export type RecurringInput = Pick<Recurring, 'name' | 'description' | 'recurring_day' | 'amount' | 'category_id' | 'account_id' | 'auto_debit' | 'start_date' | 'end_date'>;
+export type RecurringInput = Pick<Recurring, 'name' | 'description' | 'recurring_day' | 'amount' | 'category_id' | 'account_id' | 'auto_settle' | 'start_date' | 'end_date'>;
 
 export type Loan = Target & {
   id: string;

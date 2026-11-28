@@ -61,7 +61,7 @@ function Form({ accounts, groups, item }: Data) {
   const [categoryId, setCategoryId] = useState(item?.category_id ?? null);
   const [accountId, setAccountId] = useState(item?.account_id ?? null);
   const [day, setDay] = useState(item ? String(item.recurring_day) : '');
-  const [auto, setAuto] = useState(item?.auto_debit ?? false);
+  const [auto, setAuto] = useState(item?.auto_settle ?? false);
   const [description, setDescription] = useState(item?.description ?? '');
   const [start, setStart] = useState(item?.start_date ?? '');
   const [end, setEnd] = useState(item?.end_date ?? '');
@@ -89,7 +89,7 @@ function Form({ accounts, groups, item }: Data) {
           amount: Number(amount || 0),
           category_id: categoryId!,
           account_id: accountId!,
-          auto_debit: auto,
+          auto_settle: auto,
           start_date: start,
           end_date: end || null,
         };

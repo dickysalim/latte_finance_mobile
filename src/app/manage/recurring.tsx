@@ -34,7 +34,11 @@ export default function RecurringScreen() {
               key={r.id}
               icon={<GroupIcon icon={r.category_icon} color={r.color} />}
               title={r.name}
-              flag={{ label: income ? 'Income' : 'Expense', tone: r.kind }}
+              flags={[
+                { label: income ? 'Income' : 'Expense', tone: r.kind },
+                ...(r.auto_settle ? [{ label: income ? 'Arrives automatically' : 'Auto debit', tone: 'auto' as const }] : []),
+              ]}
+              late={r.overdue}
               caption={r.account_name}
               amount={r.amount ? formatRupiah(r.amount) : 'Varies'}
               amountBelow
@@ -47,7 +51,9 @@ export default function RecurringScreen() {
                       ? income
                         ? 'Received this cycle'
                         : 'Paid this cycle'
-                      : `Due ${longDate(r.due_date)}`
+                      : r.overdue
+                        ? `⚠ Overdue since ${longDate(r.due_date)}`
+                        : `Due ${longDate(r.due_date)}`
               }
               action={
                 r.paid || r.state !== 'active'

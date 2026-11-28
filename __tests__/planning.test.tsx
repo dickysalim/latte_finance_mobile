@@ -35,7 +35,7 @@ jest.mock('@/api', () => ({
 const api = jest.requireMock('@/api') as Record<string, jest.Mock>;
 
 const target = { category_name: 'Rent', category_icon: '🏠', color: '#A5D8FF', account_name: 'Bank' };
-const rent = { ...target, id: 'r1', name: 'Rent', description: '', kind: 'expense', amount: 0, recurring_day: 5, category_id: 'c1', account_id: 'a1', auto_debit: false, due_date: '2026-12-05', paid: false, state: 'active', start_date: '2026-01-01', end_date: null };
+const rent = { ...target, id: 'r1', name: 'Rent', description: '', kind: 'expense', amount: 0, recurring_day: 5, category_id: 'c1', account_id: 'a1', auto_settle: false, due_date: '2026-12-05', paid: false, state: 'active', overdue: false, start_date: '2026-01-01', end_date: null };
 const loan = { ...target, id: 'l1', name: 'Car', category_id: 'c1', account_id: 'a1', monthly_payment_amount: 2000, total_terms: 12, terms_paid: 12, terms_left: 0, payment_day: 10, finish_date: '2027-01-10' };
 
 beforeEach(() => {
@@ -50,10 +50,22 @@ describe('Planning lists', () => {
   it('shows a due recurring bill with a Pay button', async () => {
     api.listRecurring.mockResolvedValue([rent]);
     await render(<RecurringScreen />);
-    expect(await screen.findByText('Due 5 December 2026')).toBeTruthy();
+    expect(await screen.findByText('Due 5 Dec 2026')).toBeTruthy();
     expect(screen.getByText('Varies')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pay Rent' }));
     expect(mockPush).toHaveBeenCalledWith('/manage/pay?kind=recurring&id=r1');
+  });
+
+  it('flags automatic ones and warns on an overdue one', async () => {
+    api.listRecurring.mockResolvedValue([
+      { ...rent, auto_settle: true, overdue: true },
+      { ...rent, id: 'r2', name: 'Salary', kind: 'income', auto_settle: true },
+    ]);
+    await render(<RecurringScreen />);
+    expect(await screen.findByText('⚠ Overdue since 5 Dec 2026')).toBeTruthy();
+    expect(screen.getByText('Auto debit')).toBeTruthy();
+    expect(screen.getByText('Arrives automatically')).toBeTruthy();
+    expect(screen.getByText('Due 5 Dec 2026')).toBeTruthy();
   });
 
   it('shows recurring ten at a time, adding the next ten at the end of the scroll', async () => {
@@ -113,9 +125,9 @@ describe('Planning lists', () => {
     await render(<RecurringScreen />);
     expect(await screen.findByText('No active recurring.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Inactive' }));
-    expect(screen.getByText('Starts 1 January 2027')).toBeTruthy();
+    expect(screen.getByText('Starts 1 Jan 2027')).toBeTruthy();
     expect(screen.getAllByText('Expense')).toHaveLength(2);
-    expect(screen.getByText('Ended 31 October 2026')).toBeTruthy();
+    expect(screen.getByText('Ended 31 Oct 2026')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Pay / })).toBeNull();
   });
 

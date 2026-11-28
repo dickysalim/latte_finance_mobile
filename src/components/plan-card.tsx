@@ -22,21 +22,27 @@ type Props = {
   onEdit: () => void;
   /** Keeps the first row for the name and caption, so a long name fits. The amount moves down beside the button. */
   amountBelow?: boolean;
-  /** A small flag at the top that says what kind of thing this is. */
-  flag?: { label: string; tone: 'expense' | 'income' };
+  /** Small flags at the top that say what kind of thing this is. */
+  flags?: { label: string; tone: 'expense' | 'income' | 'auto' }[];
+  /** Outlines the card and reddens the status: something here is late. */
+  late?: boolean;
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit, amountBelow, flag }: Props) {
+export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit, amountBelow, flags, late }: Props) {
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, late && styles.late]}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
       <Pressable accessibilityRole="button" accessibilityLabel={editLabel} onPress={onEdit} style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
-        {flag ? (
-          <View style={[styles.flag, flag.tone === 'income' ? styles.flagIncome : styles.flagExpense]}>
-            <ThemedText variant="caption" style={flag.tone === 'income' ? styles.incomeText : styles.overText}>
-              {flag.label}
-            </ThemedText>
+        {flags ? (
+          <View style={styles.flags}>
+            {flags.map((f) => (
+              <View key={f.label} style={[styles.flag, flagStyles[f.tone]]}>
+                <ThemedText variant="caption" style={flagText[f.tone]}>
+                  {f.label}
+                </ThemedText>
+              </View>
+            ))}
           </View>
         ) : null}
         <View style={styles.row}>
@@ -56,7 +62,7 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, status, ac
       <View style={[styles.footer, amountBelow && styles.apart]}>
         <View style={styles.name}>
           {amountBelow ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
-          <ThemedText variant="caption" style={over && styles.overText}>
+          <ThemedText variant="caption" style={(over || late) && styles.overText}>
             {status}
           </ThemedText>
         </View>
@@ -79,8 +85,20 @@ const styles = StyleSheet.create({
   apart: { marginTop: spacing.sm },
   action: { minWidth: 88 },
   overText: { color: palette.error },
-  flag: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, borderRadius: radius.full },
-  flagExpense: { backgroundColor: palette.errorSurface },
-  flagIncome: { backgroundColor: palette.successSurface },
-  incomeText: { color: palette.success },
+  flags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  flag: { paddingHorizontal: spacing.sm, borderRadius: radius.full },
+  // The padding gives up the border's width, so a late card is the same size as the others.
+  late: { borderWidth: 1, borderColor: palette.error, padding: spacing.md - 1 },
+});
+
+const flagStyles = StyleSheet.create({
+  expense: { backgroundColor: palette.errorSurface },
+  income: { backgroundColor: palette.successSurface },
+  auto: { backgroundColor: palette.warningSurface },
+});
+
+const flagText = StyleSheet.create({
+  expense: { color: palette.error },
+  income: { color: palette.success },
+  auto: { color: palette.warning },
 });
