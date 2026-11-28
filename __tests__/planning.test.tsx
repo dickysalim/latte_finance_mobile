@@ -1,3 +1,4 @@
+import { formatRupiahShort } from '@/lib/money';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ApiError } from '@/api';
@@ -36,7 +37,7 @@ const api = jest.requireMock('@/api') as Record<string, jest.Mock>;
 
 const target = { category_name: 'Rent', category_icon: '🏠', color: '#A5D8FF', account_name: 'Bank' };
 const rent = { ...target, id: 'r1', name: 'Rent', description: '', kind: 'expense', amount: 0, recurring_day: 5, category_id: 'c1', account_id: 'a1', auto_settle: false, due_date: '2026-12-05', paid: false, state: 'active', overdue: false, start_date: '2026-01-01', end_date: null };
-const loan = { ...target, id: 'l1', name: 'Car', category_id: 'c1', account_id: 'a1', monthly_payment_amount: 2000, total_terms: 12, terms_paid: 12, terms_left: 0, payment_day: 10, finish_date: '2027-01-10' };
+const loan = { ...target, id: 'l1', name: 'Car', category_id: 'c1', account_id: 'a1', monthly_payment_amount: 2000, total_terms: 12, terms_paid: 12, terms_left: 0, payment_day: 10, finish_date: '2027-01-10', due_date: '2026-12-10', paid: false, terms_missed: 0, paid_amount: 24000 };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -144,6 +145,27 @@ describe('Planning lists', () => {
     api.listBudgets.mockResolvedValue([{ id: 'u1', category_id: 'c1', group_id: null, period_type: 'monthly_cycle', amount: 100, spent: 150, remaining: -50, target_name: 'Rent', target_icon: '🏠', color: '#A5D8FF' }]);
     await render(<BudgetsScreen />);
     expect(await screen.findByText('Spent Rp 150 · over by Rp 50')).toBeTruthy();
+  });
+
+  it('shows how far a loan is, and when it is due, missed or paid this cycle', async () => {
+    const open = { ...loan, terms_paid: 3, terms_left: 9, paid_amount: 6000 };
+    api.listLoans.mockResolvedValue([open, { ...open, id: 'l2', name: 'House', terms_missed: 2 }, { ...open, id: 'l3', name: 'Phone', paid: true }]);
+    await render(<LoansScreen />);
+    expect(await screen.findByText('Due 10 Dec 2026')).toBeTruthy();
+    expect(screen.getAllByText('3 of 12 terms paid · 25%')).toHaveLength(3);
+    expect(screen.getAllByText('Paid Rp 6.000 / 24.000')).toHaveLength(3);
+    expect(screen.getAllByText('Ends 10 Jan 2027')).toHaveLength(3);
+    expect(screen.getByText('⚠ 2 terms missed since 10 Dec 2026')).toBeTruthy();
+    expect(screen.getByText('Paid this cycle')).toBeTruthy();
+    // Pay stays: more than one term can be paid in a cycle.
+    expect(screen.getByRole('button', { name: 'Pay Phone' })).toBeTruthy();
+  });
+
+  it('cuts a billion or more short, never rounding up', () => {
+    expect(formatRupiahShort(999_999_999)).toBe('Rp 999.999.999');
+    expect(formatRupiahShort(1_000_000_000)).toBe('Rp 1 B');
+    expect(formatRupiahShort(1_259_999_999)).toBe('Rp 1,25 B');
+    expect(formatRupiahShort(2_500_000_000_000)).toBe('Rp 2.500 B');
   });
 
   it('says when a list is empty', async () => {

@@ -43,6 +43,13 @@ export type Loan = Target & {
   terms_left: number;
   payment_day: number;
   finish_date: string;
+  /** What was paid so far. Terms paid before it was added count at the monthly payment. */
+  paid_amount: number;
+  /** The oldest unpaid term's due date. */
+  due_date: string;
+  /** A payment is dated in this cycle. */
+  paid: boolean;
+  terms_missed: number;
 };
 
 export type LoanInput = Pick<

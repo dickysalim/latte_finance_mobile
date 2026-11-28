@@ -5,7 +5,7 @@ import { GroupIcon } from '@/components/group-icon';
 import { ListPage } from '@/components/list-page';
 import { PlanCard } from '@/components/plan-card';
 import { longDate } from '@/lib/calendar';
-import { formatRupiah } from '@/lib/money';
+import { formatRupiah, formatRupiahShort } from '@/lib/money';
 
 /** Loan (story 31): instalment loans, how many terms are paid and when each one ends. */
 export default function LoansScreen() {
@@ -21,15 +21,32 @@ export default function LoansScreen() {
       {(loans) =>
         loans.map((l) => {
           const done = l.terms_left <= 0;
+          const late = l.terms_missed > 0;
           return (
             <PlanCard
               key={l.id}
               icon={<GroupIcon icon={l.category_icon} color={l.color} />}
               title={l.name}
-              caption={`${l.terms_paid} of ${l.total_terms} terms paid · ${l.account_name}`}
+              caption={l.account_name}
+              summary={`Paid ${formatRupiahShort(l.paid_amount)} / ${formatRupiahShort(l.monthly_payment_amount * l.total_terms).replace('Rp ', '')}`}
+              progress={{
+                left: `${l.terms_paid} of ${l.total_terms} terms paid · ${Math.floor((l.terms_paid / l.total_terms) * 100)}%`,
+                right: `Ends ${longDate(l.finish_date)}`,
+              }}
+              statusBelow
               amount={formatRupiah(l.monthly_payment_amount)}
               ratio={l.terms_paid / l.total_terms}
-              status={done ? 'Fully paid' : `Day ${l.payment_day} · ends ${longDate(l.finish_date)}`}
+              amountBelow
+              late={late}
+              status={
+                done
+                  ? 'Fully paid'
+                  : late
+                    ? `⚠ ${l.terms_missed} ${l.terms_missed === 1 ? 'term' : 'terms'} missed since ${longDate(l.due_date)}`
+                    : l.paid
+                      ? 'Paid this cycle'
+                      : `Due ${longDate(l.due_date)}`
+              }
               action={done ? undefined : { title: 'Pay', label: `Pay ${l.name}`, onPress: () => router.push(`/manage/pay?kind=loan&id=${l.id}` as Href) }}
               editLabel={`Edit loan ${l.name}`}
               onEdit={() => router.push(`/manage/loan-form?id=${l.id}` as Href)}

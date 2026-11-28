@@ -14,6 +14,10 @@ type Props = {
   /** 0 to 1; left out when there is nothing to fill. */
   ratio?: number;
   over?: boolean;
+  /** A line above the bar. */
+  summary?: string;
+  /** The line under the bar: one part at each end. */
+  progress?: { left: string; right: string };
   /** The line at the bottom, such as "Due 5 December". */
   status: string;
   /** The small button beside the status, such as "Pay". */
@@ -24,12 +28,19 @@ type Props = {
   amountBelow?: boolean;
   /** Small flags at the top that say what kind of thing this is. */
   flags?: { label: string; tone: 'expense' | 'income' | 'auto' }[];
+  /** Gives the status a line of its own across the card, so a long one does not wrap. */
+  statusBelow?: boolean;
   /** Outlines the card and reddens the status: something here is late. */
   late?: boolean;
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, status, action, editLabel, onEdit, amountBelow, flags, late }: Props) {
+export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, statusBelow, late }: Props) {
+  const statusLine = (
+    <ThemedText variant="caption" style={(over || late) && styles.overText}>
+      {status}
+    </ThemedText>
+  );
   return (
     <View style={[styles.card, late && styles.late]}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
@@ -57,19 +68,25 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, status, ac
           </View>
           {amountBelow ? null : <ThemedText variant="bodyStrong">{amount}</ThemedText>}
         </View>
+        {summary ? <ThemedText style={styles.summary}>{summary}</ThemedText> : null}
         {ratio === undefined ? null : <ProgressBar ratio={ratio} over={over} />}
+        {progress ? (
+          <View style={styles.ends}>
+            <ThemedText variant="caption">{progress.left}</ThemedText>
+            <ThemedText variant="caption">{progress.right}</ThemedText>
+          </View>
+        ) : null}
       </Pressable>
       <View style={[styles.footer, amountBelow && styles.apart]}>
         <View style={styles.name}>
           {amountBelow ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
-          <ThemedText variant="caption" style={(over || late) && styles.overText}>
-            {status}
-          </ThemedText>
+          {statusBelow ? null : statusLine}
         </View>
         {action ? (
           <Button title={action.title} accessibilityLabel={action.label} variant="secondary" small onPress={action.onPress} style={styles.action} />
         ) : null}
       </View>
+      {statusBelow ? statusLine : null}
     </View>
   );
 }
@@ -83,6 +100,8 @@ const styles = StyleSheet.create({
   // The height of the button, whether or not there is one, so cards do not change size when something is paid.
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40 },
   apart: { marginTop: spacing.sm },
+  summary: { marginTop: spacing.sm },
+  ends: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: spacing.sm },
   action: { minWidth: 88 },
   overText: { color: palette.error },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

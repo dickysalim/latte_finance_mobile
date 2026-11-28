@@ -17,3 +17,9 @@ export function formatRupiah(amount: number): string {
   const text = formatNumber(amount);
   return text.startsWith('-') ? `-Rp ${text.slice(1)}` : `Rp ${text}`;
 }
+
+/** As formatRupiah, but a billion or more is cut to "Rp 1,25 B" so a line with two amounts fits. Cut, never rounded up. */
+export function formatRupiahShort(amount: number): string {
+  if (Math.abs(amount) < 1e9) return formatRupiah(amount);
+  return `${formatRupiah(Math.trunc(amount / 1e7) / 100)} B`;
+}
