@@ -30,6 +30,7 @@ jest.mock('@/api', () => ({
   listCategories: jest.fn(),
   getSetting: jest.fn(),
   createLoan: jest.fn(),
+  updateLoan: jest.fn(),
   createBudget: jest.fn(),
   payRecurring: jest.fn(),
 }));
@@ -206,12 +207,27 @@ describe('Planning forms', () => {
     await type('Terms Already Paid', '23');
     // The 9th has gone by, so December is assumed until another month is named.
     const shown = (name: string) => screen.getByRole('button', { name }).props.accessibilityValue.text;
-    expect(shown('Next Unpaid Month')).toBe('Dec 2026');
+    expect(shown('First Tracked Payment Starts')).toBe('Dec 2026');
     expect(shown('Loan Started at')).toBe('9 Jan 2025');
-    await fireEvent.press(screen.getByRole('button', { name: 'Next Unpaid Month' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'First Tracked Payment Starts' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sep 2026' }));
     expect(shown('Loan Started at')).toBe('9 Oct 2024');
     jest.useRealTimers();
+  });
+
+  it('keeps the first tracked month of a saved loan as it is paid', async () => {
+    mockParams = { id: 'l1' };
+    api.listAccounts.mockResolvedValue([]);
+    api.listCategories.mockResolvedValue([]);
+    api.listLoans.mockResolvedValue([{ ...loan, total_terms: 60, terms_paid_offset: 23, terms_paid: 25, terms_left: 35, payment_day: 9, start_date: '2025-01-09' }]);
+    api.updateLoan.mockResolvedValue(undefined);
+    await render(<LoanFormScreen />);
+    const shown = (name: string) => screen.getByRole('button', { name }).props.accessibilityValue.text;
+    await screen.findByRole('button', { name: 'Save' });
+    expect(shown('First Tracked Payment Starts')).toBe('Dec 2026');
+    expect(shown('Loan Started at')).toBe('9 Jan 2025');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.updateLoan).toHaveBeenCalledWith('l1', expect.objectContaining({ next_due: '2027-02-09' })));
   });
 
   it('pays a bill that varies once an amount is in, and shows a refusal', async () => {

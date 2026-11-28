@@ -55,21 +55,23 @@ function Form({ accounts, groups, item, today }: Data) {
   // A card may go over its limit: this warns and does not stop.
   const warning = spendWarning(accounts.find((a) => a.id === accountId), Number(payment));
 
-  // The month of the next unpaid term, by name. With the terms paid it gives the first payment date, whatever day this is.
+  // The first month not yet paid when the loan was added, by name. With the terms paid before then it gives the first payment date.
+  // Payments made here do not move it.
   const dayNumber = Number(day);
   const dayOk = dayNumber >= 1 && dayNumber <= 31;
   const paidHere = item ? item.terms_paid - item.terms_paid_offset : 0;
-  // A saved loan shows where it stands. A new one starts from the next due day still ahead, and can be changed.
+  // A saved loan shows the one it has. A new one starts from the next due day still ahead, and can be changed.
   const assumed = item
-    ? monthsOn(item.start_date, item.terms_paid, item.payment_day).slice(0, 7)
+    ? monthsOn(item.start_date, item.terms_paid_offset, item.payment_day).slice(0, 7)
     : dayOk
       ? monthsOn(today, monthsOn(today, 0, dayNumber) < today ? 1 : 0, 1).slice(0, 7)
       : null;
   const month = picked ?? assumed;
   const nearby = Array.from({ length: 25 }, (_, i) => monthsOn(today, i - 12, 1).slice(0, 7));
   const months = (month && !nearby.includes(month) ? [...nearby, month].sort() : nearby).map((id) => ({ id, label: longDate(`${id}-01`).slice(2) }));
-  const nextDue = dayOk && month ? monthsOn(`${month}-01`, 0, dayNumber) : undefined;
-  const startedAt = nextDue && Number(total) > 0 ? monthsOn(nextDue, -(Number(offset || 0) + paidHere), dayNumber) : '';
+  // The server takes the next unpaid date, which is later by the payments made here.
+  const nextDue = dayOk && month ? monthsOn(`${month}-01`, paidHere, dayNumber) : undefined;
+  const startedAt = dayOk && month && Number(total) > 0 ? monthsOn(`${month}-01`, -Number(offset || 0), dayNumber) : '';
 
   const save = () =>
     submit(
@@ -123,11 +125,18 @@ function Form({ accounts, groups, item, today }: Data) {
         hint="Paid before you added it here. Optional."
         whole
       />
-      <OptionSelect label="Next Unpaid Month" noun="month" options={months} value={month} onChange={setPicked} />
+      <OptionSelect
+        label="First Tracked Payment Starts"
+        noun="month"
+        options={months}
+        value={month}
+        onChange={setPicked}
+        hint="The first month still unpaid when you added this loan. Payments you make here count from this month."
+      />
       <SelectBox
         label="Loan Started at"
         text={longDate(startedAt) || 'Filled in automatically'}
-        hint="The first payment date. To change it, change Monthly Due Date, Terms Already Paid or Next Unpaid Month."
+        hint="The first payment date. To change it, change Monthly Due Date, Terms Already Paid or First Tracked Payment Starts."
         disabled
         onPress={() => {}}
       />
