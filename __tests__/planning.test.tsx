@@ -158,6 +158,8 @@ describe('Planning forms', () => {
     await render(<LoanFormScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Add Loan' }));
     expect(screen.getByText('Enter the monthly payment')).toBeTruthy();
+    expect(screen.getByText('Enter a day from 1 to 31')).toBeTruthy();
+    expect(screen.queryByText('First payment date')).toBeNull();
     expect(api.createLoan).not.toHaveBeenCalled();
 
     await render(<BudgetFormScreen />);

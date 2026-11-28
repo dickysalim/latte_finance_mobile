@@ -47,7 +47,7 @@ export type Loan = Target & {
 
 export type LoanInput = Pick<
   Loan,
-  'name' | 'category_id' | 'account_id' | 'interest_rate' | 'monthly_payment_amount' | 'total_terms' | 'terms_paid_offset' | 'start_date'
+  'name' | 'category_id' | 'account_id' | 'interest_rate' | 'monthly_payment_amount' | 'total_terms' | 'terms_paid_offset' | 'payment_day'
 >;
 
 export type CardBill = {

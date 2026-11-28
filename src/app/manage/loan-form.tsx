@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { createLoan, deleteLoan, listAccounts, listCategories, listLoans, updateLoan, type Account, type CategoryGroup, type Loan } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
-import { DateField } from '@/components/date-field';
 import { DeleteLink } from '@/components/delete-link';
 import { AccountSelect, CategorySelect } from '@/components/entity-selects';
 import { LimitWarning } from '@/components/limit-warning';
@@ -45,7 +44,7 @@ function Form({ accounts, groups, item }: Data) {
   const [total, setTotal] = useState(item ? String(item.total_terms) : '');
   const [offset, setOffset] = useState(item?.terms_paid_offset ? String(item.terms_paid_offset) : '');
   const [rate, setRate] = useState(item?.interest_rate ? String(item.interest_rate) : '');
-  const [start, setStart] = useState(item?.start_date ?? '');
+  const [day, setDay] = useState(item ? String(item.payment_day) : '');
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save the loan. Please try again.', { loan_name_taken: 'name', loan_terms: 'total_terms' });
 
   // A card may go over its limit: this warns and does not stop.
@@ -60,7 +59,7 @@ function Form({ accounts, groups, item }: Data) {
         account_id: accountId ? undefined : 'Choose an account',
         total_terms: Number(total) > 0 ? undefined : 'Enter the number of months',
         terms_paid_offset: Number(offset || 0) > Number(total) ? 'Cannot be more than the total terms' : undefined,
-        start_date: start ? undefined : 'Choose the first payment date',
+        payment_day: Number(day) >= 1 && Number(day) <= 31 ? undefined : 'Enter a day from 1 to 31',
       },
       async () => {
         const input = {
@@ -71,7 +70,7 @@ function Form({ accounts, groups, item }: Data) {
           monthly_payment_amount: Number(payment),
           total_terms: Number(total),
           terms_paid_offset: Number(offset || 0),
-          start_date: start,
+          payment_day: Number(day),
         };
         await (item ? updateLoan(item.id, input) : createLoan(input));
       },
@@ -93,7 +92,7 @@ function Form({ accounts, groups, item }: Data) {
       <MoneyField label="Monthly payment (Rp)" value={payment} onChange={clear('monthly_payment_amount', setPayment)} error={errors.monthly_payment_amount} />
       <CategorySelect groups={groups} type="expense" value={categoryId} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
       <AccountSelect accounts={accounts} value={accountId} onChange={clear('account_id', setAccountId)} error={errors.account_id} />
-      <DateField label="First payment date" value={start} onChange={clear('start_date', setStart)} error={errors.start_date} future />
+      <MoneyField label="Day of the month" value={day} onChange={clear('payment_day', setDay)} error={errors.payment_day} whole />
       <MoneyField
         label="Total terms (months)"
         value={total}
