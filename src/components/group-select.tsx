@@ -41,7 +41,8 @@ export function GroupSelect({ groups, value, onChange, error, allowNew = false }
     <>
       <SelectBox
         label="Group"
-        text={value === NEW_GROUP ? 'New group' : chosen ? `${chosen.icon} ${chosen.name}` : 'Choose a group'}
+        text={value === NEW_GROUP ? 'New group' : (chosen?.name ?? 'Choose a group')}
+        icon={chosen ? <GroupIcon icon={chosen.icon} color={chosen.color} size={32} /> : undefined}
         error={error}
         onPress={() => {
           setQuery('');

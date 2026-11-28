@@ -49,6 +49,7 @@ export const AccountSelect = ({ accounts, label = 'Account', cards = true, ...pr
   />
 );
 
-export const CategorySelect = ({ groups, type, label = 'Category', ...props }: Props & { groups: CategoryGroup[]; type: CategoryGroup['type']; label?: string }) => (
-  <OptionSelect label={label} noun="category" options={categoryOptions(groups, type)} {...props} />
-);
+export function CategorySelect({ groups, type, label = 'Category', ...props }: Props & { groups: CategoryGroup[]; type: CategoryGroup['type']; label?: string }) {
+  const options = categoryOptions(groups, type);
+  return <OptionSelect label={label} noun="category" options={options} icon={options.find((o) => o.id === props.value)?.icon} {...props} />;
+}

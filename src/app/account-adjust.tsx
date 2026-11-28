@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { adjustBalance, getSetting, listAccounts, listCategories, type Account, type CategoryGroup } from '@/api';
@@ -8,6 +8,7 @@ import { BalanceBlock } from '@/components/balance-block';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChoicePills } from '@/components/choice-pills';
+import { GroupIcon } from '@/components/group-icon';
 import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
@@ -74,6 +75,8 @@ export default function AdjustBalanceScreen() {
   const options = delta === 0 ? [] : groups.filter((g) => g.type === (delta > 0 ? 'income' : 'expense'));
   // A category only counts while it fits the direction of the change.
   const category = options.flatMap((g) => g.categories).find((c) => c.id === categoryId) ?? null;
+
+  const iconOf = (c: { id: string; icon: string }) => <GroupIcon icon={c.icon} color={options.find((g) => g.categories.some((o) => o.id === c.id))!.color} size={32} />;
 
   async function save() {
     if (!account) return;
@@ -156,6 +159,7 @@ export default function AdjustBalanceScreen() {
             <SelectBox
               label="Category"
               text={category?.name ?? 'No category'}
+              icon={category ? iconOf(category) : undefined}
               hint={delta === 0 ? 'Enter a new amount first.' : 'Optional.'}
               disabled={delta === 0}
               onPress={() => setPicking(true)}
@@ -171,7 +175,7 @@ export default function AdjustBalanceScreen() {
                   <ThemedText key={g.id} variant="caption" style={styles.group}>
                     {g.name}
                   </ThemedText>,
-                  ...g.categories.map((c) => <Choice key={c.id} label={c.name} selected={c.id === category?.id} onPress={() => pick(c.id)} />),
+                  ...g.categories.map((c) => <Choice key={c.id} label={c.name} icon={iconOf(c)} selected={c.id === category?.id} onPress={() => pick(c.id)} />),
                 ])}
               </ScrollView>
             </Sheet>
@@ -184,9 +188,10 @@ export default function AdjustBalanceScreen() {
   );
 }
 
-function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+function Choice({ label, icon, selected, onPress }: { label: string; icon?: ReactNode; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={[styles.choice, selected && styles.choiceOn]}>
+      {icon}
       <ThemedText variant="bodyStrong">{label}</ThemedText>
     </Pressable>
   );
@@ -195,6 +200,6 @@ function Choice({ label, selected, onPress }: { label: string; selected: boolean
 const styles = StyleSheet.create({
   amountGroup: { gap: spacing.xs },
   group: { paddingHorizontal: spacing.sm, paddingTop: spacing.md },
-  choice: { padding: spacing.sm, borderRadius: radius.md },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
   choiceOn: { backgroundColor: palette.appBorder },
 });

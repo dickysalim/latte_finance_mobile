@@ -25,10 +25,12 @@ type Props = {
   disabled?: boolean;
   /** Shown in the box instead of the chosen option, for a saved choice that is not in the list. */
   text?: string;
+  /** Shown in the box beside the choice. */
+  icon?: ReactNode;
 };
 
 /** One choice out of a list, picked from a full screen with a search. */
-export function OptionSelect({ label, noun = label.toLowerCase(), options, groups, value, onChange, error, hint, disabled, text }: Props) {
+export function OptionSelect({ label, noun = label.toLowerCase(), options, groups, value, onChange, error, hint, disabled, text, icon }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState('');
@@ -46,6 +48,7 @@ export function OptionSelect({ label, noun = label.toLowerCase(), options, group
       <SelectBox
         label={label}
         text={text ?? chosen?.label ?? `Choose ${noun}`}
+        icon={icon}
         error={error}
         hint={hint}
         disabled={disabled}

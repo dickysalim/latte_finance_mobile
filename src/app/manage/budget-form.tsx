@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { createBudget, deleteBudget, listBudgets, listCategories, updateBudget, type Budget, type CategoryGroup } from '@/api';
+import { createBudget, deleteBudget, getSetting, listBudgets, listCategories, updateBudget, type Budget, type CategoryGroup } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { ChoicePills } from '@/components/choice-pills';
@@ -15,29 +15,30 @@ import { Notice } from '@/components/notice';
 import { OptionSelect } from '@/components/option-select';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
+import { cycleMonth, daysOn, longDate, monthName, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { useGoBack } from '@/lib/useGoBack';
 import { useSubmit } from '@/lib/useSubmit';
 
 const TARGETS = [
-  { value: 'category', label: 'Category' },
   { value: 'group', label: 'Group' },
+  { value: 'category', label: 'Category' },
 ] as const;
 const PERIODS = [
   { value: 'monthly_cycle', label: 'Every month' },
   { value: 'date_range', label: 'Date range' },
 ] as const;
 
-type Data = { groups: CategoryGroup[]; today: string; item?: Budget };
+type Data = { groups: CategoryGroup[]; today: string; startDay: number; item?: Budget };
 
 /** Add or edit a budget. What it is on and how it repeats cannot change afterwards. */
 export default function BudgetFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const load = async (): Promise<Data> => {
-    const [groups, today, items] = await Promise.all([listCategories(), householdToday(), id ? listBudgets() : []]);
+    const [groups, today, { cycle_start_day: startDay }, items] = await Promise.all([listCategories(), householdToday(), getSetting(), id ? listBudgets() : []]);
     const item = items.find((b) => b.id === id);
     if (id && !item) throw new Error('not found');
-    return { groups, today, item };
+    return { groups, today, startDay, item };
   };
   return (
     <LoadGate title={id ? 'Edit Budget' : 'Add Budget'} load={load} problem="Could not load this page. Please try again.">
@@ -46,9 +47,9 @@ export default function BudgetFormScreen() {
   );
 }
 
-function Form({ groups, today, item }: Data) {
+function Form({ groups, today, startDay, item }: Data) {
   const goBack = useGoBack();
-  const [target, setTarget] = useState<'category' | 'group'>('category');
+  const [target, setTarget] = useState<'category' | 'group'>('group');
   const [targetId, setTargetId] = useState<string | null>(null);
   const [period, setPeriod] = useState<Budget['period_type']>(item?.period_type ?? 'monthly_cycle');
   const [amount, setAmount] = useState(item ? String(item.amount) : '');
@@ -57,6 +58,15 @@ function Form({ groups, today, item }: Data) {
   const [spent, setSpent] = useState(item?.paid_offset ? String(item.paid_offset) : '');
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save the budget. Please try again.', { budget_exists: 'target' });
   const range = period === 'date_range';
+
+  // A monthly budget is set by cycle, each named after the month it starts in. An empty end month means no end.
+  const monthOf = (date: string) => cycleMonth(date, startDay).slice(0, 7);
+  const [startMonth, setStartMonth] = useState(monthOf(item?.start_date ?? today));
+  const [endMonth, setEndMonth] = useState(item?.end_date ? monthOf(item.end_date) : '');
+  const cycleStart = (month: string) => monthsOn(`${month}-01`, 0, startDay);
+  const cycleEnd = (month: string) => daysOn(monthsOn(`${month}-01`, 1, startDay), -1);
+  const nearby = Array.from({ length: 25 }, (_, i) => monthsOn(`${monthOf(today)}-01`, i - 12, 1).slice(0, 7));
+  const months = [...new Set([...nearby, startMonth, endMonth].filter(Boolean))].sort().map((m) => ({ id: m, label: monthName(m) }));
 
   const options =
     target === 'category'
@@ -68,14 +78,24 @@ function Form({ groups, today, item }: Data) {
       {
         target: item || targetId ? undefined : `Choose a ${target}`,
         amount: Number(amount) > 0 ? undefined : 'Enter the budget amount',
-        end_date: !range ? undefined : !end ? 'Choose the end date' : end < start ? 'Must be on or after the start date' : undefined,
+        end_date: range
+          ? !end
+            ? 'Choose the end date'
+            : end < start
+              ? 'Must be on or after the start date'
+              : undefined
+          : endMonth && endMonth < startMonth
+            ? 'Cannot be before the start cycle'
+            : undefined,
       },
       async () => {
-        const dates = range ? { start_date: start, end_date: end, paid_offset: Number(spent || 0) } : {};
+        const dates = range
+          ? { start_date: start, end_date: end, paid_offset: Number(spent || 0) }
+          : { start_date: cycleStart(startMonth), end_date: endMonth ? cycleEnd(endMonth) : null };
         if (item) await updateBudget(item.id, { amount: Number(amount), ...dates });
         else {
           const on = target === 'category' ? { category_id: targetId! } : { group_id: targetId! };
-          await createBudget({ ...on, period_type: period, start_date: today, amount: Number(amount), ...dates });
+          await createBudget({ ...on, period_type: period, amount: Number(amount), ...dates });
         }
       },
     );
@@ -110,6 +130,7 @@ function Form({ groups, today, item }: Data) {
         error={errors.target}
         disabled={!!item}
         text={item?.target_name}
+        icon={item ? <GroupIcon icon={item.target_icon} color={item.color} size={32} /> : options.find((o) => o.id === targetId)?.icon}
       />
       {item ? null : <ChoicePills label="Repeats" options={PERIODS} value={period} onChange={setPeriod} />}
       <MoneyField label="Budget amount (Rp)" value={amount} onChange={clear('amount', setAmount)} error={errors.amount} />
@@ -119,7 +140,28 @@ function Form({ groups, today, item }: Data) {
           <DateField label="End date" value={end} onChange={clear('end_date', setEnd)} error={errors.end_date} future />
           <MoneyField label="Already spent (Rp)" value={spent} onChange={clear('paid_offset', setSpent)} error={errors.paid_offset} hint="Spent before you added it here. Optional." />
         </>
-      ) : null}
+      ) : (
+        <>
+          <OptionSelect
+            label="Start Cycle"
+            noun="month"
+            options={months}
+            value={startMonth}
+            onChange={clear('start_date', setStartMonth)}
+            error={errors.start_date}
+            hint={`From ${longDate(cycleStart(startMonth))}.`}
+          />
+          <OptionSelect
+            label="End Cycle"
+            noun="month"
+            options={[{ id: '', label: 'No end' }, ...months]}
+            value={endMonth}
+            onChange={clear('end_date', setEndMonth)}
+            error={errors.end_date}
+            hint={endMonth ? `Until ${longDate(cycleEnd(endMonth))}.` : 'Repeats until you end it.'}
+          />
+        </>
+      )}
       {item ? (
         <DeleteLink
           label="Delete Budget"

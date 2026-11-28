@@ -9,8 +9,13 @@ import { ThemedText } from './themed-text';
 type Props = {
   icon: ReactNode;
   title: string;
-  caption: string;
-  amount: string;
+  /** Under the name. */
+  caption?: string;
+  /** The caption in the regular font at a small size, reddened when over. */
+  regularCaption?: boolean;
+  /** For a card with no button: more room above the bar, less at the bottom. */
+  compact?: boolean;
+  amount?: string;
   /** 0 to 1; left out when there is nothing to fill. */
   ratio?: number;
   over?: boolean;
@@ -39,9 +44,9 @@ type Props = {
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, narrowAction, late, smallSummary, mark }: Props) {
+export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, narrowAction, late, smallSummary, regularCaption, compact, mark }: Props) {
   return (
-    <View style={[styles.card, late && styles.late]}>
+    <View style={[styles.card, compact && styles.compactCard, late && styles.late]}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
       <Pressable accessibilityRole="button" accessibilityLabel={editLabel} onPress={onEdit} style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
         {flags ? (
@@ -61,18 +66,24 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
             <ThemedText variant="bodyStrong" numberOfLines={amountBelow ? 2 : 1}>
               {title}
             </ThemedText>
-            <ThemedText variant="caption" numberOfLines={2}>
-              {caption}
-            </ThemedText>
+            {caption ? (
+              <ThemedText variant={regularCaption ? 'body' : 'caption'} style={regularCaption && [styles.regularCaption, over && styles.overText]} numberOfLines={2}>
+                {caption}
+              </ThemedText>
+            ) : null}
           </View>
-          {amountBelow ? null : <ThemedText variant="bodyStrong">{amount}</ThemedText>}
+          {amountBelow || !amount ? null : <ThemedText variant="bodyStrong">{amount}</ThemedText>}
         </View>
         {summary ? (
           <ThemedText variant={smallSummary ? 'caption' : 'body'} style={styles.summary}>
             {summary}
           </ThemedText>
         ) : null}
-        {ratio === undefined ? null : <ProgressBar ratio={ratio} over={over} mark={mark} />}
+        {ratio === undefined ? null : (
+          <View style={compact && styles.barRoom}>
+            <ProgressBar ratio={ratio} over={over} mark={mark} />
+          </View>
+        )}
         {progress ? (
           <View style={styles.ends}>
             <ThemedText variant="caption">{progress.left}</ThemedText>
@@ -80,10 +91,10 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
           </View>
         ) : null}
       </Pressable>
-      <View style={[styles.footer, amountBelow && styles.apart]}>
+      <View style={[styles.footer, amountBelow && styles.apart, compact && styles.compactFooter]}>
         <View style={styles.name}>
-          {amountBelow ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
-          <ThemedText variant="caption" style={(over || late) && styles.overText}>
+          {amountBelow && amount ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
+          <ThemedText variant="caption" style={late && styles.overText}>
             {status}
           </ThemedText>
         </View>
@@ -105,6 +116,10 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40 },
   apart: { marginTop: spacing.sm },
   summary: { marginTop: spacing.sm },
+  regularCaption: { fontSize: 14, lineHeight: 20 },
+  barRoom: { marginTop: spacing.xs },
+  compactCard: { paddingBottom: spacing.sm + spacing.xs },
+  compactFooter: { minHeight: 0, marginTop: spacing.xs },
   ends: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: spacing.sm },
   action: { minWidth: 88 },
   narrow: { minWidth: 64 },

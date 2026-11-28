@@ -83,6 +83,8 @@ export type Budget = {
   end_date: string | null;
   amount: number;
   paid_offset: number;
+  /** Where the budget stands against the cycle, or its date range. */
+  state: 'upcoming' | 'active' | 'ended';
   target_name: string;
   target_icon: string;
   color: string;
@@ -95,7 +97,8 @@ export type BudgetInput = {
   group_id?: string;
   period_type: Budget['period_type'];
   start_date: string;
-  end_date?: string;
+  /** Null on a monthly budget: it repeats until it is given one. */
+  end_date?: string | null;
   amount: number;
   paid_offset?: number;
 };

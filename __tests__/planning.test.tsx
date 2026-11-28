@@ -145,9 +145,11 @@ describe('Planning lists', () => {
     await render(<CardBillsScreen />);
     expect(await screen.findByText('Settled')).toBeTruthy();
 
-    api.listBudgets.mockResolvedValue([{ id: 'u1', category_id: 'c1', group_id: null, period_type: 'monthly_cycle', amount: 100, spent: 150, remaining: -50, target_name: 'Rent', target_icon: '🏠', color: '#A5D8FF' }]);
+    api.listBudgets.mockResolvedValue([{ id: 'u1', category_id: 'c1', group_id: null, period_type: 'monthly_cycle', amount: 100, spent: 150, remaining: -50, state: 'active', start_date: '2026-11-01', end_date: null, target_name: 'Rent', target_icon: '🏠', color: '#A5D8FF' }]);
     await render(<BudgetsScreen />);
-    expect(await screen.findByText('Spent Rp 150 · over by Rp 50')).toBeTruthy();
+    expect(await screen.findByText('Spent Rp 150 / Rp 100')).toBeTruthy();
+    expect(screen.getByText('Over by Rp 50')).toBeTruthy();
+    expect(screen.getByText('Every month · from Nov 2026')).toBeTruthy();
   });
 
   it('shows how far a loan is, and when it is due, missed or paid this cycle', async () => {
@@ -223,8 +225,23 @@ describe('Planning forms', () => {
 
     await render(<BudgetFormScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Add Budget' }));
-    expect(screen.getByText('Choose a category')).toBeTruthy();
+    expect(screen.getByText('Choose a group')).toBeTruthy();
     expect(api.createBudget).not.toHaveBeenCalled();
+  });
+
+  it('sets a monthly budget by start and end cycle, and a date range by date', async () => {
+    jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta', cycle_start_day: 25 });
+    await render(<BudgetFormScreen />);
+    expect(await screen.findByText('Start Cycle')).toBeTruthy();
+    // The cycle of 28 Nov starts on the 25th and is named after November.
+    expect(screen.getByText('From 25 Nov 2026.')).toBeTruthy();
+    expect(screen.getByText('Repeats until you end it.')).toBeTruthy();
+    expect(screen.queryByText('Start date')).toBeNull();
+    await fireEvent.press(screen.getByText('Date range'));
+    expect(screen.getByText('Start date')).toBeTruthy();
+    expect(screen.queryByText('Start Cycle')).toBeNull();
+    jest.useRealTimers();
   });
 
   it('works out when a new loan started from what is paid', async () => {

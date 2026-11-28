@@ -42,6 +42,11 @@ export function cycleMonth(value: string, startDay: number): string {
   return monthsOn(value, value >= monthsOn(value, 0, startDay) ? 0 : -1, 1);
 }
 
+/** "Nov 2026", from a date or a month written YYYY-MM. */
+export function monthName(value: string): string {
+  return longDate(`${value.slice(0, 7)}-01`).slice(2);
+}
+
 /** The weeks of a month, Sunday first; null fills the days of the neighbouring months. */
 export function monthGrid(year: number, month: number): (number | null)[][] {
   const lead = new Date(year, month, 1).getDay();

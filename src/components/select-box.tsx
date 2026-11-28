@@ -1,13 +1,14 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { controlHeight, palette, radius, spacing } from '@/theme';
 import { ChevronIcon } from './icons';
 import { ThemedText } from './themed-text';
 
-type Props = { label: string; text: string; error?: string; hint?: string; disabled?: boolean; onPress: () => void };
+type Props = { label: string; text: string; /** Shown before the text, such as a category's icon. */ icon?: ReactNode; error?: string; hint?: string; disabled?: boolean; onPress: () => void };
 
 /** Looks like a text field, but opens a picker instead of the keyboard. */
-export function SelectBox({ label, text, error, hint, disabled, onPress }: Props) {
+export function SelectBox({ label, text, icon, error, hint, disabled, onPress }: Props) {
   return (
     <View style={styles.field}>
       <ThemedText variant="label">{label}</ThemedText>
@@ -20,6 +21,7 @@ export function SelectBox({ label, text, error, hint, disabled, onPress }: Props
         onPress={onPress}
         style={[styles.box, !!error && styles.boxError, disabled && styles.boxOff]}
       >
+        {icon}
         <ThemedText style={styles.text}>{text}</ThemedText>
         {disabled ? null : <ChevronIcon color={palette.textHint} direction="right" />}
       </Pressable>
