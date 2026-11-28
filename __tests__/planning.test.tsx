@@ -190,6 +190,30 @@ describe('Planning forms', () => {
     expect(api.createBudget).not.toHaveBeenCalled();
   });
 
+  it('works out when a new loan started from what is paid', async () => {
+    jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z') });
+    api.listAccounts.mockResolvedValue([]);
+    api.listCategories.mockResolvedValue([]);
+    await render(<LoanFormScreen />);
+    // Numbers are typed on the app's calculator.
+    const type = async (field: string, digits: string) => {
+      await fireEvent.press(await screen.findByRole('button', { name: field }));
+      for (const name of digits) await fireEvent.press(screen.getByRole('button', { name }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    };
+    await type('Monthly Due Date', '9');
+    await type('Total Terms (months)', '60');
+    await type('Terms Already Paid', '23');
+    // The 9th has gone by, so December is assumed until another month is named.
+    const shown = (name: string) => screen.getByRole('button', { name }).props.accessibilityValue.text;
+    expect(shown('Next Unpaid Month')).toBe('Dec 2026');
+    expect(shown('Loan Started at')).toBe('9 Jan 2025');
+    await fireEvent.press(screen.getByRole('button', { name: 'Next Unpaid Month' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Sep 2026' }));
+    expect(shown('Loan Started at')).toBe('9 Oct 2024');
+    jest.useRealTimers();
+  });
+
   it('pays a bill that varies once an amount is in, and shows a refusal', async () => {
     mockParams = { kind: 'recurring', id: 'r1' };
     api.listRecurring.mockResolvedValue([{ ...rent, amount: 500 }]);

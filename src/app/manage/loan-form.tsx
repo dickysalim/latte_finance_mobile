@@ -10,23 +10,27 @@ import { LimitWarning } from '@/components/limit-warning';
 import { LoadGate } from '@/components/load-gate';
 import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
+import { OptionSelect } from '@/components/option-select';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
+import { SelectBox } from '@/components/select-box';
 import { TextField } from '@/components/text-field';
+import { longDate, monthsOn } from '@/lib/calendar';
 import { spendWarning } from '@/lib/cardLimit';
+import { householdToday } from '@/lib/dates';
 import { useGoBack } from '@/lib/useGoBack';
 import { useSubmit } from '@/lib/useSubmit';
 
-type Data = { accounts: Account[]; groups: CategoryGroup[]; item?: Loan };
+type Data = { accounts: Account[]; groups: CategoryGroup[]; item?: Loan; today: string };
 
 /** Add or edit a loan. */
 export default function LoanFormScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const load = async (): Promise<Data> => {
-    const [accounts, groups, items] = await Promise.all([listAccounts(), listCategories(), id ? listLoans() : []]);
+    const [accounts, groups, items, today] = await Promise.all([listAccounts(), listCategories(), id ? listLoans() : [], householdToday()]);
     const item = items.find((l) => l.id === id);
     if (id && !item) throw new Error('not found');
-    return { accounts, groups, item };
+    return { accounts, groups, item, today };
   };
   return (
     <LoadGate title={id ? 'Edit Loan' : 'Add Loan'} load={load} problem="Could not load this page. Please try again.">
@@ -35,7 +39,7 @@ export default function LoanFormScreen() {
   );
 }
 
-function Form({ accounts, groups, item }: Data) {
+function Form({ accounts, groups, item, today }: Data) {
   const goBack = useGoBack();
   const [name, setName] = useState(item?.name ?? '');
   const [categoryId, setCategoryId] = useState(item?.category_id ?? null);
@@ -45,10 +49,27 @@ function Form({ accounts, groups, item }: Data) {
   const [offset, setOffset] = useState(item?.terms_paid_offset ? String(item.terms_paid_offset) : '');
   const [rate, setRate] = useState(item?.interest_rate ? String(item.interest_rate) : '');
   const [day, setDay] = useState(item ? String(item.payment_day) : '');
+  const [picked, setPicked] = useState<string | null>(null);
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save the loan. Please try again.', { loan_name_taken: 'name', loan_terms: 'total_terms' });
 
   // A card may go over its limit: this warns and does not stop.
   const warning = spendWarning(accounts.find((a) => a.id === accountId), Number(payment));
+
+  // The month of the next unpaid term, by name. With the terms paid it gives the first payment date, whatever day this is.
+  const dayNumber = Number(day);
+  const dayOk = dayNumber >= 1 && dayNumber <= 31;
+  const paidHere = item ? item.terms_paid - item.terms_paid_offset : 0;
+  // A saved loan shows where it stands. A new one starts from the next due day still ahead, and can be changed.
+  const assumed = item
+    ? monthsOn(item.start_date, item.terms_paid, item.payment_day).slice(0, 7)
+    : dayOk
+      ? monthsOn(today, monthsOn(today, 0, dayNumber) < today ? 1 : 0, 1).slice(0, 7)
+      : null;
+  const month = picked ?? assumed;
+  const nearby = Array.from({ length: 25 }, (_, i) => monthsOn(today, i - 12, 1).slice(0, 7));
+  const months = (month && !nearby.includes(month) ? [...nearby, month].sort() : nearby).map((id) => ({ id, label: longDate(`${id}-01`).slice(2) }));
+  const nextDue = dayOk && month ? monthsOn(`${month}-01`, 0, dayNumber) : undefined;
+  const startedAt = nextDue && Number(total) > 0 ? monthsOn(nextDue, -(Number(offset || 0) + paidHere), dayNumber) : '';
 
   const save = () =>
     submit(
@@ -72,7 +93,7 @@ function Form({ accounts, groups, item }: Data) {
           terms_paid_offset: Number(offset || 0),
           payment_day: Number(day),
         };
-        await (item ? updateLoan(item.id, input) : createLoan(input));
+        await (item ? updateLoan(item.id, { ...input, next_due: nextDue }) : createLoan({ ...input, next_due: nextDue }));
       },
     );
 
@@ -89,24 +110,26 @@ function Form({ accounts, groups, item }: Data) {
     >
       <PanelHeader title={item ? 'Edit Loan' : 'Add Loan'} left={<BackButton />} />
       <TextField label="Loan Name" value={name} onChangeText={clear('name', setName)} error={errors.name} maxLength={100} counter autoCapitalize="words" />
-      <MoneyField label="Monthly payment (Rp)" value={payment} onChange={clear('monthly_payment_amount', setPayment)} error={errors.monthly_payment_amount} />
-      <CategorySelect groups={groups} type="expense" value={categoryId} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
-      <AccountSelect accounts={accounts} value={accountId} onChange={clear('account_id', setAccountId)} error={errors.account_id} />
-      <MoneyField label="Day of the month" value={day} onChange={clear('payment_day', setDay)} error={errors.payment_day} whole />
+      <CategorySelect label="Loan Category" groups={groups} type="expense" value={categoryId} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
+      <MoneyField label="Monthly Payment (Rp)" value={payment} onChange={clear('monthly_payment_amount', setPayment)} error={errors.monthly_payment_amount} />
+      <AccountSelect label="Default Account" accounts={accounts} value={accountId} onChange={clear('account_id', setAccountId)} error={errors.account_id} />
+      <MoneyField label="Monthly Due Date" value={day} onChange={clear('payment_day', setDay)} error={errors.payment_day} hint="Day of the month, 1 to 31." whole />
+      <MoneyField label="Total Terms (months)" value={total} onChange={clear('total_terms', setTotal)} error={errors.total_terms} whole />
       <MoneyField
-        label="Total terms (months)"
-        value={total}
-        onChange={clear('total_terms', setTotal)}
-        error={errors.total_terms}
-        whole
-      />
-      <MoneyField
-        label="Terms already paid"
+        label="Terms Already Paid"
         value={offset}
         onChange={clear('terms_paid_offset', setOffset)}
         error={errors.terms_paid_offset}
         hint="Paid before you added it here. Optional."
         whole
+      />
+      <OptionSelect label="Next Unpaid Month" noun="month" options={months} value={month} onChange={setPicked} />
+      <SelectBox
+        label="Loan Started at"
+        text={longDate(startedAt) || 'Filled in automatically'}
+        hint="The first payment date. To change it, change Monthly Due Date, Terms Already Paid or Next Unpaid Month."
+        disabled
+        onPress={() => {}}
       />
       <MoneyField
         label="Interest rate (% a year)"

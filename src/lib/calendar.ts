@@ -19,6 +19,16 @@ export function longDate(value: string): string {
   return d ? `${d.day} ${MONTHS[d.month]!.slice(0, 3)} ${d.year}` : '';
 }
 
+/** `months` on from a date, on `day` of that month, or its last day when the month is shorter. */
+export function monthsOn(value: string, months: number, day: number): string {
+  const d = fromIso(value);
+  if (!d) return '';
+  const first = new Date(d.year, d.month + months, 1);
+  const year = first.getFullYear();
+  const month = first.getMonth();
+  return toIso({ year, month, day: Math.min(day, new Date(year, month + 1, 0).getDate()) });
+}
+
 /** The weeks of a month, Sunday first; null fills the days of the neighbouring months. */
 export function monthGrid(year: number, month: number): (number | null)[][] {
   const lead = new Date(year, month, 1).getDay();

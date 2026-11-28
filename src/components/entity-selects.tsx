@@ -49,6 +49,6 @@ export const AccountSelect = ({ accounts, label = 'Account', cards = true, ...pr
   />
 );
 
-export const CategorySelect = ({ groups, type, ...props }: Props & { groups: CategoryGroup[]; type: CategoryGroup['type'] }) => (
-  <OptionSelect label="Category" options={categoryOptions(groups, type)} {...props} />
+export const CategorySelect = ({ groups, type, label = 'Category', ...props }: Props & { groups: CategoryGroup[]; type: CategoryGroup['type']; label?: string }) => (
+  <OptionSelect label={label} noun="category" options={categoryOptions(groups, type)} {...props} />
 );

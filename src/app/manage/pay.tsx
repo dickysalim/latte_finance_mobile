@@ -26,10 +26,8 @@ type Data = {
   note: string;
   amount: number;
   today: string;
-  /** The accounts to choose from. A loan has no choice. */
-  from?: { label: string; accounts: Account[]; initial: string | null; cards?: boolean };
-  /** The account charged when there is no choice. */
-  account?: Account;
+  /** The accounts to choose from. */
+  from: { label: string; accounts: Account[]; initial: string | null; cards?: boolean };
   /** Money coming in, which never fills a card. */
   income?: boolean;
   pay: (input: { amount: number; date: string; from_account_id: string }) => Promise<void>;
@@ -61,11 +59,11 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
       return {
         title: 'Pay Loan',
         name: item.name,
-        note: `Term ${item.terms_paid + 1} of ${item.total_terms}, from ${item.account_name}`,
+        note: `Term ${item.terms_paid + 1} of ${item.total_terms}`,
         amount: item.monthly_payment_amount,
         today,
-        account: accounts.find((a) => a.id === item.account_id),
-        pay: ({ amount, date }) => payLoan(item.id, { amount, date }),
+        from: { label: 'Pay from', accounts, initial: item.account_id },
+        pay: ({ amount, date, from_account_id }) => payLoan(item.id, { amount, date, account_id: from_account_id }),
       };
     }
   }
@@ -97,13 +95,13 @@ export default function PayScreen() {
   );
 }
 
-function Form({ title, name, note, amount: due, today, from, account, income, pay }: Data) {
+function Form({ title, name, note, amount: due, today, from, income, pay }: Data) {
   const [amount, setAmount] = useState(due ? String(due) : '');
   const [date, setDate] = useState(today);
-  const [fromId, setFromId] = useState<string | null>(from?.initial ?? null);
+  const [fromId, setFromId] = useState<string | null>(from.initial);
   const { errors, notice, busy, submit, clear } = useSubmit('Could not record the payment. Please try again.', { over_remaining: 'amount' });
   // A card may go over its limit: this warns and does not stop.
-  const charged = from ? from.accounts.find((a) => a.id === fromId) : account;
+  const charged = from.accounts.find((a) => a.id === fromId);
   // A card bill moves money onto the card it pays, from an account that is never a card.
   const warning = income ? null : spendWarning(charged, Number(amount));
 
@@ -111,7 +109,7 @@ function Form({ title, name, note, amount: due, today, from, account, income, pa
     submit(
       {
         amount: Number(amount) > 0 ? undefined : 'Enter the amount',
-        from_account_id: from && !fromId ? 'Choose an account' : undefined,
+        from_account_id: fromId ? undefined : 'Choose an account',
       },
       () => pay({ amount: Number(amount), date, from_account_id: fromId ?? '' }),
     );
@@ -137,7 +135,7 @@ function Form({ title, name, note, amount: due, today, from, account, income, pa
         </ThemedText>
       </Stack>
       <MoneyField label="Amount (Rp)" value={amount} onChange={clear('amount', setAmount)} error={errors.amount} />
-      {from ? <AccountSelect accounts={from.accounts} cards={from.cards} label={from.label} value={fromId} onChange={clear('from_account_id', setFromId)} error={errors.from_account_id} /> : null}
+      <AccountSelect accounts={from.accounts} cards={from.cards} label={from.label} value={fromId} onChange={clear('from_account_id', setFromId)} error={errors.from_account_id} />
       <DateField label="Date" value={date} onChange={clear('date', setDate)} error={errors.date} />
     </Screen>
   );

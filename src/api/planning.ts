@@ -55,7 +55,10 @@ export type Loan = Target & {
 export type LoanInput = Pick<
   Loan,
   'name' | 'category_id' | 'account_id' | 'interest_rate' | 'monthly_payment_amount' | 'total_terms' | 'terms_paid_offset' | 'payment_day'
->;
+> & {
+  /** The payment date of the next unpaid term. */
+  next_due?: string;
+};
 
 export type CardBill = {
   id: string;
@@ -127,7 +130,7 @@ export const listLoans = () => authedPost<{ loans: Loan[] }>('/loan-list').then(
 export const createLoan = (input: LoanInput) => change('/loan-create', input);
 export const updateLoan = (id: string, input: LoanInput) => change('/loan-update', { id, ...input });
 export const deleteLoan = (id: string) => change('/loan-delete', { id });
-export const payLoan = (loan_id: string, input: { amount: number; date: string }) => pay('/loan-pay', { loan_id, ...input });
+export const payLoan = (loan_id: string, input: { amount: number; date: string; account_id: string }) => pay('/loan-pay', { loan_id, ...input });
 
 export const listCardBills = () => authedPost<{ bills: CardBill[] }>('/cc-bill-list').then((r) => r.bills);
 export const createCardBill = (input: CardBillInput) => change('/cc-bill-create', input);

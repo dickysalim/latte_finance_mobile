@@ -124,6 +124,7 @@ function Form({ accounts, groups, item }: Data) {
       <TextField label="Description" value={description} onChangeText={clear('description', setDescription)} error={errors.description} maxLength={500} counter multiline />
       <CategorySelect groups={groups} type={kind} value={categoryId} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
       <AccountSelect
+        label="Default Account"
         accounts={accounts}
         value={accountId}
         onChange={clear('account_id', setAccountId)}
