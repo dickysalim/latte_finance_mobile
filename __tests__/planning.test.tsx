@@ -171,13 +171,15 @@ describe('Planning lists', () => {
     api.listCardBills.mockResolvedValue([bill, { ...bill, id: 'b2', date: '2026-11-15', minimum_payment: 0, paid: 100, remaining: 200 }]);
     jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
     await render(<CardBillsScreen />);
-    // The picker ends at the current cycle: the bill due in January is not reachable yet.
+    // The current cycle is shown first. The picker reaches ahead as far as the latest bill falls due, no further.
     expect(await screen.findByText('Due 29 Nov 2026')).toBeTruthy();
     expect(screen.queryByText('Due 8 Jan 2027')).toBeNull();
     expect(screen.getByText('Due 1 Nov 2026 to 30 Nov 2026')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Month December 2026' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(true);
     expect(screen.getByRole('button', { name: 'Pay Visa 15 Nov 2026' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Month February 2027' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Month January 2027' }));
+    expect(screen.getByText('Due 8 Jan 2027')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(true);
     jest.useRealTimers();
   });
 

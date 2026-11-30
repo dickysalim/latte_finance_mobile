@@ -15,19 +15,20 @@ import { palette, radius, spacing } from '@/theme';
 
 // A bill is due this many days after its statement date.
 const DAYS_TO_PAY = 14;
-// The picker ends at the current cycle. It reaches at least this far back, and further when a bill does.
+// The picker reaches at least this far back, and further when a bill does. Ahead, it ends at the current cycle
+// unless a bill already entered falls due later.
 const MONTHS_BACK = 11;
 
 const dueDate = (b: CardBill) => daysOn(b.date, DAYS_TO_PAY);
 
-type Cycles = { startDay: number; today: string; current: string; first: string };
+type Cycles = { startDay: number; today: string; current: string; first: string; last: string };
 
 /** A picker key, as the month slider writes it. */
 const keyOf = (month: string) => `${fromIso(month)!.year}-${fromIso(month)!.month + 1}`;
 
-function sliderMonths({ first, current }: Cycles) {
+function sliderMonths({ first, last }: Cycles) {
   const from = fromIso(first)!;
-  const to = fromIso(current)!;
+  const to = fromIso(last)!;
   return recentMonths(new Date(to.year, to.month, 1), (to.year - from.year) * 12 + to.month - from.month + 1);
 }
 
@@ -51,7 +52,8 @@ export default function CardBillsScreen() {
     const current = cycleMonth(today, startDay);
     const used = bills.map((b) => cycleMonth(dueDate(b), startDay));
     const first = [...used, monthsOn(current, -MONTHS_BACK, 1)].sort()[0]!;
-    setCycles({ startDay, today, current, first });
+    const last = [...used, current].sort().at(-1)!;
+    setCycles({ startDay, today, current, first, last });
     return bills;
   };
 
