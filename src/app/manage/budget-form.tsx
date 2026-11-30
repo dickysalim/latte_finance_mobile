@@ -18,7 +18,7 @@ import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { budgetEnding } from '@/lib/budget';
-import { cycleMonth, daysOn, longDate, monthName, monthsOn } from '@/lib/calendar';
+import { cycleMonth, cycleName, daysOn, longDate, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { useGoBack } from '@/lib/useGoBack';
 import { useSubmit } from '@/lib/useSubmit';
@@ -65,14 +65,14 @@ function Form({ groups, today, startDay, item }: Data) {
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save the budget. Please try again.', { budget_exists: 'target' });
   const range = period === 'date_range';
 
-  // A monthly budget is set by cycle, each named after the month it starts in. An empty end month means no end.
+  // A monthly budget is set by cycle, each named after the month it ends in; kept here by the month it starts in. An empty end month means no end.
   const monthOf = (date: string) => cycleMonth(date, startDay).slice(0, 7);
   const [startMonth, setStartMonth] = useState(monthOf(item?.start_date ?? today));
   const [endMonth, setEndMonth] = useState(item?.end_date ? monthOf(item.end_date) : '');
   const cycleStart = (month: string) => monthsOn(`${month}-01`, 0, startDay);
   const cycleEnd = (month: string) => daysOn(monthsOn(`${month}-01`, 1, startDay), -1);
   const nearby = Array.from({ length: 25 }, (_, i) => monthsOn(`${monthOf(today)}-01`, i - 12, 1).slice(0, 7));
-  const months = [...new Set([...nearby, startMonth, endMonth].filter(Boolean))].sort().map((m) => ({ id: m, label: monthName(m) }));
+  const months = [...new Set([...nearby, startMonth, endMonth].filter(Boolean))].sort().map((m) => ({ id: m, label: cycleName(m, startDay) }));
 
   const options =
     target === 'category'

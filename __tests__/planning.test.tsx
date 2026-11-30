@@ -249,8 +249,9 @@ describe('Planning forms', () => {
     api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta', cycle_start_day: 25 });
     await render(<BudgetFormScreen />);
     expect(await screen.findByText('Start Cycle')).toBeTruthy();
-    // The cycle of 28 Nov starts on the 25th and is named after November.
+    // The cycle of 28 Nov starts on 25 Nov, ends in December and is named after it.
     expect(screen.getByText('From 25 Nov 2026.')).toBeTruthy();
+    expect(screen.getByText('Dec 2026')).toBeTruthy();
     expect(screen.getByText('Repeats until you end it.')).toBeTruthy();
     expect(screen.queryByText('Start date')).toBeNull();
     await fireEvent.press(screen.getByText('Date range'));

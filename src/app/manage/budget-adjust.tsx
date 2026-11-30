@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { adjustBudget, budgetHistory, listBudgets, type Budget, type BudgetMonth } from '@/api';
+import { adjustBudget, budgetHistory, getSetting, listBudgets, type Budget, type BudgetMonth } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { LoadGate } from '@/components/load-gate';
@@ -11,21 +11,21 @@ import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen, Stack } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { longDate, monthName } from '@/lib/calendar';
+import { cycleName, longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 import { useSubmit } from '@/lib/useSubmit';
 
-type Data = { item: Budget; month: BudgetMonth };
+type Data = { item: Budget; month: BudgetMonth; startDay: number };
 
 /** Gives this cycle of a monthly budget its own amount. The next cycle returns to the budget's. */
 export default function BudgetAdjustScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const load = async (): Promise<Data> => {
-    const [items, months] = await Promise.all([listBudgets(), budgetHistory(id!)]);
+    const [items, months, { cycle_start_day: startDay }] = await Promise.all([listBudgets(), budgetHistory(id!), getSetting()]);
     const item = items.find((b) => b.id === id);
     const month = months.find((m) => m.current);
     if (!item || !month || item.period_type !== 'monthly_cycle') throw new Error('not found');
-    return { item, month };
+    return { item, month, startDay };
   };
   return (
     <LoadGate title="Adjust Budget" load={load} problem="Could not load this page. Please try again.">
@@ -34,7 +34,7 @@ export default function BudgetAdjustScreen() {
   );
 }
 
-function Form({ item, month }: Data) {
+function Form({ item, month, startDay }: Data) {
   const [amount, setAmount] = useState(String(month.amount));
   const { errors, notice, busy, submit, clear } = useSubmit('Could not adjust the budget. Please try again.');
 
@@ -61,7 +61,7 @@ function Form({ item, month }: Data) {
           {item.target_name}
         </ThemedText>
         <ThemedText variant="caption" style={styles.center}>
-          {`${monthName(month.cycle_month)} cycle, ${longDate(month.start)} to ${longDate(month.end)}`}
+          {`${cycleName(month.cycle_month, startDay)} cycle, ${longDate(month.start)} to ${longDate(month.end)}`}
         </ThemedText>
       </Stack>
       <MoneyField

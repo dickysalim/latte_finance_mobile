@@ -11,7 +11,7 @@ import { HomeBudgets } from '@/components/home-budgets';
 import { HomeRecurrings } from '@/components/home-recurrings';
 import { RecentTransactions } from '@/components/recent-transactions';
 import { PlusIcon } from '@/components/icons';
-import { cycleMonth, cycleSpan, fromIso, monthsOn } from '@/lib/calendar';
+import { cycleMonth, cycleShift, cycleSpan, fromIso, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { cycleFigures } from '@/lib/netHistory';
 import { netTotals } from '@/lib/netTotals';
@@ -33,10 +33,11 @@ export default function HomeScreen() {
   const { data: history } = useLoaded(loadHistory, onAccountsChanged);
   // Until the cycle is known, the calendar month stands in.
   const current = history?.current;
+  const shift = history ? cycleShift(history.startDay) : 0;
   const months = useMemo(() => {
     const day = current ? fromIso(current)! : null;
-    return recentMonths(day ? new Date(day.year, day.month, 1) : new Date(), MONTH_COUNT);
-  }, [current]);
+    return recentMonths(day ? new Date(day.year, day.month, 1) : new Date(), MONTH_COUNT, shift);
+  }, [current, shift]);
   // null: the current cycle.
   const [picked, setSelectedKey] = useState<string | null>(null);
   const selectedKey = picked && months.some((m) => m.key === picked) ? picked : months[months.length - 1]!.key;

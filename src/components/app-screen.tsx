@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTyping } from '@/lib/useTyping';
 import { maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
 import { TAB_BAR_ROOM } from './floating-tab-bar';
 
@@ -14,6 +15,7 @@ const BAR_HEIGHT = 80;
  */
 export function AppScreen({ children, hero, floating }: { children: ReactNode; hero?: ReactNode; floating?: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const typing = useTyping();
   return (
     <SafeAreaView edges={hero ? [] : ['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -24,8 +26,8 @@ export function AppScreen({ children, hero, floating }: { children: ReactNode; h
         {/* With a floating button, the last row must scroll up past it too. */}
         <View style={[styles.tabBarRoom, floating ? styles.floatingRoom : null]} />
       </ScrollView>
-      {/* Stays put above the tab bar while the page scrolls, on the right of the content column. */}
-      {floating ? (
+      {/* Stays put above the tab bar while the page scrolls, on the right of the content column. Leaves with it while typing. */}
+      {floating && !typing ? (
         <View pointerEvents="box-none" style={[styles.floating, { bottom: Math.max(insets.bottom, stickyBottom) + BAR_HEIGHT + spacing.md }]}>
           <View pointerEvents="box-none" style={styles.floatingColumn}>
             {floating}

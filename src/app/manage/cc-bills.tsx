@@ -7,7 +7,7 @@ import { BillCard } from '@/components/bill-card';
 import { ListPage } from '@/components/list-page';
 import { MonthSlider, recentMonths } from '@/components/month-slider';
 import { ThemedText } from '@/components/themed-text';
-import { cycleMonth, daysOn, fromIso, longDate, monthsOn } from '@/lib/calendar';
+import { cycleMonth, cycleShift, daysOn, fromIso, longDate, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { billDueDate } from '@/lib/settlement';
 import { spacing } from '@/theme';
@@ -21,10 +21,10 @@ type Cycles = { startDay: number; today: string; current: string; first: string;
 /** A picker key, as the month slider writes it. */
 const keyOf = (month: string) => `${fromIso(month)!.year}-${fromIso(month)!.month + 1}`;
 
-function sliderMonths({ first, last }: Cycles) {
+function sliderMonths({ first, last, startDay }: Cycles) {
   const from = fromIso(first)!;
   const to = fromIso(last)!;
-  return recentMonths(new Date(to.year, to.month, 1), (to.year - from.year) * 12 + to.month - from.month + 1);
+  return recentMonths(new Date(to.year, to.month, 1), (to.year - from.year) * 12 + to.month - from.month + 1, cycleShift(startDay));
 }
 
 /** The first and last due dates the picked cycle covers. */

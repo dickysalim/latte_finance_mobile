@@ -1,10 +1,10 @@
 import type { Budget } from '@/api';
-import { cycleMonth, daysOn, longDate, monthName, monthsOn } from './calendar';
+import { cycleMonth, cycleName, daysOn, longDate, monthsOn } from './calendar';
 
-/** How a budget repeats, naming each cycle after the month it starts in. */
+/** How a budget repeats, naming each cycle after the month it ends in. */
 export function budgetPeriod(b: Budget, startDay: number): string {
   if (b.period_type === 'date_range') return `${longDate(b.start_date)} to ${longDate(b.end_date!)}`;
-  const name = (date: string) => monthName(cycleMonth(date, startDay));
+  const name = (date: string) => cycleName(cycleMonth(date, startDay), startDay);
   return `Every month · ${b.end_date ? `${name(b.start_date)} to ${name(b.end_date)}` : `from ${name(b.start_date)}`}`;
 }
 
@@ -20,5 +20,5 @@ export function budgetEnding(b: Budget, today: string, startDay: number): { end_
   const month = cycleMonth(today, startDay);
   if (b.end_date && cycleMonth(b.end_date, startDay) <= month) return null;
   const last = daysOn(monthsOn(monthsOn(month, 0, startDay), 1, startDay), -1);
-  return { end_date: last, message: `${monthName(month)} becomes its last cycle, ending ${longDate(last)}. ${undo}` };
+  return { end_date: last, message: `${cycleName(month, startDay)} becomes its last cycle, ending ${longDate(last)}. ${undo}` };
 }

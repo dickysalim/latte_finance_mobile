@@ -13,7 +13,7 @@ import { recentMonths, type MonthOption } from '@/components/month-slider';
 import { Notice } from '@/components/notice';
 import { SearchBar } from '@/components/search-bar';
 import { ThemedText } from '@/components/themed-text';
-import { cycleMonth, daysOn, fromIso, monthsOn } from '@/lib/calendar';
+import { cycleMonth, cycleShift, daysOn, fromIso, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { applyFilters, filterCount, totals } from '@/lib/history';
 import { setHistory, useHistory, useHouseholdHistory } from '@/lib/historyStore';
@@ -31,10 +31,10 @@ type Cycles = { startDay: number; today: string; current: string; first: string;
 /** A picker key, as the month slider writes it. */
 const keyOf = (month: string) => `${fromIso(month)!.year}-${fromIso(month)!.month + 1}`;
 
-function cycleMonths({ first, last }: Cycles) {
+function cycleMonths({ first, last, startDay }: Cycles) {
   const from = fromIso(first)!;
   const to = fromIso(last)!;
-  return recentMonths(new Date(to.year, to.month, 1), (to.year - from.year) * 12 + to.month - from.month + 1);
+  return recentMonths(new Date(to.year, to.month, 1), (to.year - from.year) * 12 + to.month - from.month + 1, cycleShift(startDay));
 }
 
 /** The first and last day of the picked cycle. */

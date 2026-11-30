@@ -2,6 +2,7 @@ import type { Tabs } from 'expo-router';
 import type { ComponentProps, ReactElement } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { useTyping } from '@/lib/useTyping';
 import { fontFamily, maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
 import { ChatIcon, GearIcon, HomeIcon, ReceiptIcon, WalletIcon } from './icons';
 import { ThemedText } from './themed-text';
@@ -19,15 +20,18 @@ const items: Record<string, { label: string; icon: (color: string) => ReactEleme
 /**
  * The bar of the signed-in app: a white rounded square that floats above the bottom edge,
  * five equal items, the active one on a soft espresso tile. The centre item (Solms) is featured:
- * its icon and label sit inside a raised espresso circle.
+ * its icon and label sit inside a raised espresso circle. It is hidden while the keyboard is up.
  */
 export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
   const bottom = Math.max(insets.bottom, stickyBottom);
+  const typing = useTyping();
 
   function open(key: string, focused: boolean) {
     const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
     if (!focused && !event.defaultPrevented) navigateToTab(key);
   }
+
+  if (typing) return null;
 
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>

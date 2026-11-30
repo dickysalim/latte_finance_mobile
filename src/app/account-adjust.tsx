@@ -41,7 +41,7 @@ export default function AdjustBalanceScreen() {
   const [picking, setPicking] = useState(false);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(true);
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

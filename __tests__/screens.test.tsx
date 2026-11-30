@@ -793,7 +793,7 @@ describe('Adjust Balance', () => {
     expect(screen.getByText('▲ +Rp 1.000.000')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -1_000_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: false });
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -1_000_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: true });
   });
 
   it('opens from Edit Account', async () => {
@@ -822,10 +822,10 @@ describe('Adjust Balance', () => {
     await fireEvent.changeText(screen.getByLabelText('Description (optional)'), 'Charged by the bank');
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { name: 'Late fee', description: 'Charged by the bank', category_id: undefined, exclude_from_pnl: false });
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { name: 'Late fee', description: 'Charged by the bank', category_id: undefined, exclude_from_pnl: true });
   });
 
-  it('offers expense categories when a card owes more, and can hide the adjustment', async () => {
+  it('offers expense categories when a card owes more, and can count the adjustment', async () => {
     await render(<AdjustBalanceScreen />);
     expect(await screen.findByText('Card A')).toBeTruthy();
     expect(screen.getByText('Current Amount Spent')).toBeTruthy();
@@ -837,7 +837,7 @@ describe('Adjust Balance', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Hide from calculations' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { category_id: 'k1', exclude_from_pnl: true });
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { category_id: 'k1', exclude_from_pnl: false });
   });
 
   it('drops a category that no longer fits the direction', async () => {
@@ -848,7 +848,7 @@ describe('Adjust Balance', () => {
     await typeSpent( '500000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(api.adjustBalance).toHaveBeenCalledWith('c1', 500_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: false });
+    expect(api.adjustBalance).toHaveBeenCalledWith('c1', 500_000, 'Asia/Jakarta', { category_id: undefined, exclude_from_pnl: true });
   });
 });
 

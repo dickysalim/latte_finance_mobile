@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 
 import type { Budget } from '@/api';
 import { budgetPeriod } from '@/lib/budget';
-import { cycleMonth, longDate, monthName } from '@/lib/calendar';
+import { cycleMonth, cycleName, longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 import { GroupIcon } from './group-icon';
 import { PlanCard } from './plan-card';
@@ -11,7 +11,7 @@ import { PlanCard } from './plan-card';
 export type BudgetRow = Budget & { startDay: number };
 
 /** The month naming the cycle that holds a date. */
-const cycleName = (date: string, b: BudgetRow) => monthName(cycleMonth(date, b.startDay));
+const nameOf = (date: string, b: BudgetRow) => cycleName(cycleMonth(date, b.startDay), b.startDay);
 
 /** One budget, on its own page and on Home. */
 export function BudgetCard({ item: b, onPress }: { item: BudgetRow; /** Instead of opening the budget. */ onPress?: () => void }) {
@@ -23,7 +23,7 @@ export function BudgetCard({ item: b, onPress }: { item: BudgetRow; /** Instead 
       title={b.target_name}
       caption={
         b.state === 'upcoming'
-          ? `Starts ${b.period_type === 'date_range' ? longDate(b.start_date) : cycleName(b.start_date, b)}`
+          ? `Starts ${b.period_type === 'date_range' ? longDate(b.start_date) : nameOf(b.start_date, b)}`
           : over
             ? `Over by ${formatRupiah(-b.remaining)}`
             : `${formatRupiah(b.remaining)} left`

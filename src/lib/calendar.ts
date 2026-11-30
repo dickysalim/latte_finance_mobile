@@ -47,6 +47,12 @@ export function monthName(value: string): string {
   return longDate(`${value.slice(0, 7)}-01`).slice(2);
 }
 
+/** A cycle is named after the month it ends in: this many months on from the one it starts in. */
+export const cycleShift = (startDay: number) => (startDay > 1 ? 1 : 0);
+
+/** "Dec 2026" for the cycle starting in `month` (its first day, or YYYY-MM). */
+export const cycleName = (month: string, startDay: number) => monthName(monthsOn(`${month.slice(0, 7)}-01`, cycleShift(startDay), 1));
+
 /** The weeks of a month, Sunday first; null fills the days of the neighbouring months. */
 export function monthGrid(year: number, month: number): (number | null)[][] {
   const lead = new Date(year, month, 1).getDay();

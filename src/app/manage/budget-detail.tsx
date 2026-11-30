@@ -11,7 +11,7 @@ import { ProgressBar } from '@/components/progress-bar';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { budgetPeriod } from '@/lib/budget';
-import { longDate, monthName } from '@/lib/calendar';
+import { cycleName, longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, spacing } from '@/theme';
@@ -82,7 +82,7 @@ export default function BudgetDetailScreen() {
             return (
               <View key={month.cycle_month} style={styles.card}>
                 <View style={styles.ends}>
-                  <ThemedText variant="bodyStrong">{monthName(month.cycle_month)}</ThemedText>
+                  <ThemedText variant="bodyStrong">{cycleName(month.cycle_month, data.startDay)}</ThemedText>
                   <ThemedText variant="caption">{month.adjusted ? 'Adjusted' : month.current ? 'This cycle' : ''}</ThemedText>
                 </View>
                 <ThemedText style={[styles.left, left < 0 && styles.over]}>

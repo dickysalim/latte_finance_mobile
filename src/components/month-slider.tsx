@@ -168,12 +168,17 @@ function Arrow({ direction, label, disabled, onPress, light }: { direction: 'lef
   );
 }
 
-/** The last `count` months up to and including `now`, oldest first, named in full English. */
-export function recentMonths(now: Date, count: number): MonthOption[] {
+/**
+ * The last `count` months up to and including `now`, oldest first, named in full English. A key is the month a cycle
+ * starts in; `shift` months later is the one it is named after.
+ */
+export function recentMonths(now: Date, count: number, shift = 0): MonthOption[] {
   const names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   return Array.from({ length: count }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
-    return { key: `${d.getFullYear()}-${d.getMonth() + 1}`, label: names[d.getMonth()].slice(0, 3), year: String(d.getFullYear()), full: `${names[d.getMonth()]} ${d.getFullYear()}` };
+    const named = new Date(d.getFullYear(), d.getMonth() + shift, 1);
+    const name = names[named.getMonth()];
+    return { key: `${d.getFullYear()}-${d.getMonth() + 1}`, label: name.slice(0, 3), year: String(named.getFullYear()), full: `${name} ${named.getFullYear()}` };
   });
 }
 
