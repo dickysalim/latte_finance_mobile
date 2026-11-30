@@ -9,6 +9,27 @@ const REFRESH_KEY = 'lf_refresh_token';
  * TODO before a real web app: localStorage is readable by any script on the page (XSS). The owner accepted it for now; revisit.
  * Every call is wrapped: storage can be blocked (private window), and the app must still work for the session.
  */
+const METRIC_KEY = 'lf_home_metric';
+
+/** Which headline Home showed last on this device. */
+export async function loadHomeMetric(): Promise<'net_balance' | 'net_worth'> {
+  try {
+    const found = Platform.OS === 'web' ? globalThis.localStorage?.getItem(METRIC_KEY) : await SecureStore.getItemAsync(METRIC_KEY);
+    return found === 'net_worth' ? 'net_worth' : 'net_balance';
+  } catch {
+    return 'net_balance';
+  }
+}
+
+export async function saveHomeMetric(metric: 'net_balance' | 'net_worth'): Promise<void> {
+  try {
+    if (Platform.OS === 'web') globalThis.localStorage?.setItem(METRIC_KEY, metric);
+    else await SecureStore.setItemAsync(METRIC_KEY, metric);
+  } catch {
+    // Not remembered: Home opens on Net Balance next time.
+  }
+}
+
 export async function loadRefreshToken(): Promise<string | null> {
   try {
     if (Platform.OS === 'web') return globalThis.localStorage?.getItem(REFRESH_KEY) ?? null;

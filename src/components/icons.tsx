@@ -23,6 +23,23 @@ export function UserIcon({ color, size = 24 }: IconProps) {
   );
 }
 
+/** Drawn, not typed: a text "+" sits off centre in a circle. */
+export function PlusIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M12 4v16M4 12h16" stroke={color} {...base} strokeWidth={2.4} />
+    </Svg>
+  );
+}
+
+export function SwapIcon({ color, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
 export function EyeIcon({ color, size = 20, off = false }: IconProps & { off?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

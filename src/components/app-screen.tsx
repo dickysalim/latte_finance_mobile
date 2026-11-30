@@ -1,15 +1,19 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { maxContentWidth, palette, spacing } from '@/theme';
+import { maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
 import { TAB_BAR_ROOM } from './floating-tab-bar';
+
+/** The tab bar with the raised Solms circle. */
+const BAR_HEIGHT = 80;
 
 /**
  * Page frame of the signed-in app: white background, one column, scrolls.
  * `hero` is a full-width block pinned to the top edge (it handles the status bar itself).
  */
-export function AppScreen({ children, hero }: { children: ReactNode; hero?: ReactNode }) {
+export function AppScreen({ children, hero, floating }: { children: ReactNode; hero?: ReactNode; floating?: ReactNode }) {
+  const insets = useSafeAreaInsets();
   return (
     <SafeAreaView edges={hero ? [] : ['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
@@ -17,8 +21,17 @@ export function AppScreen({ children, hero }: { children: ReactNode; hero?: Reac
         <View style={[styles.content, hero ? styles.contentBelowHero : null]}>
           {children}
         </View>
-        <View style={styles.tabBarRoom} />
+        {/* With a floating button, the last row must scroll up past it too. */}
+        <View style={[styles.tabBarRoom, floating ? styles.floatingRoom : null]} />
       </ScrollView>
+      {/* Stays put above the tab bar while the page scrolls, on the right of the content column. */}
+      {floating ? (
+        <View pointerEvents="box-none" style={[styles.floating, { bottom: Math.max(insets.bottom, stickyBottom) + BAR_HEIGHT + spacing.md }]}>
+          <View pointerEvents="box-none" style={styles.floatingColumn}>
+            {floating}
+          </View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -29,4 +42,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: maxContentWidth, gap: spacing.lg, paddingHorizontal: spacing.md, paddingTop: spacing.lg },
   contentBelowHero: { paddingTop: spacing.lg },
   tabBarRoom: { height: TAB_BAR_ROOM },
+  floatingRoom: { height: TAB_BAR_ROOM + 76 },
+  floating: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.md },
+  floatingColumn: { width: '100%', maxWidth: maxContentWidth, alignItems: 'flex-end' },
 });

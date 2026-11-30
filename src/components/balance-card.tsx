@@ -5,13 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatRupiah } from '@/lib/money';
 import { fontFamily, maxContentWidth, palette, radius, spacing } from '@/theme';
 import { HeroBackdrop } from './hero-backdrop';
-import { BellIcon, EyeIcon } from './icons';
+import { BellIcon, EyeIcon, SwapIcon } from './icons';
 import { ThemedText } from './themed-text';
 
 type Props = {
-  /** Net balance in whole rupiah. */
-  netBalance: number;
-  /** Net balance now minus net balance a month ago, in whole rupiah. */
+  title: 'Net Balance' | 'Net Worth';
+  /** Tapping the title flips between the two. */
+  onSwitch: () => void;
+  /** Whole rupiah. null while it is still being read. */
+  amount: number | null;
+  /** The amount now minus the amount a month ago, in whole rupiah. */
   changeFromLastMonth: number;
   /** Invites waiting: the bell carries a dot. */
   waiting?: number;
@@ -23,8 +26,8 @@ type Props = {
 const UP = '#8EE3A8';
 const DOWN = '#FF9C94';
 
-/** Espresso hero at the top of Home: Net Balance, the headline number and the change since last month. */
-export function BalanceHero({ netBalance, changeFromLastMonth, waiting = 0, onBell, children }: Props) {
+/** Espresso hero at the top of Home: Net Balance or Net Worth, the headline number and the change since last month. */
+export function BalanceHero({ title, onSwitch, amount, changeFromLastMonth, waiting = 0, onBell, children }: Props) {
   const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useState(false);
   const up = changeFromLastMonth >= 0;
@@ -48,7 +51,16 @@ export function BalanceHero({ netBalance, changeFromLastMonth, waiting = 0, onBe
         </View>
         <View style={styles.body}>
           <View style={styles.labelRow}>
-            <ThemedText style={styles.label}>Net Balance</ThemedText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Switch to ${title === 'Net Balance' ? 'Net Worth' : 'Net Balance'}`}
+              hitSlop={10}
+              onPress={onSwitch}
+              style={styles.switch}
+            >
+              <ThemedText style={styles.label}>{title}</ThemedText>
+              <SwapIcon color={palette.onBrandMuted} size={16} />
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={hidden ? 'Show balance' : 'Hide balance'}
@@ -59,7 +71,7 @@ export function BalanceHero({ netBalance, changeFromLastMonth, waiting = 0, onBe
             </Pressable>
           </View>
           <ThemedText accessibilityLabel={hidden ? 'Balance hidden' : undefined} style={styles.amount}>
-            {hidden ? 'Rp ••••••' : formatRupiah(netBalance)}
+            {hidden ? 'Rp ••••••' : amount === null ? 'Rp …' : formatRupiah(amount)}
           </ThemedText>
           <View style={styles.changePill}>
             <ThemedText style={[styles.change, { color: up ? UP : DOWN }]}>
@@ -113,6 +125,7 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', top: 10, right: 11, width: 10, height: 10, borderRadius: radius.full, backgroundColor: DOWN },
   body: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.lg },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 38 },
+  switch: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   label: { fontFamily: fontFamily.bodyMedium, fontSize: 16, color: palette.onBrandMuted },
   amount: { fontFamily: fontFamily.headingBold, fontSize: 40, lineHeight: 48, letterSpacing: -0.8, color: palette.onBrand, textAlign: 'center' },
   changePill: { alignItems: 'center', gap: 2 },
