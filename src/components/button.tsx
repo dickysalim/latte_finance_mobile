@@ -7,6 +7,7 @@ import { ThemedText } from './themed-text';
 const variants = {
   primary: { background: palette.primary, pressed: palette.primaryPressed, text: palette.onPrimary, border: palette.primary },
   secondary: { background: palette.surface, pressed: palette.surfacePressed, text: palette.textHeading, border: palette.borderStrong },
+  outline: { background: 'transparent', pressed: palette.surfacePressed, text: palette.primary, border: palette.primary },
   ghost: { background: 'transparent', pressed: palette.surfacePressed, text: palette.textMuted, border: 'transparent' },
 } as const;
 
@@ -20,12 +21,14 @@ type Props = {
   disabled?: boolean;
   /** A shorter button that is only as wide as its text, centred. */
   small?: boolean;
+  /** Smaller still, with squarer corners: for a button beside a heading. */
+  compact?: boolean;
   /** Small leading element, for example a provider mark. */
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ title, accessibilityLabel, onPress, variant = 'primary', loading, disabled, small, icon, style }: Props) {
+export function Button({ title, accessibilityLabel, onPress, variant = 'primary', loading, disabled, small, compact, icon, style }: Props) {
   const v = variants[variant];
   const inactive = !!(disabled || loading);
   return (
@@ -35,6 +38,7 @@ export function Button({ title, accessibilityLabel, onPress, variant = 'primary'
       accessibilityState={{ disabled: inactive, busy: !!loading }}
       disabled={inactive}
       onPress={onPress}
+      hitSlop={compact ? 10 : undefined}
       style={({ pressed }) => [
         styles.base,
         {
@@ -44,6 +48,7 @@ export function Button({ title, accessibilityLabel, onPress, variant = 'primary'
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
         small && styles.small,
+        compact && styles.compact,
         style,
       ]}
     >
@@ -52,7 +57,7 @@ export function Button({ title, accessibilityLabel, onPress, variant = 'primary'
       ) : (
         <View style={styles.row}>
           {icon}
-          <ThemedText style={[type.button, { color: v.text }]}>{title}</ThemedText>
+          <ThemedText style={[type.button, compact && styles.compactText, { color: v.text }]}>{title}</ThemedText>
         </View>
       )}
     </Pressable>
@@ -71,5 +76,7 @@ const styles = StyleSheet.create({
     cursor: 'pointer',
   },
   small: { minHeight: 40, alignSelf: 'center' },
+  compact: { minHeight: 28, alignSelf: 'center', borderRadius: radius.md, paddingHorizontal: spacing.sm },
+  compactText: { fontSize: 12, lineHeight: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

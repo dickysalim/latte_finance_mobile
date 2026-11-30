@@ -197,6 +197,13 @@ describe('Home month slider', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
     expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
 
+    // The content below follows the picked cycle.
+    await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+    const span = expect.objectContaining({ from: expect.any(String), to: expect.any(String) });
+    await waitFor(() => expect(api.listTransactions).toHaveBeenLastCalledWith(9, span));
+    expect(api.listBudgets).toHaveBeenLastCalledWith(expect.any(String));
+    expect(await screen.findByText('No transactions that month')).toBeTruthy();
+
     await fireEvent.press(screen.getAllByRole('button', { name: /^Month / })[0]);
     expect(selectedMonth()).toBe(0);
     expect(screen.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true);

@@ -15,16 +15,19 @@ import { ThemedText } from './themed-text';
 const STEP = 8;
 const MONEY_IN = new Set<Transaction['type']>(['income', 'adjust_up', 'debt_in']);
 
-/** The latest transactions of the household, on Home. Read only. */
-export function RecentTransactions() {
-  const [count, setCount] = useState(STEP);
+/** The latest transactions of the household, or those of a past cycle, on Home. Read only. */
+export function RecentTransactions({ span }: { span?: { from: string; to: string } }) {
+  const key = span?.from ?? '';
+  // How many are shown, starting over on another cycle.
+  const [more, setMore] = useState({ key, count: STEP });
+  const count = more.key === key ? more.count : STEP;
   // One more than shown tells whether there is more to load.
-  const { data, failed, retry } = useLoaded(() => listTransactions(count + 1), onAccountsChanged);
+  const { data, failed, retry } = useLoaded(() => listTransactions(count + 1, span), onAccountsChanged, key);
   if (!data?.length) {
     return (
       <HomeSection
         title="Recent Transactions"
-        emptyTitle={failed ? 'Could not load them' : data ? 'No transactions yet' : 'Loading…'}
+        emptyTitle={failed ? 'Could not load them' : data ? (span ? 'No transactions that month' : 'No transactions yet') : 'Loading…'}
         emptyHint={failed ? 'Open the app again to retry.' : 'Your latest income and expenses will show up here.'}
       />
     );
@@ -41,7 +44,7 @@ export function RecentTransactions() {
           variant="secondary"
           small
           onPress={() => {
-            setCount(count + STEP);
+            setMore({ key, count: count + STEP });
             retry();
           }}
         />

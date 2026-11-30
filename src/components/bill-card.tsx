@@ -32,6 +32,7 @@ export function BillCard({ item: b, today }: { item: CardBill; today: string }) 
       mark={b.minimum_payment > 0 ? b.minimum_payment / b.amount : undefined}
       progress={{ left: `Paid ${formatRupiahShort(b.paid)} / ${formatRupiahShort(b.amount).replace('Rp ', '')}`, right: '' }}
       late={late}
+      settled={b.settled}
       ratio={b.paid / b.amount}
       status={b.settled ? 'Settled' : minimumSettled ? `✓ Minimum settled\nDue ${due}` : late ? `⚠ Past due since ${due}` : `Due ${due}`}
       action={

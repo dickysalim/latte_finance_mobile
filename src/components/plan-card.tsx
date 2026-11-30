@@ -41,14 +41,16 @@ type Props = {
   narrowAction?: boolean;
   /** Outlines the card and reddens the status: something here is late. */
   late?: boolean;
+  /** Nothing left to do: greys the card, outlines it in green and stamps it. */
+  settled?: boolean;
 };
 
 /** One planned thing in a list. Tapping it opens it for changes. */
-export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, narrowAction, late, smallSummary, regularCaption, compact, mark }: Props) {
+export function PlanCard({ icon, title, caption, amount, ratio, over, summary, progress, status, action, editLabel, onEdit, amountBelow, flags, narrowAction, late, smallSummary, regularCaption, compact, mark, settled }: Props) {
   return (
-    <View style={[styles.card, compact && styles.compactCard, late && styles.late]}>
+    <View style={[styles.card, compact && styles.compactCard, late && styles.late, settled && styles.settled]}>
       {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
-      <Pressable accessibilityRole="button" accessibilityLabel={editLabel} onPress={onEdit} style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={editLabel} onPress={onEdit} style={({ pressed }) => [styles.body, settled && styles.faded, pressed && styles.pressed]}>
         {flags ? (
           <View style={styles.flags}>
             {flags.map((f) => (
@@ -91,7 +93,7 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
           </View>
         ) : null}
       </Pressable>
-      <View style={[styles.footer, amountBelow && styles.apart, compact && styles.compactFooter]}>
+      <View style={[styles.footer, amountBelow && styles.apart, compact && styles.compactFooter, settled && styles.faded]}>
         <View style={styles.name}>
           {amountBelow && amount ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
           <ThemedText variant="caption" style={late && styles.overText}>
@@ -102,6 +104,14 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
           <Button title={action.title} accessibilityLabel={action.label} variant="secondary" small onPress={action.onPress} style={narrowAction ? styles.narrow : styles.action} />
         ) : null}
       </View>
+      {/* Laid over the card, so stamping it moves nothing. */}
+      {settled ? (
+        <View style={styles.stamp}>
+          <ThemedText variant="bodyStrong" style={styles.stampText}>
+            SETTLED
+          </ThemedText>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -128,6 +138,20 @@ const styles = StyleSheet.create({
   flag: { paddingHorizontal: spacing.sm, borderRadius: radius.full },
   // The padding gives up the border's width, so a late card is the same size as the others.
   late: { borderWidth: 1, borderColor: palette.error, padding: spacing.md - 1 },
+  settled: { borderWidth: 1, borderColor: palette.success, padding: spacing.md - 1, backgroundColor: palette.successSurface },
+  faded: { opacity: 0.45 },
+  stamp: {
+    position: 'absolute',
+    right: spacing.md,
+    bottom: spacing.md,
+    paddingHorizontal: spacing.sm,
+    borderWidth: 2,
+    borderRadius: radius.md,
+    borderColor: palette.success,
+    transform: [{ rotate: '-8deg' }],
+    pointerEvents: 'none',
+  },
+  stampText: { color: palette.success, letterSpacing: 1.5 },
 });
 
 const flagStyles = StyleSheet.create({

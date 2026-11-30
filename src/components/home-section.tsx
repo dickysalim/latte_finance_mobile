@@ -2,7 +2,7 @@ import { useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { palette, radius, spacing } from '@/theme';
+import { spacing } from '@/theme';
 import { Button } from './button';
 import { ThemedText } from './themed-text';
 
@@ -22,12 +22,12 @@ function HomeHeading({ title, more }: Pick<Props, 'title' | 'more'>) {
   return (
     <View style={styles.heading}>
       <ThemedText variant="headline">{title}</ThemedText>
-      {more ? <Button title="See more" accessibilityLabel={`See more ${title}`} small onPress={() => router.push(more)} /> : null}
+      {more ? <Button title="See more" accessibilityLabel={`See more ${title}`} variant="outline" compact onPress={() => router.push(more)} /> : null}
     </View>
   );
 }
 
-/** The box of a Home panel: its heading, then what it holds. */
+/** A Home panel: its heading, then what it holds. */
 export function HomeBox({ title, more, children }: Pick<Props, 'title' | 'more'> & { children: ReactNode }) {
   return (
     <View style={styles.panel}>
@@ -52,15 +52,7 @@ export function HomeSection({ title, emptyTitle, emptyHint, more }: Props) {
 }
 
 const styles = StyleSheet.create({
-  panel: {
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.lg + 4,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: palette.appBorder,
-    backgroundColor: palette.surface,
-  },
+  panel: { gap: spacing.sm },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   empty: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg },
   centered: { textAlign: 'center' },

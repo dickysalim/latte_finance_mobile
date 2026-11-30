@@ -19,6 +19,7 @@ export function RecurringCard({ item: r }: { item: Recurring }) {
         ...(r.auto_settle ? [{ label: income ? 'Arrives automatically' : 'Auto debit', tone: 'auto' as const }] : []),
       ]}
       late={r.overdue}
+      settled={r.paid}
       caption={r.account_name}
       amount={r.amount ? formatRupiah(r.amount) : 'Varies'}
       amountBelow

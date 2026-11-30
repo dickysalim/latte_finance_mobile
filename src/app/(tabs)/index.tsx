@@ -11,7 +11,7 @@ import { HomeBudgets } from '@/components/home-budgets';
 import { HomeRecurrings } from '@/components/home-recurrings';
 import { RecentTransactions } from '@/components/recent-transactions';
 import { PlusIcon } from '@/components/icons';
-import { cycleMonth, fromIso, monthsOn } from '@/lib/calendar';
+import { cycleMonth, cycleSpan, fromIso, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { cycleFigures } from '@/lib/netHistory';
 import { netTotals } from '@/lib/netTotals';
@@ -60,10 +60,10 @@ export default function HomeScreen() {
     void loadHomeMetric().then(setMetric);
   }, []);
   const monthsAgo = months.length - 1 - months.findIndex((m) => m.key === selectedKey);
-  const figures =
-    accounts && history
-      ? cycleFigures(netTotals(accounts)[metric], history.changes, metric, monthsOn(history.current, -monthsAgo, 1), history.startDay, history.current)
-      : null;
+  const month = history ? monthsOn(history.current, -monthsAgo, 1) : null;
+  const figures = accounts && history ? cycleFigures(netTotals(accounts)[metric], history.changes, metric, month!, history.startDay, history.current) : null;
+  // The picked past cycle's days; undefined on the current one.
+  const span = history && monthsAgo > 0 ? cycleSpan(month!, history.startDay) : undefined;
   const flip = () => {
     const next = metric === 'net_balance' ? 'net_worth' : 'net_balance';
     setMetric(next);
@@ -90,10 +90,15 @@ export default function HomeScreen() {
         </BalanceHero>
       )}
     >
-      <HomeBills />
-      <HomeRecurrings />
-      <HomeBudgets />
-      <RecentTransactions />
+      {/* What is still to settle belongs to now, so a past cycle leaves these out. */}
+      {monthsAgo > 0 ? null : (
+        <>
+          <HomeBills />
+          <HomeRecurrings />
+        </>
+      )}
+      <HomeBudgets date={span?.from} />
+      <RecentTransactions span={span} />
     </AppScreen>
   );
 }

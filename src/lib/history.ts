@@ -30,11 +30,11 @@ export function kindOf(t: Transaction): Kind {
 
 export const isMoneyIn = (t: Transaction) => t.type === 'income' || t.type === 'adjust_up' || t.type === 'debt_in';
 
-/** Which side of profit and loss a row counts on. Transfers, lend and borrow, and excluded rows count on neither. */
+/** Which side of profit and loss a row counts on. Transfers and excluded rows count on neither. */
 export function pnlSide(t: Transaction): 'expense' | 'income' | null {
   if (t.exclude_from_pnl) return null;
-  if (t.type === 'expense' || t.type === 'adjust_down') return 'expense';
-  return t.type === 'income' || t.type === 'adjust_up' ? 'income' : null;
+  if (kindOf(t) === 'transfer') return null;
+  return isMoneyIn(t) ? 'income' : 'expense';
 }
 
 export const filterCount = (f: Filters) => Object.values(f).reduce((n, list) => n + list.length, 0);

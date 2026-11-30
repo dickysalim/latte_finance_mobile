@@ -56,11 +56,11 @@ type Page = { transactions: Transaction[]; total: number };
 const PAGE = 100;
 const page = (body: Record<string, unknown>) => authedPost<Page>('/transaction-list', body);
 
-/** The latest `limit` transactions, newest first, read a page at a time. A transfer is one line. */
-export async function listTransactions(limit: number): Promise<Transaction[]> {
+/** The latest `limit` transactions, newest first, read a page at a time, only those within `span` when given. A transfer is one line. */
+export async function listTransactions(limit: number, span?: { from: string; to: string }): Promise<Transaction[]> {
   const all: Transaction[] = [];
   for (;;) {
-    const { transactions } = await page({ limit: Math.min(PAGE, limit - all.length), offset: all.length });
+    const { transactions } = await page({ ...span, limit: Math.min(PAGE, limit - all.length), offset: all.length });
     all.push(...transactions);
     if (all.length >= limit || transactions.length === 0) return all;
   }

@@ -143,11 +143,13 @@ export type LendBorrow = {
   overdue: boolean;
   /** The money itself moved the account balance when it was added. */
   recorded: boolean;
+  /** The first transaction is left out of profit and loss. */
+  exclude_from_pnl: boolean;
   /** Paid back here, newest first. */
   payments: { id: string; date: string; amount: number; account_name: string }[];
 };
 
-export type LendBorrowInput = Pick<LendBorrow, 'name' | 'person_name' | 'description' | 'amount' | 'date' | 'due_date' | 'paid_offset' | 'account_id'>;
+export type LendBorrowInput = Pick<LendBorrow, 'name' | 'person_name' | 'description' | 'amount' | 'date' | 'due_date' | 'paid_offset' | 'account_id' | 'exclude_from_pnl'>;
 
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
@@ -188,7 +190,8 @@ export const deleteCardBill = (id: string) => change('/cc-bill-delete', { id });
 export const payCardBill = (bill_id: string, input: { from_account_id: string; amount: number; date: string }) =>
   pay('/cc-bill-pay', { bill_id, ...input });
 
-export const listBudgets = () => authedPost<{ budgets: Budget[] }>('/budget-list').then((r) => r.budgets);
+/** As of `date`: monthly budgets count the cycle holding it. Today when left out. */
+export const listBudgets = (date?: string) => authedPost<{ budgets: Budget[] }>('/budget-list', date ? { date } : undefined).then((r) => r.budgets);
 export const createBudget = (input: BudgetInput) => change('/budget-create', input);
 export const updateBudget = (id: string, input: Partial<BudgetInput>) => change('/budget-update', { id, ...input });
 export const deleteBudget = (id: string) => change('/budget-delete', { id });
@@ -202,6 +205,6 @@ export const createLendBorrow = (input: LendBorrowInput & { direction: LendBorro
   pay('/lend-borrow-create', input);
 export const updateLendBorrow = (id: string, input: LendBorrowInput) => pay('/lend-borrow-update', { id, ...input });
 export const deleteLendBorrow = (id: string) => pay('/lend-borrow-delete', { id });
-export const payLendBorrow = (id: string, input: { amount: number; date: string; account_id: string }) => pay('/lend-borrow-pay', { id, ...input });
+export const payLendBorrow = (id: string, input: { amount: number; date: string; account_id: string; exclude_from_pnl: boolean }) => pay('/lend-borrow-pay', { id, ...input });
 export const writeOffLendBorrow = (id: string) => change('/lend-borrow-write-off', { id });
 export const reopenLendBorrow = (id: string) => change('/lend-borrow-reopen', { id });

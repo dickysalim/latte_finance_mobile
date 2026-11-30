@@ -16,6 +16,7 @@ import {
 } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
+import { Checkbox } from '@/components/checkbox';
 import { DateField } from '@/components/date-field';
 import { AccountSelect } from '@/components/entity-selects';
 import { LimitWarning } from '@/components/limit-warning';
@@ -41,7 +42,9 @@ type Data = {
   from: { label: string; accounts: Account[]; initial: string | null; cards?: boolean };
   /** Money coming in, which never fills a card. */
   income?: boolean;
-  pay: (input: { amount: number; date: string; from_account_id: string }) => Promise<void>;
+  /** Offers to count the money in profit and loss, which it is not unless asked. */
+  canCount?: boolean;
+  pay: (input: { amount: number; date: string; from_account_id: string; hidden: boolean }) => Promise<void>;
 };
 
 async function load(kind: string | undefined, id: string | undefined): Promise<Data> {
@@ -91,7 +94,8 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
         today,
         income: lent,
         from: { label: lent ? 'Receive into' : 'Pay from', accounts, initial: item.account_id },
-        pay: ({ amount, date, from_account_id }) => payLendBorrow(item.id, { amount, date, account_id: from_account_id }),
+        canCount: true,
+        pay: ({ amount, date, from_account_id, hidden }) => payLendBorrow(item.id, { amount, date, account_id: from_account_id, exclude_from_pnl: hidden }),
       };
     }
   }
@@ -106,7 +110,7 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
         amount: item.remaining,
         today,
         from: { label: 'Pay from', accounts: accounts.filter((a) => a.id !== item.account_id && a.type !== 'credit_card'), initial: null, cards: false },
-        pay: (input) => payCardBill(item.id, input),
+        pay: ({ amount, date, from_account_id }) => payCardBill(item.id, { amount, date, from_account_id }),
       };
     }
   }
@@ -123,10 +127,11 @@ export default function PayScreen() {
   );
 }
 
-function Form({ title, name, note, amount: due, today, from, income, pay }: Data) {
+function Form({ title, name, note, amount: due, today, from, income, canCount, pay }: Data) {
   const [amount, setAmount] = useState(due ? String(due) : '');
   const [date, setDate] = useState(today);
   const [fromId, setFromId] = useState<string | null>(from.initial);
+  const [hidden, setHidden] = useState(true);
   const { errors, notice, busy, submit, clear } = useSubmit('Could not record the payment. Please try again.', { over_remaining: 'amount' });
   // A card may go over its limit: this warns and does not stop.
   const charged = from.accounts.find((a) => a.id === fromId);
@@ -139,7 +144,7 @@ function Form({ title, name, note, amount: due, today, from, income, pay }: Data
         amount: Number(amount) > 0 ? undefined : 'Enter the amount',
         from_account_id: fromId ? undefined : 'Choose an account',
       },
-      () => pay({ amount: Number(amount), date, from_account_id: fromId ?? '' }),
+      () => pay({ amount: Number(amount), date, from_account_id: fromId ?? '', hidden }),
     );
 
   return (
@@ -165,6 +170,7 @@ function Form({ title, name, note, amount: due, today, from, income, pay }: Data
       <MoneyField label="Amount (Rp)" value={amount} onChange={clear('amount', setAmount)} error={errors.amount} />
       <AccountSelect accounts={from.accounts} cards={from.cards} label={from.label} value={fromId} onChange={clear('from_account_id', setFromId)} error={errors.from_account_id} />
       <DateField label="Date" value={date} onChange={clear('date', setDate)} error={errors.date} />
+      {canCount ? <Checkbox label="Hide from calculations" checked={hidden} onToggle={() => setHidden((h) => !h)} /> : null}
     </Screen>
   );
 }

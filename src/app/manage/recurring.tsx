@@ -10,6 +10,9 @@ const TABS = [
   { value: 'inactive', label: 'Inactive', empty: 'No inactive recurring.', holds: (r: Recurring) => r.state !== 'active' },
 ] as const;
 
+// Paid ones go last; the rest keep their order. Sorted before the page cuts the list into parts.
+const load = () => listRecurring().then((items) => [...items].sort((a, b) => Number(a.paid) - Number(b.paid)));
+
 /** Recurring (stories 30, 52): bills and income that repeat, and whether this cycle's was paid or received. */
 export default function RecurringScreen() {
   const router = useRouter();
@@ -17,7 +20,7 @@ export default function RecurringScreen() {
     <ListPage
       title="Recurring"
       add={{ label: 'Add Recurring', onPress: () => router.push('/manage/recurring-form' as Href) }}
-      load={listRecurring}
+      load={load}
       pageSize={10}
       tabs={TABS}
       empty="Nothing repeats yet. Add a bill such as rent, or an income such as a salary."

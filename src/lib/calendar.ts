@@ -55,3 +55,9 @@ export function monthGrid(year: number, month: number): (number | null)[][] {
   while (cells.length % 7) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
 }
+
+/** The first and last day of the cycle starting in `month` (its first day). */
+export const cycleSpan = (month: string, startDay: number) => ({
+  from: monthsOn(month, 0, startDay),
+  to: daysOn(monthsOn(monthsOn(month, 1, 1), 0, startDay), -1),
+});

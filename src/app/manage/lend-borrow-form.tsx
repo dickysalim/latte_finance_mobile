@@ -67,6 +67,7 @@ function Form({ accounts, item, today }: Data) {
   const [dueDate, setDueDate] = useState(item?.due_date ?? '');
   const [accountId, setAccountId] = useState(item?.account_id ?? null);
   const [record, setRecord] = useState(item?.recorded ?? true);
+  const [hidden, setHidden] = useState(item?.exclude_from_pnl ?? true);
   const [offset, setOffset] = useState(item?.paid_offset ? String(item.paid_offset) : '');
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save. Please try again.', { below_repaid: 'amount' });
 
@@ -96,6 +97,7 @@ function Form({ accounts, item, today }: Data) {
           // Money counted in the balance moves in full: nothing was paid back before.
           paid_offset: record ? 0 : Number(offset || 0),
           account_id: accountId!,
+          exclude_from_pnl: hidden,
         };
         await (item ? updateLendBorrow(item.id, input) : createLendBorrow({ ...input, direction, record_transaction: record }));
       },
@@ -143,7 +145,9 @@ function Form({ accounts, item, today }: Data) {
         <Checkbox label={lent ? 'Take it from the account balance' : 'Add it to the account balance'} checked={record} onToggle={() => setRecord((r) => !r)} />
       )}
       {/* Last in the form, so nothing moves when it comes or goes. */}
-      {record ? null : (
+      {record ? (
+        <Checkbox label="Hide from calculations" checked={hidden} onToggle={() => setHidden((h) => !h)} />
+      ) : (
         <MoneyField
           label="Already Paid Back (Rp)"
           value={offset}

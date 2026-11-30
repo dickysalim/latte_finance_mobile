@@ -16,6 +16,8 @@ type Props<T> = {
   hint: string;
   /** No panel when there is nothing to list, nor while still loading. */
   hideWhenEmpty?: boolean;
+  /** Changing it reads again. */
+  reloadKey?: string;
   children: (item: T) => ReactNode;
 };
 
@@ -26,8 +28,8 @@ function subscribe(listener: () => void) {
 }
 
 /** A Home panel listing a few planned things. */
-export function HomeList<T>({ title, more, load, empty, hint, hideWhenEmpty, children }: Props<T>) {
-  const { data, failed } = useLoaded(load, subscribe);
+export function HomeList<T>({ title, more, load, empty, hint, hideWhenEmpty, reloadKey, children }: Props<T>) {
+  const { data, failed } = useLoaded(load, subscribe, reloadKey);
   if (!data?.length) {
     if (hideWhenEmpty && !failed) return null;
     return (
