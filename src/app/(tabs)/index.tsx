@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+
+import { listInvites } from '@/api';
 
 import { AppScreen } from '@/components/app-screen';
 import { BalanceHero } from '@/components/balance-card';
@@ -14,11 +17,30 @@ const mockChange = (monthsAgo: number) => 3_120_000 - monthsAgo * 400_000;
 export default function HomeScreen() {
   const months = useMemo(() => recentMonths(new Date(), MONTH_COUNT), []);
   const [selectedKey, setSelectedKey] = useState(months[months.length - 1].key);
+  const router = useRouter();
+  const [waiting, setWaiting] = useState(0);
+  // Read again on coming back, so an answered invite drops its dot.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      listInvites()
+        .then((invites) => alive && setWaiting(invites.length))
+        .catch(() => {});
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
   const monthsAgo = months.length - 1 - months.findIndex((m) => m.key === selectedKey);
 
   return (
     <AppScreen hero={(
-        <BalanceHero netBalance={mockNetBalance(monthsAgo)} changeFromLastMonth={mockChange(monthsAgo)}>
+        <BalanceHero
+          netBalance={mockNetBalance(monthsAgo)}
+          changeFromLastMonth={mockChange(monthsAgo)}
+          waiting={waiting}
+          onBell={() => router.push('/manage/invites' as Href)}
+        >
           <MonthSlider months={months} selectedKey={selectedKey} onSelect={setSelectedKey} />
         </BalanceHero>
       )}

@@ -13,6 +13,9 @@ type Props = {
   netBalance: number;
   /** Net balance now minus net balance a month ago, in whole rupiah. */
   changeFromLastMonth: number;
+  /** Invites waiting: the bell carries a dot. */
+  waiting?: number;
+  onBell?: () => void;
   /** Shown under the change line, inside the hero. */
   children?: ReactNode;
 };
@@ -21,7 +24,7 @@ const UP = '#8EE3A8';
 const DOWN = '#FF9C94';
 
 /** Espresso hero at the top of Home: Net Balance, the headline number and the change since last month. */
-export function BalanceHero({ netBalance, changeFromLastMonth, children }: Props) {
+export function BalanceHero({ netBalance, changeFromLastMonth, waiting = 0, onBell, children }: Props) {
   const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useState(false);
   const up = changeFromLastMonth >= 0;
@@ -33,9 +36,15 @@ export function BalanceHero({ netBalance, changeFromLastMonth, children }: Props
       <HeroBackdrop />
       <View style={styles.inner}>
         <View style={styles.topRow}>
-          <View accessibilityLabel="Notifications" style={styles.bell}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={waiting ? `Notifications, ${waiting} waiting` : 'Notifications'}
+            onPress={onBell}
+            style={styles.bell}
+          >
             <BellIcon color={palette.onBrand} />
-          </View>
+            {waiting ? <View style={styles.dot} /> : null}
+          </Pressable>
         </View>
         <View style={styles.body}>
           <View style={styles.labelRow}>
@@ -101,6 +110,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
   },
+  dot: { position: 'absolute', top: 10, right: 11, width: 10, height: 10, borderRadius: radius.full, backgroundColor: DOWN },
   body: { alignItems: 'center', gap: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.lg },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 38 },
   label: { fontFamily: fontFamily.bodyMedium, fontSize: 16, color: palette.onBrandMuted },

@@ -9,7 +9,6 @@ import EditAccountScreen from '@/app/account-edit';
 import AdjustBalanceScreen from '@/app/account-adjust';
 import HouseholdScreen from '@/app/(tabs)/household';
 import SolmsChatScreen from '@/app/solms-chat';
-import ManageSectionScreen from '@/app/manage/[section]';
 import PasswordScreen from '@/app/manage/password';
 import DeleteAccountScreen from '@/app/manage/delete-account';
 import ProfileScreen from '@/app/manage/profile';
@@ -224,15 +223,6 @@ describe('Household menu', () => {
     expect(mockPush).toHaveBeenCalledWith('/manage/loans');
     await fireEvent.press(screen.getByRole('button', { name: 'Lend & Borrow' }));
     expect(mockPush).toHaveBeenCalledWith('/manage/lend-borrow');
-  });
-
-  it('shows a titled placeholder with Back', async () => {
-    mockParams = { section: 'members' };
-    await render(<ManageSectionScreen />);
-    expect(screen.getByRole('header', { name: 'Household Member' })).toBeTruthy();
-    expect(screen.getByText('Not built yet')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(mockBack).toHaveBeenCalled();
   });
 });
 

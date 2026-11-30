@@ -20,6 +20,11 @@ export async function startSession(tokens: TokenPair): Promise<void> {
   await saveRefreshToken(tokens.refresh_token);
 }
 
+/** Called after the household changes: the new access token names it. The refresh token stays. */
+export function replaceAccessToken(token: string): void {
+  accessToken = token;
+}
+
 /** Reads the stored refresh token at app start. True when there is one to try. */
 export async function restoreSession(): Promise<boolean> {
   refreshToken = await loadRefreshToken();
