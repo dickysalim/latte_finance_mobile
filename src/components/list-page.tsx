@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet } from 'react-native';
 import { onPlanningChanged } from '@/api';
 import { useLoaded } from '@/lib/useLoaded';
 import { palette } from '@/theme';
+import { AddButton } from './add-button';
 import { BackButton } from './back-button';
 import { Button } from './button';
 import { ChoicePills } from './choice-pills';
@@ -14,7 +15,8 @@ import { ThemedText } from './themed-text';
 
 type Props<T> = {
   title: string;
-  add: { title: string; onPress: () => void };
+  /** The pill at the top right; `label` is what a screen reader says. */
+  add: { label: string; onPress: () => void };
   load: () => Promise<T[]>;
   /** Shown when the list is empty. */
   empty: string;
@@ -29,7 +31,7 @@ type Props<T> = {
   filter?: { control: ReactNode; holds: (item: T) => boolean; empty: string };
 };
 
-/** A Household page that lists planned things, with a button to add one. */
+/** A household page that lists planned things, with a button to add one. */
 export function ListPage<T>({ title, add, load, empty, problem, children, pageSize, tabs, filter }: Props<T>) {
   const { data, failed, retry } = useLoaded(load, onPlanningChanged);
   const [shown, setShown] = useState(pageSize ?? Infinity);
@@ -41,8 +43,7 @@ export function ListPage<T>({ title, add, load, empty, problem, children, pageSi
   const more = pageSize && items && shown < items.length ? () => setShown(shown + pageSize) : undefined;
   return (
     <Screen align="top" onEndReached={more}>
-      <PanelHeader title={title} left={<BackButton />} />
-      <Button title={add.title} variant="secondary" onPress={add.onPress} />
+      <PanelHeader title={title} left={<BackButton />} right={<AddButton {...add} />} />
       {tabs && tab ? (
         <ChoicePills
           options={tabs}

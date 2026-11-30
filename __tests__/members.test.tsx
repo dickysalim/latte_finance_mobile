@@ -45,7 +45,7 @@ describe('Household Member', () => {
     api.removeMember.mockResolvedValue({});
     await render(<MembersScreen />);
     expect(await screen.findByText('Alice (you)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '+ Invite' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Invite' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Leave Household' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Manage Bob' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Remove from Household' }));
@@ -68,7 +68,7 @@ describe('Household Member', () => {
     api.leaveHousehold.mockResolvedValue(undefined);
     await render(<MembersScreen />);
     expect(await screen.findByText('Bob (you)')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '+ Invite' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Invite' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Manage Alice' })).toBeNull();
     await fireEvent.press(screen.getByText('Invites'));
     expect(screen.getByText('carol@example.com')).toBeTruthy();

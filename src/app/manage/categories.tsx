@@ -3,6 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { listCategories, onCategoriesChanged, type CategoryGroup } from '@/api';
+import { AddButton } from '@/components/add-button';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { ChoicePills } from '@/components/choice-pills';
@@ -43,9 +44,8 @@ export default function CategoriesScreen() {
 
   return (
     <Screen align="top">
-      <PanelHeader title="Category" left={<BackButton />} />
+      <PanelHeader title="Category" left={<BackButton />} right={<AddButton label="Add New Category" onPress={() => router.push(`/manage/category-new?type=${type}` as Href)} />} />
       <ChoicePills options={TYPES} value={type} onChange={setType} />
-      <Button title="+ Add New Category" variant="secondary" onPress={() => router.push(`/manage/category-new?type=${type}` as Href)} />
       {failed ? (
         <>
           <Notice tone="error">Could not load the categories. Please try again.</Notice>

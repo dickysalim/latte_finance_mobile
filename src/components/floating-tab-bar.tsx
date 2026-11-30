@@ -3,16 +3,16 @@ import type { ComponentProps, ReactElement } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { fontFamily, maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
-import { ChatIcon, GearIcon, HomeIcon, HouseholdIcon, WalletIcon } from './icons';
+import { ChatIcon, GearIcon, HomeIcon, ReceiptIcon, WalletIcon } from './icons';
 import { ThemedText } from './themed-text';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 const items: Record<string, { label: string; icon: (color: string) => ReactElement; featured?: boolean }> = {
   index: { label: 'Home', icon: (c) => <HomeIcon color={c} /> },
-  accounts: { label: 'Accounts', icon: (c) => <WalletIcon color={c} /> },
+  transactions: { label: 'Transactions', icon: (c) => <ReceiptIcon color={c} /> },
   solms: { label: 'Solms', icon: (c) => <ChatIcon color={c} />, featured: true },
-  household: { label: 'Household', icon: (c) => <HouseholdIcon color={c} /> },
+  accounts: { label: 'Accounts', icon: (c) => <WalletIcon color={c} /> },
   config: { label: 'Config', icon: (c) => <GearIcon color={c} /> },
 };
 
@@ -54,7 +54,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
               ) : (
                 <View style={[styles.tile, focused && styles.tileActive]}>
                   {item.icon(color)}
-                  <ThemedText style={[styles.label, { color }]}>{item.label}</ThemedText>
+                  <ThemedText style={[styles.label, styles.small, { color }]}>{item.label}</ThemedText>
                 </View>
               )}
             </Pressable>
@@ -111,4 +111,6 @@ const styles = StyleSheet.create({
     boxShadow: '0 6px 14px rgba(55, 31, 26, 0.35)',
   },
   label: { fontFamily: fontFamily.bodySemiBold, fontSize: 11, lineHeight: 14 },
+  // Every label but Solms.
+  small: { fontSize: 9.5 },
 });

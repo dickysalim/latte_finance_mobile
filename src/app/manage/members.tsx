@@ -15,6 +15,7 @@ import {
   type SentInvite,
 } from '@/api';
 import { useAuth } from '@/auth/provider';
+import { AddButton } from '@/components/add-button';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { ChoicePills } from '@/components/choice-pills';
@@ -129,8 +130,11 @@ export default function MembersScreen() {
       align="top"
       footer={me?.can_leave ? <Button title="Leave Household" variant="secondary" onPress={() => setAsking({ kind: 'leave' })} /> : undefined}
     >
-      <PanelHeader title="Household Member" left={<BackButton />} />
-      {owner ? <Button title="+ Invite" variant="secondary" onPress={() => router.push('/manage/member-invite' as Href)} /> : null}
+      <PanelHeader
+        title="Household Member"
+        left={<BackButton />}
+        right={owner ? <AddButton label="Invite" title="Invite" onPress={() => router.push('/manage/member-invite' as Href)} /> : null}
+      />
       <ChoicePills options={TABS} value={tab} onChange={(next) => setTab(next as typeof tab)} />
       {failed ? (
         <>

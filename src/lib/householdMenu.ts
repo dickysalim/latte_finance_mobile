@@ -1,4 +1,4 @@
-/** The things a household manages, in the order the Household tab lists them. */
+/** The things a household manages, in the order the Config tab lists them. */
 export const HOUSEHOLD_MENU = [
   { key: 'recurring', label: 'Recurring' },
   { key: 'loans', label: 'Loan' },

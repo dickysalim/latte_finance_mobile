@@ -61,7 +61,7 @@ export default function CardBillsScreen() {
   return (
     <ListPage
       title="Credit Card Bills"
-      add={{ title: '+ Add Bill', onPress: () => router.push('/manage/cc-bill-form' as Href) }}
+      add={{ label: 'Add Bill', onPress: () => router.push('/manage/cc-bill-form' as Href) }}
       load={load}
       filter={{
         // The height is held while loading, so the list does not jump.

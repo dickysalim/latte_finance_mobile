@@ -30,7 +30,7 @@ export default function BudgetsScreen() {
   return (
     <ListPage
       title="Budget"
-      add={{ title: '+ Add Budget', onPress: () => router.push('/manage/budget-form' as Href) }}
+      add={{ label: 'Add Budget', onPress: () => router.push('/manage/budget-form' as Href) }}
       load={load}
       tabs={TABS}
       empty="No budgets yet. Set a limit on an expense category or group."

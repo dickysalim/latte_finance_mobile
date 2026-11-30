@@ -8,7 +8,6 @@ import AccountsScreen from '@/app/(tabs)/accounts';
 import NewAccountScreen from '@/app/account-new';
 import EditAccountScreen from '@/app/account-edit';
 import AdjustBalanceScreen from '@/app/account-adjust';
-import HouseholdScreen from '@/app/(tabs)/household';
 import SolmsChatScreen from '@/app/solms-chat';
 import PasswordScreen from '@/app/manage/password';
 import DeleteAccountScreen from '@/app/manage/delete-account';
@@ -191,7 +190,7 @@ describe('Config', () => {
     expect(screen.getByText('Anne-Marie De Vries')).toBeTruthy();
     expect(screen.getByText('@anne.marie')).toBeTruthy();
     expect(screen.queryByText('anne@example.com')).toBeNull();
-    expect(screen.queryByText("Alice Smith's household")).toBeNull();
+    expect(screen.getByText("Alice Smith's household")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
     expect(mockSignOut).toHaveBeenCalled();
   });
@@ -272,8 +271,8 @@ describe('SignupScreen', () => {
 });
 
 describe('Household menu', () => {
-  it('lists the five choices and opens the one pressed', async () => {
-    await render(<HouseholdScreen />);
+  it('lists the household choices and opens the one pressed', async () => {
+    await render(<ConfigScreen />);
     for (const name of ['Recurring', 'Loan', 'Lend & Borrow', 'Credit Card Bills', 'Budget', 'Category', 'Household Member']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
@@ -354,10 +353,10 @@ describe('Edit profile and household settings', () => {
     expect(api.updateHousehold).toHaveBeenCalledWith('The Latte House');
   });
 
-  it('titles the Household tab with the name', async () => {
+  it('heads the household menu on Config with the name', async () => {
     mockMe = { household_name: 'The Latte House', household_owner_name: 'alice' };
-    await render(<HouseholdScreen />);
-    expect(screen.getByRole('header', { name: 'The Latte House' })).toBeTruthy();
+    await render(<ConfigScreen />);
+    expect(screen.getByText('The Latte House')).toBeTruthy();
   });
 
   it('shows the saved settings and saves the changes', async () => {

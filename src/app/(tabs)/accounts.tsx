@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { listAccounts, onAccountsChanged, type Account, type AccountType } from '@/api';
 import { AccountCard } from '@/components/account-card';
+import { AddButton } from '@/components/add-button';
 import { AppScreen } from '@/components/app-screen';
 import { Pager } from '@/components/pager';
 import { PanelHeader } from '@/components/panel-header';
@@ -50,18 +51,7 @@ export default function AccountsScreen() {
       <PanelHeader
         title="Accounts"
         right={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add Account"
-            onPress={() => router.push(`/account-new?type=${tab}` as Href)}
-            style={({ pressed }) => [styles.add, pressed && styles.addPressed]}
-          >
-            <View style={styles.plus}>
-              <View style={styles.plusH} />
-              <View style={styles.plusV} />
-            </View>
-            <ThemedText style={styles.addText}>Add</ThemedText>
-          </Pressable>
+          <AddButton label="Add Account" onPress={() => router.push(`/account-new?type=${tab}` as Href)} />
         }
       />
 
@@ -113,22 +103,6 @@ export default function AccountsScreen() {
 }
 
 const styles = StyleSheet.create({
-  add: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    height: 40,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    backgroundColor: palette.brand,
-    boxShadow: '0 3px 8px rgba(55, 31, 26, 0.3)',
-  },
-  addPressed: { opacity: 0.8 },
-  addText: { fontFamily: fontFamily.bodyMedium, fontSize: 15, color: palette.onBrand },
-  // Two bars, so the plus is centred exactly (a text glyph sits off-centre).
-  plus: { width: 14, height: 14, alignItems: 'center', justifyContent: 'center' },
-  plusH: { position: 'absolute', width: 14, height: 2.5, borderRadius: 2, backgroundColor: palette.onBrand },
-  plusV: { position: 'absolute', width: 2.5, height: 14, borderRadius: 2, backgroundColor: palette.onBrand },
   tabs: {
     flexDirection: 'row',
     padding: 4,

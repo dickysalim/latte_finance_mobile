@@ -19,7 +19,7 @@ export default function RecurringScreen() {
   return (
     <ListPage
       title="Recurring"
-      add={{ title: '+ Add Recurring', onPress: () => router.push('/manage/recurring-form' as Href) }}
+      add={{ label: 'Add Recurring', onPress: () => router.push('/manage/recurring-form' as Href) }}
       load={listRecurring}
       pageSize={10}
       tabs={TABS}

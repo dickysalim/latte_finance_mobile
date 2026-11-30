@@ -13,7 +13,7 @@ export default function LoansScreen() {
   return (
     <ListPage
       title="Loan"
-      add={{ title: '+ Add Loan', onPress: () => router.push('/manage/loan-form' as Href) }}
+      add={{ label: 'Add Loan', onPress: () => router.push('/manage/loan-form' as Href) }}
       load={listLoans}
       empty="No loans yet. Add one such as a car lease or a home loan."
       problem="Could not load the loans. Please try again."

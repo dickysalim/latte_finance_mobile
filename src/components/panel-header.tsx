@@ -14,13 +14,15 @@ type Props = {
 
 /** The title row of every panel: the title is centred, the sides are free for buttons. */
 export function PanelHeader({ title, left, right }: Props) {
+  // With a button on both sides a long title has no room in the exact middle: it takes what is left, a size down.
+  const crowded = !!left && !!right;
   return (
     <View style={styles.row}>
-      <View style={[styles.side, styles.left]}>{left}</View>
-      <ThemedText variant="title" accessibilityRole="header" style={styles.title} numberOfLines={1}>
+      <View style={[!crowded && styles.side, styles.left]}>{left}</View>
+      <ThemedText variant="title" accessibilityRole="header" style={[styles.title, crowded && styles.crowded]} numberOfLines={1}>
         {title}
       </ThemedText>
-      <View style={[styles.side, styles.right]}>{right}</View>
+      <View style={[!crowded && styles.side, styles.right]}>{right}</View>
     </View>
   );
 }
@@ -32,4 +34,5 @@ const styles = StyleSheet.create({
   left: { alignItems: 'flex-start' },
   right: { alignItems: 'flex-end' },
   title: { textAlign: 'center' },
+  crowded: { flex: 1, fontSize: 20 },
 });

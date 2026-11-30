@@ -3,7 +3,7 @@ import { Tabs, useRouter, type Href } from 'expo-router';
 import { FloatingTabBar } from '@/components/floating-tab-bar';
 import { palette } from '@/theme';
 
-/** The signed-in app. The order here is the order of the bar: Home, Accounts, Solms (centre), Household, Config. */
+/** The signed-in app. The order here is the order of the bar: Home, Transactions, Solms (centre), Accounts, Config. */
 export default function TabsLayout() {
   const router = useRouter();
 
@@ -13,7 +13,7 @@ export default function TabsLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: palette.appBackground } }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="accounts" options={{ title: 'Accounts' }} />
+      <Tabs.Screen name="transactions" options={{ title: 'Transactions' }} />
       {/* Solms is not a tab page: pressing it opens the chat over the whole screen, without the bar. */}
       <Tabs.Screen
         name="solms"
@@ -25,7 +25,7 @@ export default function TabsLayout() {
           },
         }}
       />
-      <Tabs.Screen name="household" options={{ title: 'Household' }} />
+      <Tabs.Screen name="accounts" options={{ title: 'Accounts' }} />
       <Tabs.Screen name="config" options={{ title: 'Config' }} />
     </Tabs>
   );

@@ -19,7 +19,7 @@ export default function LendBorrowScreen() {
   return (
     <ListPage
       title="Lend & Borrow"
-      add={{ title: '+ Add Lend or Borrow', onPress: () => router.push('/manage/lend-borrow-form' as Href) }}
+      add={{ label: 'Add Lend or Borrow', onPress: () => router.push('/manage/lend-borrow-form' as Href) }}
       load={listLendBorrow}
       tabs={TABS}
       empty="Nothing yet. Add money you lent or borrowed."

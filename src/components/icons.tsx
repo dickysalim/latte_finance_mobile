@@ -69,12 +69,11 @@ export function WalletIcon({ color, size = 24 }: IconProps) {
   );
 }
 
-export function HouseholdIcon({ color, size = 24 }: IconProps) {
+export function ReceiptIcon({ color, size = 24 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx="9" cy="8.5" r="3.2" stroke={color} {...base} />
-      <Path d="M3 19.5c0-3 2.7-5 6-5s6 2 6 5" stroke={color} {...base} />
-      <Path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.8c2 .6 3.5 2.2 3.5 4.7" stroke={color} {...base} />
+      <Path d="M6 3.5h12v17l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5Z" stroke={color} {...base} />
+      <Path d="M9 8.5h6M9 12.5h6" stroke={color} {...base} />
     </Svg>
   );
 }
