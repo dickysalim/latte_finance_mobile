@@ -20,6 +20,12 @@ export type Account = {
 
 export const listAccounts = () => authedPost<{ accounts: Account[] }>('/account-list').then((r) => r.accounts);
 
+/** What the active accounts gained (or lost, below 0) on one date, savings apart. */
+export type BalanceChange = { date: string; saving: boolean; change: number };
+
+/** Each date's changes from `from` on. Opening balances are not changes. */
+export const listBalanceChanges = (from: string) => authedPost<{ changes: BalanceChange[] }>('/account-changes', { from }).then((r) => r.changes);
+
 export type NewAccount = {
   name: string;
   type: AccountType;

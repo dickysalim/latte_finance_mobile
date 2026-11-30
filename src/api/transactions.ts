@@ -52,13 +52,19 @@ export async function createTransfer(input: NewTransfer): Promise<void> {
   accountsChanged();
 }
 
-/** Newest first. A transfer is one line. */
-export const listTransactions = (limit: number) =>
-  authedPost<{ transactions: Transaction[] }>('/transaction-list', { limit }).then((r) => r.transactions);
-
 type Page = { transactions: Transaction[]; total: number };
 const PAGE = 100;
 const page = (body: Record<string, unknown>) => authedPost<Page>('/transaction-list', body);
+
+/** The latest `limit` transactions, newest first, read a page at a time. A transfer is one line. */
+export async function listTransactions(limit: number): Promise<Transaction[]> {
+  const all: Transaction[] = [];
+  for (;;) {
+    const { transactions } = await page({ limit: Math.min(PAGE, limit - all.length), offset: all.length });
+    all.push(...transactions);
+    if (all.length >= limit || transactions.length === 0) return all;
+  }
+}
 
 /** Every transaction from `from` to `to`, newest first, read a page at a time. */
 export async function listTransactionsBetween(from: string, to: string): Promise<Transaction[]> {

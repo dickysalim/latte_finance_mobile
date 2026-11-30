@@ -46,10 +46,10 @@ let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
+  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
+const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -59,6 +59,12 @@ beforeEach(() => {
   api.loadHomeMetric.mockResolvedValue('net_balance');
   api.listAccounts.mockResolvedValue([]);
   api.listTransactions.mockResolvedValue([]);
+  api.listRecurring.mockResolvedValue([]);
+  api.listBalanceChanges.mockResolvedValue([]);
+  api.listLoans.mockResolvedValue([]);
+  api.listCardBills.mockResolvedValue([]);
+  api.listBudgets.mockResolvedValue([]);
+  api.getSetting.mockResolvedValue({ cycle_start_day: 1, timezone: 'Asia/Jakarta' });
 });
 
 describe('Keyboard', () => {
@@ -82,6 +88,17 @@ const account = (type: string, balance: number) => ({ id: type, name: type, type
 /** Bank 50.000.000, card owes 1.750.000, savings 10.000.000. */
 const homeAccounts = [account('bank_account', 50_000_000), account('credit_card', -1_750_000), account('saving_account', 10_000_000)];
 
+/** A day in the month `monthsAgo` before this one; with cycles starting on day 1, a month is a cycle. */
+const dayIn = (monthsAgo: number) => {
+  const [year, month] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()).split('-').map(Number);
+  const d = new Date(year!, month! - 1 - monthsAgo, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+};
+const homeChanges = () => [
+  { date: dayIn(1), saving: false, change: 2_720_000 },
+  { date: dayIn(0), saving: false, change: 3_120_000 },
+];
+
 describe('Home', () => {
   beforeEach(() => api.listAccounts.mockResolvedValue(homeAccounts));
 
@@ -104,13 +121,14 @@ describe('Home', () => {
   });
   it('shows no household name, the bell, the net balance with its change and an empty list, and no greeting', async () => {
     mockMe = { name: 'anne-marie de vries', household_owner_name: 'alice smith' };
+    api.listBalanceChanges.mockResolvedValue(homeChanges());
     await render(<HomeScreen />);
     expect(screen.queryByText(/^Good (morning|afternoon|evening)/)).toBeNull();
     expect(screen.getByLabelText('Notifications')).toBeTruthy();
     expect(screen.queryByText("Alice Smith's household")).toBeNull();
     expect(screen.getByText('Net Balance')).toBeTruthy();
     expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
-    expect(screen.getByText('▲ +Rp 3.120.000')).toBeTruthy();
+    expect(await screen.findByText('▲ +Rp 3.120.000')).toBeTruthy();
     expect(screen.getByText('compared to last month')).toBeTruthy();
     expect(screen.getByText('Recent Transactions')).toBeTruthy();
     expect(screen.getByText('No transactions yet')).toBeTruthy();
@@ -163,7 +181,9 @@ describe('Home month slider', () => {
 
   it('starts on the current month, steps with the arrows, jumps by tapping a month, and stops at the ends', async () => {
     mockMe = { name: 'alice', household_owner_name: 'alice' };
+    api.listBalanceChanges.mockResolvedValue(homeChanges());
     await render(<HomeScreen />);
+    expect(await screen.findByText('▲ +Rp 3.120.000')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^Month / })).toHaveLength(12);
     expect(selectedMonth()).toBe(11);
     expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
@@ -171,7 +191,7 @@ describe('Home month slider', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
     expect(selectedMonth()).toBe(10);
-    expect(screen.getByText('Rp 45.850.000')).toBeTruthy();
+    expect(screen.getByText('Rp 45.130.000')).toBeTruthy();
     expect(screen.getByText('▲ +Rp 2.720.000')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));

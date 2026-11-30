@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { listTransactions, onAccountsChanged, type Transaction } from '@/api';
@@ -5,19 +6,20 @@ import { longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, radius, spacing } from '@/theme';
+import { Button } from './button';
 import { GroupIcon } from './group-icon';
 import { HomeSection } from './home-section';
 import { SwapIcon } from './icons';
 import { ThemedText } from './themed-text';
 
-const COUNT = 5;
+const STEP = 8;
 const MONEY_IN = new Set<Transaction['type']>(['income', 'adjust_up', 'debt_in']);
-
-const load = () => listTransactions(COUNT);
 
 /** The latest transactions of the household, on Home. Read only. */
 export function RecentTransactions() {
-  const { data, failed } = useLoaded(load, onAccountsChanged);
+  const [count, setCount] = useState(STEP);
+  // One more than shown tells whether there is more to load.
+  const { data, failed, retry } = useLoaded(() => listTransactions(count + 1), onAccountsChanged);
   if (!data?.length) {
     return (
       <HomeSection
@@ -30,9 +32,20 @@ export function RecentTransactions() {
   return (
     <View style={styles.section}>
       <ThemedText variant="headline">Recent Transactions</ThemedText>
-      {data.map((t) => (
+      {data.slice(0, count).map((t) => (
         <Row key={t.id} item={t} />
       ))}
+      {data.length > count ? (
+        <Button
+          title="Load more"
+          variant="secondary"
+          small
+          onPress={() => {
+            setCount(count + STEP);
+            retry();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -40,7 +53,9 @@ export function RecentTransactions() {
 function Row({ item }: { item: Transaction }) {
   const transfer = item.type === 'transfer_out' || item.type === 'transfer_in';
   const incoming = MONEY_IN.has(item.type);
-  const where = transfer ? `${item.account_name} to ${item.other_account_name}` : [item.category_name, item.account_name].filter(Boolean).join(' · ');
+  // A transfer, an adjustment or a lend and borrow movement has no category: its kind stands in.
+  const headline = transfer ? 'Transfer' : (item.category_name ?? (item.type.startsWith('debt') ? 'Lend & Borrow' : 'Adjustment'));
+  const account = transfer ? `${item.account_name} to ${item.other_account_name}` : item.account_name;
   return (
     <View style={styles.row}>
       {item.category_icon && item.group_color ? (
@@ -51,15 +66,17 @@ function Row({ item }: { item: Transaction }) {
         </View>
       )}
       <View style={styles.text}>
-        <ThemedText variant="bodyStrong" numberOfLines={1}>
+        <ThemedText variant="caption" style={styles.small}>
+          {longDate(item.date)}
+        </ThemedText>
+        <ThemedText variant="bodyStrong" style={styles.headline}>
           {item.name}
         </ThemedText>
-        <ThemedText variant="caption" numberOfLines={1}>
-          {where}
+        <ThemedText variant="caption" style={styles.small} numberOfLines={2}>
+          {`${headline} · ${account}`}
         </ThemedText>
-        <ThemedText variant="caption">{longDate(item.date)}</ThemedText>
       </View>
-      <ThemedText variant="bodyStrong" style={incoming ? styles.incoming : undefined}>
+      <ThemedText variant="bodyStrong" numberOfLines={1} style={[styles.headline, styles.value, transfer ? styles.moved : incoming ? styles.incoming : styles.outgoing]}>
         {transfer ? '' : incoming ? '+' : '-'}
         {formatRupiah(item.amount)}
       </ThemedText>
@@ -70,7 +87,14 @@ function Row({ item }: { item: Transaction }) {
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
   row: { ...floatingRow, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
+  value: { marginLeft: 'auto', flexShrink: 0 },
   plain: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.brandTint },
-  text: { flex: 1 },
+  // Narrower than the row, so the text keeps to the left and wraps there; the value stays at the right.
+  // A long amount takes room from the text rather than breaking in two.
+  text: { width: '55%', flexShrink: 1 },
+  headline: { fontSize: 13, lineHeight: 18 },
+  small: { fontSize: 11, lineHeight: 16 },
   incoming: { color: palette.success },
+  outgoing: { color: palette.error },
+  moved: { color: palette.transfer },
 });

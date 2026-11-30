@@ -2,27 +2,44 @@ import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { listAccounts, listInvites, loadHomeMetric, onAccountsChanged, saveHomeMetric } from '@/api';
+import { getSetting, listAccounts, listBalanceChanges, listInvites, loadHomeMetric, onAccountsChanged, saveHomeMetric } from '@/api';
 import { AppScreen } from '@/components/app-screen';
 import { BalanceHero } from '@/components/balance-card';
 import { MonthSlider, recentMonths } from '@/components/month-slider';
-import { HomeSection } from '@/components/home-section';
+import { HomeBills } from '@/components/home-bills';
+import { HomeBudgets } from '@/components/home-budgets';
+import { HomeRecurrings } from '@/components/home-recurrings';
 import { RecentTransactions } from '@/components/recent-transactions';
 import { PlusIcon } from '@/components/icons';
+import { cycleMonth, fromIso, monthsOn } from '@/lib/calendar';
+import { householdToday } from '@/lib/dates';
+import { cycleFigures } from '@/lib/netHistory';
 import { netTotals } from '@/lib/netTotals';
 import { useLoaded } from '@/lib/useLoaded';
 import { palette, radius } from '@/theme';
 
-// The current month is read from the accounts. Past months and the change are still mock numbers until the
-// worker can report month-end balances: each month back is a bit lower.
 const MONTH_COUNT = 12;
-const mockNetBalance = (monthsAgo: number) => 48_250_000 - monthsAgo * 2_400_000;
-const mockChange = (monthsAgo: number) => 3_120_000 - monthsAgo * 400_000;
 
-/** Home (story 57). Need Settlement and Budgets are placeholders until built. */
+/** The slider's months end at the household's current cycle, and the changes reach back over all of them. */
+async function loadHistory() {
+  const [{ cycle_start_day: startDay }, today] = await Promise.all([getSetting(), householdToday()]);
+  const current = cycleMonth(today, startDay);
+  const changes = await listBalanceChanges(monthsOn(monthsOn(current, 1 - MONTH_COUNT, 1), 0, startDay));
+  return { startDay, current, changes };
+}
+
+/** Home (story 57). */
 export default function HomeScreen() {
-  const months = useMemo(() => recentMonths(new Date(), MONTH_COUNT), []);
-  const [selectedKey, setSelectedKey] = useState(months[months.length - 1].key);
+  const { data: history } = useLoaded(loadHistory, onAccountsChanged);
+  // Until the cycle is known, the calendar month stands in.
+  const current = history?.current;
+  const months = useMemo(() => {
+    const day = current ? fromIso(current)! : null;
+    return recentMonths(day ? new Date(day.year, day.month, 1) : new Date(), MONTH_COUNT);
+  }, [current]);
+  // null: the current cycle.
+  const [picked, setSelectedKey] = useState<string | null>(null);
+  const selectedKey = picked && months.some((m) => m.key === picked) ? picked : months[months.length - 1]!.key;
   const router = useRouter();
   const [waiting, setWaiting] = useState(0);
   // Read again on coming back, so an answered invite drops its dot.
@@ -37,12 +54,16 @@ export default function HomeScreen() {
       };
     }, []),
   );
-  const monthsAgo = months.length - 1 - months.findIndex((m) => m.key === selectedKey);
   const { data: accounts } = useLoaded(listAccounts, onAccountsChanged);
   const [metric, setMetric] = useState<'net_balance' | 'net_worth'>('net_balance');
   useEffect(() => {
     void loadHomeMetric().then(setMetric);
   }, []);
+  const monthsAgo = months.length - 1 - months.findIndex((m) => m.key === selectedKey);
+  const figures =
+    accounts && history
+      ? cycleFigures(netTotals(accounts)[metric], history.changes, metric, monthsOn(history.current, -monthsAgo, 1), history.startDay, history.current)
+      : null;
   const flip = () => {
     const next = metric === 'net_balance' ? 'net_worth' : 'net_balance';
     setMetric(next);
@@ -60,8 +81,8 @@ export default function HomeScreen() {
         <BalanceHero
           title={metric === 'net_balance' ? 'Net Balance' : 'Net Worth'}
           onSwitch={flip}
-          amount={monthsAgo > 0 ? mockNetBalance(monthsAgo) : accounts ? netTotals(accounts)[metric] : null}
-          changeFromLastMonth={mockChange(monthsAgo)}
+          amount={monthsAgo > 0 ? (figures?.amount ?? null) : accounts ? netTotals(accounts)[metric] : null}
+          changeFromLastMonth={figures?.change ?? null}
           waiting={waiting}
           onBell={() => router.push('/manage/invites' as Href)}
         >
@@ -69,12 +90,9 @@ export default function HomeScreen() {
         </BalanceHero>
       )}
     >
-      <HomeSection
-        title="Need Settlement"
-        emptyTitle="Nothing to settle yet"
-        emptyHint="Recurrings, loans and credit card bills due will show up here."
-      />
-      <HomeSection title="Budgets" emptyTitle="No budgets yet" emptyHint="Your monthly budgets will show up here." />
+      <HomeBills />
+      <HomeRecurrings />
+      <HomeBudgets />
       <RecentTransactions />
     </AppScreen>
   );

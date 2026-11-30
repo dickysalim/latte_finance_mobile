@@ -1,4 +1,4 @@
-/** Latte palette, from the logo: espresso for the brand, milk-latte as the accent, light grey behind; plain red, amber and green for errors, warnings and success. */
+/** Latte palette, from the logo: espresso for the brand, milk-latte as the accent, light grey behind; plain red, amber and green for errors, warnings and success; blue for money moved. */
 export const colors = {
   white: '#FFFFFF',
   black: '#000000',
@@ -23,6 +23,7 @@ export const colors = {
   red600: '#DC2626',
   green50: '#F0FDF4',
   green600: '#16A34A',
+  blue600: '#2563EB',
 } as const;
 
 /** Meaning-based names. Screens and components use these, not the scale. */
@@ -47,6 +48,7 @@ export const palette = {
   warningSurface: colors.amber50,
   success: colors.green600,
   successSurface: colors.green50,
+  transfer: colors.blue600,
   disabled: colors.latte300,
   /** The signed-in app: a slightly darker page, white floating rows and cards, an espresso balance card. */
   appBackground: colors.page,

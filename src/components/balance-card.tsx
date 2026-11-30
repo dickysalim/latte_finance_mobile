@@ -14,8 +14,8 @@ type Props = {
   onSwitch: () => void;
   /** Whole rupiah. null while it is still being read. */
   amount: number | null;
-  /** The amount now minus the amount a month ago, in whole rupiah. */
-  changeFromLastMonth: number;
+  /** What the shown cycle added or took off. null while it is still being read. */
+  changeFromLastMonth: number | null;
   /** Invites waiting: the bell carries a dot. */
   waiting?: number;
   onBell?: () => void;
@@ -30,8 +30,8 @@ const DOWN = '#FF9C94';
 export function BalanceHero({ title, onSwitch, amount, changeFromLastMonth, waiting = 0, onBell, children }: Props) {
   const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useState(false);
-  const up = changeFromLastMonth >= 0;
-  const change = `${up ? '+' : '-'}${formatRupiah(Math.abs(changeFromLastMonth))}`;
+  const up = (changeFromLastMonth ?? 0) >= 0;
+  const change = changeFromLastMonth === null ? 'Rp …' : `${up ? '▲ +' : '▼ -'}${formatRupiah(Math.abs(changeFromLastMonth))}`;
 
   return (
     <View style={styles.float}>
@@ -75,7 +75,7 @@ export function BalanceHero({ title, onSwitch, amount, changeFromLastMonth, wait
           </ThemedText>
           <View style={styles.changePill}>
             <ThemedText style={[styles.change, { color: up ? UP : DOWN }]}>
-              {hidden ? '••••' : `${up ? '▲' : '▼'} ${change}`}
+              {hidden ? '••••' : change}
             </ThemedText>
             <ThemedText style={styles.changeNote}>compared to last month</ThemedText>
           </View>

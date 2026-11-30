@@ -10,6 +10,9 @@ describe('formatRupiah', () => {
     expect(formatRupiah(1250.5)).toBe('Rp 1.250,50');
     expect(formatNumber(0.1 + 0.2)).toBe('0,30');
     expect(formatRupiah(-0.001)).toBe('Rp 0');
+    expect(formatRupiah(99999.5)).toBe('Rp 99.999,50');
+    expect(formatRupiah(2345678.32)).toBe('Rp 2.345.678');
+    expect(formatRupiah(-100000.75)).toBe('-Rp 100.001');
   });
 });
 

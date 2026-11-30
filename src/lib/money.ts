@@ -12,9 +12,9 @@ export function formatNumber(amount: number): string {
   return `${sign}${group(whole)}${cents === '00' ? '' : `,${cents}`}`;
 }
 
-/** "Rp 12.480.000", "-Rp 2.500,50". */
+/** "Rp 12.480.000", "-Rp 2.500,50". Six digits or more before the comma are shown rounded, without decimals. */
 export function formatRupiah(amount: number): string {
-  const text = formatNumber(amount);
+  const text = formatNumber(Math.abs(roundMoney(amount)) >= 100_000 ? Math.round(amount) : amount);
   return text.startsWith('-') ? `-Rp ${text.slice(1)}` : `Rp ${text}`;
 }
 
