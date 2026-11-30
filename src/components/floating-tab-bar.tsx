@@ -10,7 +10,7 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 
 const items: Record<string, { label: string; icon: (color: string) => ReactElement; featured?: boolean }> = {
   index: { label: 'Home', icon: (c) => <HomeIcon color={c} /> },
-  transactions: { label: 'Transactions', icon: (c) => <ReceiptIcon color={c} /> },
+  transactions: { label: 'Txns', icon: (c) => <ReceiptIcon color={c} /> },
   solms: { label: 'Solms', icon: (c) => <ChatIcon color={c} />, featured: true },
   accounts: { label: 'Accounts', icon: (c) => <WalletIcon color={c} /> },
   config: { label: 'Config', icon: (c) => <GearIcon color={c} /> },
