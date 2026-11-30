@@ -48,6 +48,9 @@ function Form({ item, accounts, groups }: Data) {
   const [flagged, setFlagged] = useState(item.flagged);
   const [hidden, setHidden] = useState(item.exclude_from_pnl);
   const [term, setTerm] = useState(item.installment_term ? String(item.installment_term) : '');
+  const oldReceipt = item.receipt_id === '-' ? '' : item.receipt_id;
+  const [vendor, setVendor] = useState(item.vendor_name);
+  const [receipt, setReceipt] = useState(oldReceipt);
   const router = useRouter();
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save. Please try again.');
 
@@ -83,6 +86,8 @@ function Form({ item, accounts, groups }: Data) {
           ...(flagged !== item.flagged && { flagged }),
           ...(hidden !== item.exclude_from_pnl && { exclude_from_pnl: hidden }),
           ...(months !== item.installment_term && { installment_term: months }),
+          ...(kind && vendor.trim() !== item.vendor_name && { vendor_name: vendor.trim() }),
+          ...(item.type === 'expense' && receipt.trim() !== oldReceipt && { receipt_id: receipt.trim() }),
         };
         if (Object.keys(change).length) await updateTransaction(item.id, change);
       },
@@ -122,6 +127,11 @@ function Form({ item, accounts, groups }: Data) {
           <Checkbox label="Hide from calculations" checked={hidden} onToggle={() => setHidden((h) => !h)} />
         </>
       )}
+      {/* Rarely changed, so low in the form. */}
+      {item.type === 'expense' ? (
+        <TextField label="Receipt ID (optional)" value={receipt} onChangeText={setReceipt} error={errors.receipt_id} maxLength={100} hint="Transactions with the same ID are one receipt." autoCapitalize="none" autoCorrect={false} />
+      ) : null}
+      {kind ? <TextField label="Vendor (optional)" value={vendor} onChangeText={setVendor} error={errors.vendor_name} maxLength={100} counter autoCapitalize="words" /> : null}
       {/* Last in the form, so nothing moves when it comes or goes. */}
       {installments ? (
         <MoneyField label="Installments (months)" value={term} onChange={clear('installment_term', setTerm)} error={errors.installment_term} hint="Optional. 0 for paid in full." whole />

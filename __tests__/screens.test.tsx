@@ -237,10 +237,12 @@ describe('Transaction details', () => {
     mockParams = { id: 't1' };
     api.listMembers.mockResolvedValue([{ user_id: 'u1', name: 'alice' }]);
     api.getTransaction.mockResolvedValue(
-      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: 'With Bob', amount: 100, category_name: 'Food', group_name: 'Daily', account_name: 'Cash', created_via_solms: true, created_by: 'u1', installment_term: 0, flagged: false, exclude_from_pnl: false },
+      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: 'With Bob', amount: 100, category_name: 'Food', group_name: 'Daily', account_name: 'Cash', created_via_solms: true, receipt_id: 'r-123', vendor_name: 'Corner Shop', created_by: 'u1', installment_term: 0, flagged: false, exclude_from_pnl: false },
     );
     await render(<TransactionDetailScreen />);
-    for (const text of ['Lunch', 'With Bob', 'Expense', 'Food', 'Daily', 'Cash', 'Alice', 'Created via Solms']) expect(await screen.findByText(text)).toBeTruthy();
+    for (const text of ['Lunch', 'With Bob', 'Expense', 'Food', 'Daily', 'Cash', 'Alice', 'Created via Solms', 'Corner Shop', 'Receipt ID', 'r-123']) expect(await screen.findByText(text)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open receipt' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/receipt-transactions?id=r-123');
     await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
     expect(mockPush).toHaveBeenCalledWith('/transaction-edit?id=t1');
   });
@@ -251,13 +253,15 @@ describe('Edit transaction', () => {
     mockParams = { id: 't1' };
     api.listCategories.mockResolvedValue([]);
     api.getTransaction.mockResolvedValue(
-      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: '', amount: 100, category_id: 'c1', account_id: 'a1', installment_term: 0, flagged: false, exclude_from_pnl: false },
+      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: '', amount: 100, category_id: 'c1', account_id: 'a1', installment_term: 0, flagged: false, exclude_from_pnl: false, receipt_id: '-', vendor_name: '' },
     );
     api.updateTransaction.mockResolvedValue(undefined);
     await render(<EditTransactionScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Name'), 'Dinner');
+    await fireEvent.changeText(screen.getByLabelText('Vendor (optional)'), 'Corner Shop');
+    await fireEvent.changeText(screen.getByLabelText('Receipt ID (optional)'), 'r-123');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.updateTransaction).toHaveBeenCalledWith('t1', { name: 'Dinner' }));
+    await waitFor(() => expect(api.updateTransaction).toHaveBeenCalledWith('t1', { name: 'Dinner', vendor_name: 'Corner Shop', receipt_id: 'r-123' }));
 
     // Deleting asks again first.
     api.deleteTransaction.mockResolvedValue(undefined);

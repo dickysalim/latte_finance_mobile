@@ -41,6 +41,10 @@ export type Transaction = Entry & {
   flagged: boolean;
   exclude_from_pnl: boolean;
   created_via_solms: boolean;
+  /** '-' when the transaction is not from a receipt. */
+  receipt_id: string;
+  /** Empty when unknown. */
+  vendor_name: string;
 };
 
 export async function createTransaction(input: NewTransaction): Promise<void> {
@@ -54,7 +58,7 @@ export async function createTransfer(input: NewTransfer): Promise<void> {
 }
 
 /** Only what is to change. */
-export type TransactionChange = Partial<Entry & Pick<NewTransaction, 'category_id' | 'account_id' | 'installment_term' | 'flagged' | 'exclude_from_pnl'>>;
+export type TransactionChange = Partial<Entry & Pick<NewTransaction, 'category_id' | 'account_id' | 'installment_term' | 'flagged' | 'exclude_from_pnl'> & Pick<Transaction, 'vendor_name' | 'receipt_id'>>;
 
 export async function updateTransaction(id: string, change: TransactionChange): Promise<void> {
   await authedPost('/transaction-update', { id, ...change });
@@ -85,6 +89,16 @@ export async function listTransactionsBetween(from: string, to: string): Promise
   const all: Transaction[] = [];
   for (;;) {
     const { transactions, total } = await page({ from, to, limit: PAGE, offset: all.length });
+    all.push(...transactions);
+    if (all.length >= total || transactions.length === 0) return all;
+  }
+}
+
+/** Every transaction of one receipt, newest first, read a page at a time. */
+export async function listReceiptTransactions(receiptId: string): Promise<Transaction[]> {
+  const all: Transaction[] = [];
+  for (;;) {
+    const { transactions, total } = await page({ receipt_id: receiptId, limit: PAGE, offset: all.length });
     all.push(...transactions);
     if (all.length >= total || transactions.length === 0) return all;
   }

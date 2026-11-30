@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { getTransaction, listMembers, onAccountsChanged, type Transaction } from '@/api';
 import { BackButton } from '@/components/back-button';
@@ -67,6 +67,7 @@ function Details({ item, createdBy }: Data) {
   const cards: [string, ReactNode][][] = [
     [
       ['Date', text(longDate(item.date))],
+      ['Vendor', text(item.vendor_name || '-')],
       ['Category', item.category_name ? withIcon(item.category_icon, item.category_name) : null],
       ['Group', item.group_name ? withIcon(item.group_icon, item.group_name) : null],
       [transfer ? 'From Account' : 'Account', text(item.account_name)],
@@ -99,6 +100,7 @@ function Details({ item, createdBy }: Data) {
           {formatRupiah(item.amount)}
         </ThemedText>
       </View>
+      <Receipt id={item.receipt_id} />
       {cards.map((lines, index) => (
         <View key={index} style={styles.card}>
           {lines
@@ -115,6 +117,27 @@ function Details({ item, createdBy }: Data) {
   );
 }
 
+/** The id is long, so it has the card's full width under its label. */
+function Receipt({ id }: { id: string }) {
+  const router = useRouter();
+  const none = id === '-';
+  return (
+    <Pressable
+      accessibilityRole={none ? undefined : 'button'}
+      accessibilityLabel={none ? undefined : 'Open receipt'}
+      disabled={none}
+      onPress={() => router.push(`/manage/receipt-transactions?id=${encodeURIComponent(id)}` as Href)}
+      style={[styles.card, styles.receipt, !none && styles.link]}
+    >
+      <View style={styles.shrink}>
+        <ThemedText variant="caption">Receipt ID</ThemedText>
+        <ThemedText style={[styles.receiptId, !none && styles.linkText]}>{id}</ThemedText>
+      </View>
+      {none ? null : <ThemedText style={styles.linkText}>›</ThemedText>}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   type: { alignItems: 'center' },
   top: { ...floatingRow, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
@@ -127,6 +150,10 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, minHeight: 48, paddingVertical: spacing.sm },
   divided: { borderTopWidth: 1, borderTopColor: palette.appBorder },
   value: { flex: 1, textAlign: 'right' },
+  link: { cursor: 'pointer' },
+  receipt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingVertical: spacing.sm },
+  receiptId: { fontSize: 13, lineHeight: 20 },
+  linkText: { color: palette.primary },
   withIcon: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
   shrink: { flexShrink: 1 },
 });

@@ -51,6 +51,8 @@ const row = (over: Partial<Transaction>): Transaction => ({
   flagged: false,
   exclude_from_pnl: false,
   created_via_solms: false,
+  receipt_id: '-',
+  vendor_name: '',
   ...over,
 });
 
