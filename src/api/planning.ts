@@ -88,8 +88,24 @@ export type Budget = {
   target_name: string;
   target_icon: string;
   color: string;
+  /** The amount of the cycle counted here: `amount`, unless that cycle has its own. */
+  cycle_amount: number;
+  /** That cycle was given its own amount. */
+  adjusted: boolean;
   spent: number;
   remaining: number;
+};
+
+/** One cycle of a budget. On a date range, `amount` is that of the whole range. */
+export type BudgetMonth = {
+  /** The first day of the month the cycle starts in. */
+  cycle_month: string;
+  start: string;
+  end: string;
+  current: boolean;
+  amount: number;
+  adjusted: boolean;
+  spent: number;
 };
 
 export type BudgetInput = {
@@ -146,3 +162,7 @@ export const listBudgets = () => authedPost<{ budgets: Budget[] }>('/budget-list
 export const createBudget = (input: BudgetInput) => change('/budget-create', input);
 export const updateBudget = (id: string, input: Partial<BudgetInput>) => change('/budget-update', { id, ...input });
 export const deleteBudget = (id: string) => change('/budget-delete', { id });
+/** Newest cycle first. */
+export const budgetHistory = (id: string) => authedPost<{ months: BudgetMonth[] }>('/budget-history', { id }).then((r) => r.months);
+/** Sets the current cycle's amount only; null goes back to the budget's own. */
+export const adjustBudget = (id: string, amount: number | null) => change('/budget-adjust', { id, amount });

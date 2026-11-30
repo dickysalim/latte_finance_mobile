@@ -4,6 +4,7 @@ import { getSetting, listBudgets, type Budget } from '@/api';
 import { GroupIcon } from '@/components/group-icon';
 import { ListPage } from '@/components/list-page';
 import { PlanCard } from '@/components/plan-card';
+import { budgetPeriod } from '@/lib/budget';
 import { cycleMonth, longDate, monthName } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 
@@ -17,12 +18,6 @@ const TABS = [
 
 /** The month naming the cycle that holds a date. */
 const cycleName = (date: string, b: Row) => monthName(cycleMonth(date, b.startDay));
-
-function period(b: Row) {
-  if (b.period_type === 'date_range') return `${longDate(b.start_date)} to ${longDate(b.end_date!)}`;
-  const from = cycleName(b.start_date, b);
-  return `Every month · ${b.end_date ? `${from} to ${cycleName(b.end_date, b)}` : `from ${from}`}`;
-}
 
 async function load(): Promise<Row[]> {
   const [budgets, { cycle_start_day: startDay }] = await Promise.all([listBudgets(), getSetting()]);
@@ -58,12 +53,12 @@ export default function BudgetsScreen() {
               }
               regularCaption
               compact
-              ratio={b.spent / b.amount}
+              ratio={b.spent / b.cycle_amount}
               over={over}
-              progress={{ left: `Spent ${formatRupiah(b.spent)} / ${formatRupiah(b.amount)}`, right: '' }}
-              status={period(b)}
-              editLabel={`Edit budget ${b.target_name}`}
-              onEdit={() => router.push(`/manage/budget-form?id=${b.id}` as Href)}
+              progress={{ left: `Spent ${formatRupiah(b.spent)} / ${formatRupiah(b.cycle_amount)}`, right: b.adjusted ? 'Adjusted' : '' }}
+              status={budgetPeriod(b, b.startDay)}
+              editLabel={`Open budget ${b.target_name}`}
+              onEdit={() => router.push(`/manage/budget-detail?id=${b.id}` as Href)}
             />
           );
         })

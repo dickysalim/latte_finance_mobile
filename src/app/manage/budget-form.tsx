@@ -1,5 +1,6 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet } from 'react-native';
 
 import { createBudget, deleteBudget, getSetting, listBudgets, listCategories, updateBudget, type Budget, type CategoryGroup } from '@/api';
 import { BackButton } from '@/components/back-button';
@@ -15,6 +16,8 @@ import { Notice } from '@/components/notice';
 import { OptionSelect } from '@/components/option-select';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
+import { ThemedText } from '@/components/themed-text';
+import { budgetEnding } from '@/lib/budget';
 import { cycleMonth, daysOn, longDate, monthName, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
 import { useGoBack } from '@/lib/useGoBack';
@@ -48,7 +51,10 @@ export default function BudgetFormScreen() {
 }
 
 function Form({ groups, today, startDay, item }: Data) {
+  const router = useRouter();
   const goBack = useGoBack();
+  // A running budget is ended first; only one that is not running can be deleted.
+  const ending = item?.state === 'active' ? budgetEnding(item, today, startDay) : null;
   const [target, setTarget] = useState<'category' | 'group'>('group');
   const [targetId, setTargetId] = useState<string | null>(null);
   const [period, setPeriod] = useState<Budget['period_type']>(item?.period_type ?? 'monthly_cycle');
@@ -162,16 +168,37 @@ function Form({ groups, today, startDay, item }: Data) {
           />
         </>
       )}
-      {item ? (
+      {item?.state === 'active' ? (
+        ending ? (
+          <DeleteLink
+            label="End Budget"
+            title={`End the ${item.target_name} budget?`}
+            message={ending.message}
+            confirm="End Budget"
+            fallback="Could not end the budget. Please try again."
+            onDelete={() => updateBudget(item.id, { end_date: ending.end_date })}
+            onDone={goBack}
+          />
+        ) : (
+          <ThemedText variant="caption" style={styles.center}>
+            {`Ends ${longDate(item.end_date!)}. It can be deleted after that.`}
+          </ThemedText>
+        )
+      ) : item ? (
         <DeleteLink
           label="Delete Budget"
           title={`Delete the ${item.target_name} budget?`}
           message="What was spent stays in the history. This cannot be undone."
           fallback="Could not delete the budget. Please try again."
           onDelete={() => deleteBudget(item.id)}
-          onDone={goBack}
+          // Past the budget's own page, which has nothing left to show.
+          onDone={() => router.dismissTo('/manage/budgets' as Href)}
         />
       ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  center: { textAlign: 'center' },
+});

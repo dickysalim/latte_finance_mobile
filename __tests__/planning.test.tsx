@@ -2,6 +2,8 @@ import { formatRupiahShort } from '@/lib/money';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { ApiError } from '@/api';
+import BudgetAdjustScreen from '@/app/manage/budget-adjust';
+import BudgetDetailScreen from '@/app/manage/budget-detail';
 import BudgetFormScreen from '@/app/manage/budget-form';
 import BudgetsScreen from '@/app/manage/budgets';
 import CardBillsScreen from '@/app/manage/cc-bills';
@@ -34,6 +36,9 @@ jest.mock('@/api', () => ({
   createLoan: jest.fn(),
   updateLoan: jest.fn(),
   createBudget: jest.fn(),
+  updateBudget: jest.fn(),
+  budgetHistory: jest.fn(),
+  adjustBudget: jest.fn(),
   payRecurring: jest.fn(),
 }));
 const api = jest.requireMock('@/api') as Record<string, jest.Mock>;
@@ -145,7 +150,7 @@ describe('Planning lists', () => {
     await render(<CardBillsScreen />);
     expect(await screen.findByText('Settled')).toBeTruthy();
 
-    api.listBudgets.mockResolvedValue([{ id: 'u1', category_id: 'c1', group_id: null, period_type: 'monthly_cycle', amount: 100, spent: 150, remaining: -50, state: 'active', start_date: '2026-11-01', end_date: null, target_name: 'Rent', target_icon: '🏠', color: '#A5D8FF' }]);
+    api.listBudgets.mockResolvedValue([{ id: 'u1', category_id: 'c1', group_id: null, period_type: 'monthly_cycle', amount: 100, cycle_amount: 100, adjusted: false, spent: 150, remaining: -50, state: 'active', start_date: '2026-11-01', end_date: null, target_name: 'Rent', target_icon: '🏠', color: '#A5D8FF' }]);
     await render(<BudgetsScreen />);
     expect(await screen.findByText('Spent Rp 150 / Rp 100')).toBeTruthy();
     expect(screen.getByText('Over by Rp 50')).toBeTruthy();
@@ -243,6 +248,46 @@ describe('Planning forms', () => {
     await fireEvent.press(screen.getByText('Date range'));
     expect(screen.getByText('Start date')).toBeTruthy();
     expect(screen.queryByText('Start Cycle')).toBeNull();
+    jest.useRealTimers();
+  });
+
+  it('shows a budget cycle by cycle and adjusts this one only', async () => {
+    const budget = { id: 'u1', category_id: null, group_id: 'g1', period_type: 'monthly_cycle', amount: 100, cycle_amount: 150, adjusted: true, paid_offset: 0, spent: 40, remaining: 110, state: 'active', start_date: '2026-10-01', end_date: null, target_name: 'Home', target_icon: '🏠', color: '#A5D8FF' };
+    const month = { cycle_month: '2026-11-01', start: '2026-11-01', end: '2026-11-30', current: true, amount: 150, adjusted: true, spent: 40 };
+    mockParams = { id: 'u1' };
+    api.listBudgets.mockResolvedValue([budget]);
+    api.budgetHistory.mockResolvedValue([month, { ...month, cycle_month: '2026-10-01', current: false, amount: 100, adjusted: false, spent: 130 }]);
+    await render(<BudgetDetailScreen />);
+    expect(await screen.findByText('Nov 2026')).toBeTruthy();
+    expect(screen.getByText('Rp 110 left')).toBeTruthy();
+    expect(screen.getByText('Over by Rp 30')).toBeTruthy();
+    expect(screen.getByText('Adjusted')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Adjust This Cycle' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/budget-adjust?id=u1');
+
+    await render(<BudgetAdjustScreen />);
+    expect(await screen.findByText('Normally Rp 100. The next cycle returns to it.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to Normal Amount' }));
+    await waitFor(() => expect(api.adjustBudget).toHaveBeenCalledWith('u1', null));
+  });
+
+  it('ends a running budget from Edit, and deletes only one that is not running', async () => {
+    jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+    const budget = { id: 'u1', category_id: null, group_id: 'g1', period_type: 'monthly_cycle', amount: 100, cycle_amount: 100, adjusted: false, paid_offset: 0, spent: 40, remaining: 60, state: 'active', start_date: '2026-10-01', end_date: null, target_name: 'Home', target_icon: '🏠', color: '#A5D8FF' };
+    mockParams = { id: 'u1' };
+    api.listBudgets.mockResolvedValue([budget]);
+    const running = await render(<BudgetFormScreen />);
+    expect(screen.queryByRole('button', { name: 'Delete Budget' })).toBeNull();
+    await fireEvent.press(await screen.findByRole('button', { name: 'End Budget' }));
+    expect(screen.getByText(/Nov 2026 becomes its last cycle, ending 30 Nov 2026/)).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'End Budget' }).at(-1)!);
+    await waitFor(() => expect(api.updateBudget).toHaveBeenCalledWith('u1', { end_date: '2026-11-30' }));
+    await running.unmount();
+
+    api.listBudgets.mockResolvedValue([{ ...budget, state: 'ended', end_date: '2026-10-31' }]);
+    await render(<BudgetFormScreen />);
+    expect(await screen.findByRole('button', { name: 'Delete Budget' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'End Budget' })).toBeNull();
     jest.useRealTimers();
   });
 

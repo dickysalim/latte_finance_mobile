@@ -16,10 +16,12 @@ type Props = {
   fallback: string;
   onDelete: () => Promise<void>;
   onDone: () => void;
+  /** The button in the panel, when what is asked is not a delete. */
+  confirm?: string;
 };
 
-/** A small link that asks again in a panel before deleting. */
-export function DeleteLink({ label, title, message, fallback, onDelete, onDone }: Props) {
+/** A small link that asks again in a panel before deleting or ending something. */
+export function DeleteLink({ label, title, message, fallback, onDelete, onDone, confirm = 'Delete' }: Props) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,6 +32,7 @@ export function DeleteLink({ label, title, message, fallback, onDelete, onDone }
     try {
       await onDelete();
       setConfirming(false);
+      setBusy(false);
       onDone();
     } catch (e) {
       setError(toFormProblem(e).message ?? fallback);
@@ -60,7 +63,7 @@ export function DeleteLink({ label, title, message, fallback, onDelete, onDone }
           <ThemedText variant="error" accessibilityRole={error ? 'alert' : undefined} style={styles.problem}>
             {error ?? ' '}
           </ThemedText>
-          <Button title="Delete" loading={busy} onPress={() => void remove()} />
+          <Button title={confirm} loading={busy} onPress={() => void remove()} />
           <Button title="Cancel" variant="ghost" onPress={() => setConfirming(false)} />
         </Sheet>
       ) : null}
