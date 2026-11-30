@@ -6,8 +6,8 @@ import { matches } from '@/lib/matches';
 import { floatingRow, palette, spacing } from '@/theme';
 import { GroupIcon } from './group-icon';
 import { PickerModal } from './picker-modal';
+import { SearchBar } from './search-bar';
 import { SelectBox } from './select-box';
-import { TextField } from './text-field';
 import { ThemedText } from './themed-text';
 
 /** The choice in the list that makes a group on the way. */
@@ -53,7 +53,7 @@ export function GroupSelect({ groups, value, onChange, error, allowNew = false }
         <PickerModal
           title="Choose Group"
           onClose={close}
-          top={<TextField label="Search groups" value={query} onChangeText={setQuery} placeholder="food, home" autoCapitalize="none" autoCorrect={false} />}
+          top={<SearchBar label="Search groups" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />}
         >
           {found.length === 0 ? (
             <ThemedText variant="caption" style={styles.none}>

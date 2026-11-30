@@ -10,13 +10,13 @@ import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { TypePill } from '@/components/type-pill';
 import { longDate } from '@/lib/calendar';
 import { isMoneyIn, kindOf } from '@/lib/history';
 import { formatRupiah } from '@/lib/money';
 import { displayName } from '@/lib/displayName';
-import { KINDS } from '@/lib/transactionKinds';
 import { useLoaded } from '@/lib/useLoaded';
-import { floatingRow, palette, radius, spacing } from '@/theme';
+import { floatingRow, palette, spacing } from '@/theme';
 
 type Data = { item: Transaction; createdBy: string };
 
@@ -56,7 +56,6 @@ export default function TransactionDetailScreen() {
 function Details({ item, createdBy }: Data) {
   const transfer = kindOf(item) === 'transfer';
   const incoming = isMoneyIn(item);
-  const tone = tones[transfer ? 'moved' : item.type.startsWith('adjust') ? 'adjusted' : incoming ? 'in' : 'out'];
   const yes = (value: boolean) => <ThemedText style={styles.value}>{value ? 'Yes' : 'No'}</ThemedText>;
   const text = (value: string) => <ThemedText style={styles.value}>{value}</ThemedText>;
   const withIcon = (icon: string | null, value: string) => (
@@ -67,14 +66,6 @@ function Details({ item, createdBy }: Data) {
   );
   const cards: [string, ReactNode][][] = [
     [
-      [
-        'Type',
-        <View key="pill" style={[styles.pill, { backgroundColor: tone.surface }]}>
-          <ThemedText variant="caption" style={{ color: tone.ink }}>
-            {KINDS[item.type]}
-          </ThemedText>
-        </View>,
-      ],
       ['Date', text(longDate(item.date))],
       ['Category', item.category_name ? withIcon(item.category_icon, item.category_name) : null],
       ['Group', item.group_name ? withIcon(item.group_icon, item.group_name) : null],
@@ -91,6 +82,9 @@ function Details({ item, createdBy }: Data) {
   ];
   return (
     <>
+      <View style={styles.type}>
+        <TypePill type={item.type} />
+      </View>
       <View style={styles.top}>
         <ThemedText variant="headline" style={styles.centered}>
           {item.name}
@@ -121,14 +115,8 @@ function Details({ item, createdBy }: Data) {
   );
 }
 
-const tones = {
-  in: { ink: palette.success, surface: palette.successSurface },
-  out: { ink: palette.error, surface: palette.errorSurface },
-  adjusted: { ink: palette.warning, surface: palette.warningSurface },
-  moved: { ink: palette.transfer, surface: palette.brandTint },
-};
-
 const styles = StyleSheet.create({
+  type: { alignItems: 'center' },
   top: { ...floatingRow, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.lg },
   centered: { textAlign: 'center' },
   amount: { marginTop: spacing.sm },
@@ -141,5 +129,4 @@ const styles = StyleSheet.create({
   value: { flex: 1, textAlign: 'right' },
   withIcon: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
   shrink: { flexShrink: 1 },
-  pill: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.full },
 });

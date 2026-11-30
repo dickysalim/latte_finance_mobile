@@ -5,8 +5,8 @@ import { matches } from '@/lib/matches';
 import { floatingRow, palette, spacing } from '@/theme';
 import { ChoicePills } from './choice-pills';
 import { PickerModal } from './picker-modal';
+import { SearchBar } from './search-bar';
 import { SelectBox } from './select-box';
-import { TextField } from './text-field';
 import { ThemedText } from './themed-text';
 
 export type Option = { id: string; label: string; icon?: ReactNode; group?: string; /** Shown at the end of the row, such as a balance. */ detail?: string; /** Shown under the row, such as a card's limit. */ more?: ReactNode };
@@ -65,7 +65,7 @@ export function OptionSelect({ label, noun = label.toLowerCase(), options, group
           top={
             <>
               {groups ? <ChoicePills options={groups} value={group ?? null} onChange={setPicked} /> : null}
-              <TextField label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
+              <SearchBar label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
             </>
           }
         >

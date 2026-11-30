@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { getSetting, listTransactionsBetween, onAccountsChanged, onCategoriesChanged, transactionSpan } from '@/api';
 import { useAuth } from '@/auth/provider';
@@ -11,6 +11,7 @@ import { HistoryList, type HistoryView } from '@/components/history-list';
 import { ChevronIcon, FilterIcon } from '@/components/icons';
 import { recentMonths, type MonthOption } from '@/components/month-slider';
 import { Notice } from '@/components/notice';
+import { SearchBar } from '@/components/search-bar';
 import { ThemedText } from '@/components/themed-text';
 import { cycleMonth, daysOn, fromIso, monthsOn } from '@/lib/calendar';
 import { householdToday } from '@/lib/dates';
@@ -167,15 +168,7 @@ export default function TransactionsScreen() {
       </View>
 
       <View style={styles.tools}>
-        <TextInput
-          accessibilityLabel="Search transactions"
-          placeholder="Search transactions"
-          placeholderTextColor={palette.textPlaceholder}
-          value={search}
-          onChangeText={(value) => setHistory({ search: value })}
-          maxLength={100}
-          style={styles.search}
-        />
+        <SearchBar label="Search transactions" value={search} onChangeText={(value) => setHistory({ search: value })} style={styles.search} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={count ? `Filters, ${count} on` : 'Filters'}
@@ -222,20 +215,7 @@ const styles = StyleSheet.create({
   in: { color: palette.success },
   out: { color: palette.error },
   tools: { flexDirection: 'row', gap: spacing.sm },
-  search: {
-    flex: 1,
-    minWidth: 0,
-    height: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: palette.borderStrong,
-    backgroundColor: palette.surface,
-    fontFamily: fontFamily.bodyMedium,
-    // 16 keeps mobile browsers from zooming in on focus.
-    fontSize: 16,
-    color: palette.textHeading,
-  },
+  search: { flex: 1 },
   filter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, minWidth: 44, height: 44, paddingHorizontal: spacing.sm, borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
   filterOn: { backgroundColor: palette.brand, borderColor: palette.brand },
   count: { fontFamily: fontFamily.bodySemiBold, fontSize: 13, color: palette.onBrand },
