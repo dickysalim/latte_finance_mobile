@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { onPlanningChanged } from '@/api';
 import { useLoaded } from '@/lib/useLoaded';
@@ -62,10 +62,14 @@ export function ListPage<T>({ title, add, load, empty, problem, children, pageSi
       ) : !items ? (
         <ActivityIndicator color={palette.brand} />
       ) : items.length === 0 ? (
-        <ThemedText variant="caption">{data?.length && tab ? tab.empty : data?.length && filter ? filter.empty : empty}</ThemedText>
+        <ThemedText variant="caption" style={styles.empty}>{data?.length && tab ? tab.empty : data?.length && filter ? filter.empty : empty}</ThemedText>
       ) : (
         children(items.slice(0, shown))
       )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  empty: { textAlign: 'center' },
+});

@@ -2,7 +2,18 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { listAccounts, listCardBills, listLoans, listRecurring, payCardBill, payLoan, payRecurring, type Account } from '@/api';
+import {
+  listAccounts,
+  listCardBills,
+  listLendBorrow,
+  listLoans,
+  listRecurring,
+  payCardBill,
+  payLendBorrow,
+  payLoan,
+  payRecurring,
+  type Account,
+} from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { DateField } from '@/components/date-field';
@@ -67,6 +78,23 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
       };
     }
   }
+  if (kind === 'debt') {
+    const [records, accounts] = await Promise.all([listLendBorrow(), listAccounts()]);
+    const item = records.find((r) => r.id === id);
+    if (item) {
+      const lent = item.direction === 'lend';
+      return {
+        title: lent ? 'Receive Payment' : 'Pay Back',
+        name: item.name,
+        note: `${item.person_name}, remaining ${formatRupiah(item.remaining)}`,
+        amount: item.remaining,
+        today,
+        income: lent,
+        from: { label: lent ? 'Receive into' : 'Pay from', accounts, initial: item.account_id },
+        pay: ({ amount, date, from_account_id }) => payLendBorrow(item.id, { amount, date, account_id: from_account_id }),
+      };
+    }
+  }
   if (kind === 'bill') {
     const [bills, accounts] = await Promise.all([listCardBills(), listAccounts()]);
     const item = bills.find((b) => b.id === id);
@@ -85,7 +113,7 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
   throw new Error('not found');
 }
 
-/** Pays a recurring bill, a loan term or a card bill, or receives a recurring income. */
+/** Pays a recurring bill, a loan term, a card bill or a borrowed amount, or receives an income or money lent. */
 export default function PayScreen() {
   const { kind, id } = useLocalSearchParams<{ kind?: string; id?: string }>();
   return (

@@ -7,6 +7,9 @@ import BudgetDetailScreen from '@/app/manage/budget-detail';
 import BudgetFormScreen from '@/app/manage/budget-form';
 import BudgetsScreen from '@/app/manage/budgets';
 import CardBillsScreen from '@/app/manage/cc-bills';
+import LendBorrowDetailScreen from '@/app/manage/lend-borrow-detail';
+import LendBorrowFormScreen from '@/app/manage/lend-borrow-form';
+import LendBorrowScreen from '@/app/manage/lend-borrow';
 import LoanFormScreen from '@/app/manage/loan-form';
 import LoansScreen from '@/app/manage/loans';
 import PayScreen from '@/app/manage/pay';
@@ -40,6 +43,11 @@ jest.mock('@/api', () => ({
   budgetHistory: jest.fn(),
   adjustBudget: jest.fn(),
   payRecurring: jest.fn(),
+  listLendBorrow: jest.fn(),
+  createLendBorrow: jest.fn(),
+  deleteLendBorrow: jest.fn(),
+  writeOffLendBorrow: jest.fn(),
+  reopenLendBorrow: jest.fn(),
 }));
 const api = jest.requireMock('@/api') as Record<string, jest.Mock>;
 
@@ -340,5 +348,48 @@ describe('Planning forms', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(api.payRecurring).toHaveBeenLastCalledWith('r1', { amount: 500, date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), account_id: 'a1' });
+  });
+});
+
+const owed = { id: 'd1', direction: 'lend', name: 'Car repair', person_name: 'Bob', description: '', amount: 1000, date: '2026-11-01', due_date: null, paid_offset: 0, account_id: 'a1', account_name: 'Bank', closed_date: null, paid: 0, remaining: 1000, state: 'open', overdue: false, recorded: true, payments: [] as object[] };
+
+describe('Lend & Borrow', () => {
+  it('lists open ones with a button to take a payment, and the rest under Inactive', async () => {
+    api.listLendBorrow.mockResolvedValue([owed, { ...owed, id: 'd2', name: 'Old', state: 'written_off', closed_date: '2026-10-02' }]);
+    await render(<LendBorrowScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Receive Car repair' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/pay?kind=debt&id=d1');
+    expect(screen.queryByText('Old')).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inactive' }));
+    expect(screen.getByText('Written off 2 Oct 2026')).toBeTruthy();
+  });
+
+  it('offers only Reopen on a written off one', async () => {
+    mockParams = { id: 'd1' };
+    api.listLendBorrow.mockResolvedValue([{ ...owed, state: 'written_off', closed_date: '2026-11-02' }]);
+    await render(<LendBorrowDetailScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Reopen' }));
+    expect(api.reopenLendBorrow).toHaveBeenCalledWith('d1');
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('adds one that moves the balance unless unticked', async () => {
+    await render(<LendBorrowFormScreen />);
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Borrowed' }));
+    expect(screen.queryByText('Already Paid Back (Rp)')).toBeNull();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Add it to the account balance' }));
+    expect(screen.getByText('Already Paid Back (Rp)')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('Enter who')).toBeTruthy();
+    expect(api.createLendBorrow).not.toHaveBeenCalled();
+  });
+
+  it('writes off from Edit, and allows Delete only while nothing is paid back', async () => {
+    mockParams = { id: 'd1' };
+    api.listLendBorrow.mockResolvedValue([{ ...owed, payments: [{ id: 'p1', date: '2026-11-03', amount: 100, account_name: 'Bank' }] }]);
+    await render(<LendBorrowFormScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Write Off' }));
+    expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+    expect(screen.getByText(/No balance changes/)).toBeTruthy();
   });
 });

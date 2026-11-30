@@ -119,6 +119,36 @@ export type BudgetInput = {
   paid_offset?: number;
 };
 
+/** Money lent to someone, or borrowed from someone. */
+export type LendBorrow = {
+  id: string;
+  direction: 'lend' | 'borrow';
+  /** What it was for. */
+  name: string;
+  person_name: string;
+  description: string;
+  amount: number;
+  date: string;
+  due_date: string | null;
+  /** Paid back before it was added here. */
+  paid_offset: number;
+  account_id: string;
+  account_name: string;
+  /** Set when written off. */
+  closed_date: string | null;
+  /** Everything paid back, the offset included. */
+  paid: number;
+  remaining: number;
+  state: 'open' | 'settled' | 'written_off';
+  overdue: boolean;
+  /** The money itself moved the account balance when it was added. */
+  recorded: boolean;
+  /** Paid back here, newest first. */
+  payments: { id: string; date: string; amount: number; account_name: string }[];
+};
+
+export type LendBorrowInput = Pick<LendBorrow, 'name' | 'person_name' | 'description' | 'amount' | 'date' | 'due_date' | 'paid_offset' | 'account_id'>;
+
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
@@ -133,7 +163,7 @@ async function change(path: string, body: Record<string, unknown>): Promise<void
   changed();
 }
 
-/** A payment also moves account balances. */
+/** A payment also moves account balances, and so can other changes to money. */
 async function pay(path: string, body: Record<string, unknown>): Promise<void> {
   await change(path, body);
   accountsChanged();
@@ -166,3 +196,12 @@ export const deleteBudget = (id: string) => change('/budget-delete', { id });
 export const budgetHistory = (id: string) => authedPost<{ months: BudgetMonth[] }>('/budget-history', { id }).then((r) => r.months);
 /** Sets the current cycle's amount only; null goes back to the budget's own. */
 export const adjustBudget = (id: string, amount: number | null) => change('/budget-adjust', { id, amount });
+
+export const listLendBorrow = () => authedPost<{ records: LendBorrow[] }>('/lend-borrow-list').then((r) => r.records);
+export const createLendBorrow = (input: LendBorrowInput & { direction: LendBorrow['direction']; record_transaction: boolean }) =>
+  pay('/lend-borrow-create', input);
+export const updateLendBorrow = (id: string, input: LendBorrowInput) => pay('/lend-borrow-update', { id, ...input });
+export const deleteLendBorrow = (id: string) => pay('/lend-borrow-delete', { id });
+export const payLendBorrow = (id: string, input: { amount: number; date: string; account_id: string }) => pay('/lend-borrow-pay', { id, ...input });
+export const writeOffLendBorrow = (id: string) => change('/lend-borrow-write-off', { id });
+export const reopenLendBorrow = (id: string) => change('/lend-borrow-reopen', { id });
