@@ -32,6 +32,14 @@ export function PlusIcon({ color, size = 24 }: IconProps) {
   );
 }
 
+export function FilterIcon({ color, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 6h16M7 12h10M10 18h4" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
 export function SwapIcon({ color, size = 20 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

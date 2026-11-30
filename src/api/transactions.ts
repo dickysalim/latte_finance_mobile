@@ -30,6 +30,16 @@ export type Transaction = Entry & {
   account_name: string;
   /** The other side of a transfer. */
   other_account_name: string | null;
+  other_account_id: string | null;
+  category_id: string | null;
+  group_id: string | null;
+  group_name: string | null;
+  group_icon: string | null;
+  created_by: string;
+  /** Months, 0 when not an installment. */
+  installment_term: number;
+  flagged: boolean;
+  exclude_from_pnl: boolean;
 };
 
 export async function createTransaction(input: NewTransaction): Promise<void> {
@@ -45,3 +55,25 @@ export async function createTransfer(input: NewTransfer): Promise<void> {
 /** Newest first. A transfer is one line. */
 export const listTransactions = (limit: number) =>
   authedPost<{ transactions: Transaction[] }>('/transaction-list', { limit }).then((r) => r.transactions);
+
+type Page = { transactions: Transaction[]; total: number };
+const PAGE = 100;
+const page = (body: Record<string, unknown>) => authedPost<Page>('/transaction-list', body);
+
+/** Every transaction from `from` to `to`, newest first, read a page at a time. */
+export async function listTransactionsBetween(from: string, to: string): Promise<Transaction[]> {
+  const all: Transaction[] = [];
+  for (;;) {
+    const { transactions, total } = await page({ from, to, limit: PAGE, offset: all.length });
+    all.push(...transactions);
+    if (all.length >= total || transactions.length === 0) return all;
+  }
+}
+
+/** The dates of the first and the latest transaction, or null when there is none. */
+export async function transactionSpan(): Promise<{ first: string; last: string } | null> {
+  const newest = await page({ limit: 1 });
+  if (!newest.total) return null;
+  const oldest = await page({ limit: 1, offset: newest.total - 1 });
+  return { first: oldest.transactions[0]!.date, last: newest.transactions[0]!.date };
+}
