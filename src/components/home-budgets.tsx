@@ -1,4 +1,4 @@
-import { type Href } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 
 import { getSetting, listBudgets } from '@/api';
 import { BudgetCard, type BudgetRow } from './budget-card';
@@ -11,6 +11,9 @@ async function load(date?: string): Promise<BudgetRow[]> {
 
 /** The monthly budgets of the cycle holding `date` (the current one when left out), on Home. */
 export function HomeBudgets({ date }: { date?: string }) {
+  const router = useRouter();
+  // On Home a budget opens what was spent on it that cycle.
+  const open = (id: string) => router.push(`/manage/budget-transactions?id=${id}${date ? `&date=${date}` : ''}` as Href);
   return (
     <HomeList
       title="Budgets"
@@ -20,7 +23,7 @@ export function HomeBudgets({ date }: { date?: string }) {
       empty={date ? 'No budgets that month' : 'No budgets yet'}
       hint="Your monthly budgets will show up here."
     >
-      {(b) => <BudgetCard key={b.id} item={b} />}
+      {(b) => <BudgetCard key={b.id} item={b} onPress={() => open(b.id)} />}
     </HomeList>
   );
 }

@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { listTransactions, onAccountsChanged, type Transaction } from '@/api';
 import { longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
+import { useOpenTransaction } from '@/lib/openTransaction';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, radius, spacing } from '@/theme';
 import { Button } from './button';
@@ -15,7 +16,7 @@ import { ThemedText } from './themed-text';
 const STEP = 8;
 const MONEY_IN = new Set<Transaction['type']>(['income', 'adjust_up', 'debt_in']);
 
-/** The latest transactions of the household, or those of a past cycle, on Home. Read only. */
+/** The latest transactions of the household, or those of a past cycle, on Home. */
 export function RecentTransactions({ span }: { span?: { from: string; to: string } }) {
   const key = span?.from ?? '';
   // How many are shown, starting over on another cycle.
@@ -36,7 +37,7 @@ export function RecentTransactions({ span }: { span?: { from: string; to: string
     <View style={styles.section}>
       <ThemedText variant="headline">Recent Transactions</ThemedText>
       {data.slice(0, count).map((t) => (
-        <Row key={t.id} item={t} />
+        <TransactionRow key={t.id} item={t} />
       ))}
       {data.length > count ? (
         <Button
@@ -53,14 +54,16 @@ export function RecentTransactions({ span }: { span?: { from: string; to: string
   );
 }
 
-function Row({ item }: { item: Transaction }) {
+/** One transaction. Tapping it opens it. */
+export function TransactionRow({ item }: { item: Transaction }) {
+  const open = useOpenTransaction();
   const transfer = item.type === 'transfer_out' || item.type === 'transfer_in';
   const incoming = MONEY_IN.has(item.type);
   // A transfer, an adjustment or a lend and borrow movement has no category: its kind stands in.
   const headline = transfer ? 'Transfer' : (item.category_name ?? (item.type.startsWith('debt') ? 'Lend & Borrow' : 'Adjustment'));
   const account = transfer ? `${item.account_name} to ${item.other_account_name}` : item.account_name;
   return (
-    <View style={styles.row}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${item.name}`} onPress={() => open(item)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       {item.category_icon && item.group_color ? (
         <GroupIcon icon={item.category_icon} color={item.group_color} />
       ) : (
@@ -83,12 +86,13 @@ function Row({ item }: { item: Transaction }) {
         {transfer ? '' : incoming ? '+' : '-'}
         {formatRupiah(item.amount)}
       </ThemedText>
-    </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   section: { gap: spacing.sm },
+  pressed: { opacity: 0.8 },
   row: { ...floatingRow, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md },
   value: { marginLeft: 'auto', flexShrink: 0 },
   plain: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.brandTint },

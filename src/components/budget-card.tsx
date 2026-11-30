@@ -14,7 +14,7 @@ export type BudgetRow = Budget & { startDay: number };
 const cycleName = (date: string, b: BudgetRow) => monthName(cycleMonth(date, b.startDay));
 
 /** One budget, on its own page and on Home. */
-export function BudgetCard({ item: b }: { item: BudgetRow }) {
+export function BudgetCard({ item: b, onPress }: { item: BudgetRow; /** Instead of opening the budget. */ onPress?: () => void }) {
   const router = useRouter();
   const over = b.remaining < 0;
   return (
@@ -35,7 +35,7 @@ export function BudgetCard({ item: b }: { item: BudgetRow }) {
       progress={{ left: `Spent ${formatRupiah(b.spent)} / ${formatRupiah(b.cycle_amount)}`, right: b.adjusted ? 'Adjusted' : '' }}
       status={budgetPeriod(b, b.startDay)}
       editLabel={`Open budget ${b.target_name}`}
-      onEdit={() => router.push(`/manage/budget-detail?id=${b.id}` as Href)}
+      onEdit={onPress ?? (() => router.push(`/manage/budget-detail?id=${b.id}` as Href))}
     />
   );
 }

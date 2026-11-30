@@ -5,6 +5,7 @@ import type { Transaction } from '@/api';
 import { longDate } from '@/lib/calendar';
 import { breakdown, byDay, byGroup, isMoneyIn, kindOf, totals } from '@/lib/history';
 import { formatRupiah } from '@/lib/money';
+import { useOpenTransaction } from '@/lib/openTransaction';
 import { floatingRow, palette, radius, spacing } from '@/theme';
 import { GroupIcon } from './group-icon';
 import { ChevronIcon, SwapIcon } from './icons';
@@ -120,12 +121,13 @@ function Head({ title, count, children }: { title: string; count: number; childr
 }
 
 function Row({ item, dated }: { item: Transaction; dated?: boolean }) {
+  const open = useOpenTransaction();
   const transfer = kindOf(item) === 'transfer';
   const incoming = isMoneyIn(item);
   const where = transfer ? `${item.account_name} to ${item.other_account_name}` : [item.category_name, item.account_name].filter(Boolean).join(' · ');
   const notes = [dated ? longDate(item.date) : '', item.installment_term ? `${item.installment_term} months` : '', item.exclude_from_pnl ? 'Hidden from calculations' : ''].filter(Boolean).join(' · ');
   return (
-    <View style={styles.row}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${item.name}`} onPress={() => open(item)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       {item.category_icon && item.group_color ? (
         <GroupIcon icon={item.category_icon} color={item.group_color} size={36} />
       ) : (
@@ -152,7 +154,7 @@ function Row({ item, dated }: { item: Transaction; dated?: boolean }) {
         {transfer ? '' : incoming ? '+' : '-'}
         {formatRupiah(item.amount)}
       </ThemedText>
-    </View>
+    </Pressable>
   );
 }
 
@@ -169,5 +171,6 @@ const styles = StyleSheet.create({
   text: { flex: 1 },
   in: { color: palette.success },
   out: { color: palette.error },
+  pressed: { opacity: 0.8 },
   none: { textAlign: 'center', paddingVertical: spacing.lg },
 });

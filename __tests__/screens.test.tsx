@@ -19,6 +19,9 @@ import CategoriesScreen from '@/app/manage/categories';
 import NewCategoryScreen from '@/app/manage/category-new';
 import EditCategoryScreen from '@/app/manage/category-edit';
 import EditGroupScreen from '@/app/manage/group-edit';
+import EditTransactionScreen from '@/app/transaction-edit';
+import TransactionDetailScreen from '@/app/transaction-detail';
+import BudgetTransactionsScreen from '@/app/manage/budget-transactions';
 
 const mockReload = jest.fn();
 const mockSignOut = jest.fn();
@@ -30,13 +33,14 @@ jest.mock('@/auth/provider', () => ({
 }));
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+const mockDismiss = jest.fn();
 const mockReplace = jest.fn();
 let mockHistory = true;
 let mockPath = '/';
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace, canGoBack: () => mockHistory }),
+  useRouter: () => ({ canDismiss: () => true, dismiss: mockDismiss, push: mockPush, back: mockBack, replace: mockReplace, canGoBack: () => mockHistory }),
   usePathname: () => mockPath,
   useLocalSearchParams: () => mockParams,
   useFocusEffect: () => {},
@@ -46,10 +50,10 @@ let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
+  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
+const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -207,6 +211,61 @@ describe('Home month slider', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: /^Month / })[0]);
     expect(selectedMonth()).toBe(0);
     expect(screen.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true);
+  });
+});
+
+describe('Budget transactions', () => {
+  it('lists only what the cycle counted on the budget', async () => {
+    mockParams = { id: 'b1' };
+    api.listBudgets.mockResolvedValue([
+      { id: 'b1', category_id: null, group_id: 'g1', period_type: 'monthly_cycle', start_date: '2026-01-01', end_date: null, amount: 100, paid_offset: 0, state: 'active', target_name: 'Food', target_icon: '🍜', color: '#888888', cycle_amount: 100, adjusted: false, spent: 10, remaining: 90 },
+    ]);
+    api.budgetHistory.mockResolvedValue([{ cycle_month: '2026-11-01', start: '2026-11-01', end: '2026-11-30', current: true, amount: 100, adjusted: false, spent: 10 }]);
+    const row = (id: string, extra: object) => ({ id, date: '2026-11-02', name: id, amount: 10, type: 'expense', group_id: 'g1', category_id: 'c1', category_name: 'Lunch', account_name: 'Cash', exclude_from_pnl: false, ...extra });
+    api.listTransactionsBetween.mockResolvedValue([row('Counted', {}), row('Hidden', { exclude_from_pnl: true }), row('Elsewhere', { group_id: 'g2' }), row('Refund', { type: 'income' })]);
+    await render(<BudgetTransactionsScreen />);
+    expect(await screen.findByText('Counted')).toBeTruthy();
+    for (const name of ['Hidden', 'Elsewhere', 'Refund']) expect(screen.queryByText(name)).toBeNull();
+    expect(api.listTransactionsBetween).toHaveBeenCalledWith('2026-11-01', '2026-11-30');
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Counted' }));
+    expect(mockPush).toHaveBeenCalledWith('/transaction-detail?id=Counted');
+  });
+});
+
+describe('Transaction details', () => {
+  it('shows the transaction, with Edit', async () => {
+    mockParams = { id: 't1' };
+    api.listMembers.mockResolvedValue([{ user_id: 'u1', name: 'alice' }]);
+    api.getTransaction.mockResolvedValue(
+      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: 'With Bob', amount: 100, category_name: 'Food', group_name: 'Daily', account_name: 'Cash', created_via_solms: true, created_by: 'u1', installment_term: 0, flagged: false, exclude_from_pnl: false },
+    );
+    await render(<TransactionDetailScreen />);
+    for (const text of ['Lunch', 'With Bob', 'Expense', 'Food', 'Daily', 'Cash', 'Alice', 'Created via Solms']) expect(await screen.findByText(text)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
+    expect(mockPush).toHaveBeenCalledWith('/transaction-edit?id=t1');
+  });
+});
+
+describe('Edit transaction', () => {
+  it('sends only what changed', async () => {
+    mockParams = { id: 't1' };
+    api.listCategories.mockResolvedValue([]);
+    api.getTransaction.mockResolvedValue(
+      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: '', amount: 100, category_id: 'c1', account_id: 'a1', installment_term: 0, flagged: false, exclude_from_pnl: false },
+    );
+    api.updateTransaction.mockResolvedValue(undefined);
+    await render(<EditTransactionScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Dinner');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(api.updateTransaction).toHaveBeenCalledWith('t1', { name: 'Dinner' }));
+
+    // Deleting asks again first.
+    api.deleteTransaction.mockResolvedValue(undefined);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete Transaction' }));
+    expect(api.deleteTransaction).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(api.deleteTransaction).toHaveBeenCalledWith('t1'));
+    await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith(2));
   });
 });
 

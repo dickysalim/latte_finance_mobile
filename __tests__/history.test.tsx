@@ -50,6 +50,7 @@ const row = (over: Partial<Transaction>): Transaction => ({
   installment_term: 0,
   flagged: false,
   exclude_from_pnl: false,
+  created_via_solms: false,
   ...over,
 });
 

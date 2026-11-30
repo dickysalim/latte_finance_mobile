@@ -40,6 +40,7 @@ export type Transaction = Entry & {
   installment_term: number;
   flagged: boolean;
   exclude_from_pnl: boolean;
+  created_via_solms: boolean;
 };
 
 export async function createTransaction(input: NewTransaction): Promise<void> {
@@ -49,6 +50,19 @@ export async function createTransaction(input: NewTransaction): Promise<void> {
 
 export async function createTransfer(input: NewTransfer): Promise<void> {
   await authedPost('/transfer-create', input);
+  accountsChanged();
+}
+
+/** Only what is to change. */
+export type TransactionChange = Partial<Entry & Pick<NewTransaction, 'category_id' | 'account_id' | 'installment_term' | 'flagged' | 'exclude_from_pnl'>>;
+
+export async function updateTransaction(id: string, change: TransactionChange): Promise<void> {
+  await authedPost('/transaction-update', { id, ...change });
+  accountsChanged();
+}
+
+export async function deleteTransaction(id: string): Promise<void> {
+  await authedPost('/transaction-delete', { id });
   accountsChanged();
 }
 
@@ -75,6 +89,9 @@ export async function listTransactionsBetween(from: string, to: string): Promise
     if (all.length >= total || transactions.length === 0) return all;
   }
 }
+
+/** One transaction, or null when it is not there. */
+export const getTransaction = async (id: string): Promise<Transaction | null> => (await page({ id, limit: 1 })).transactions[0] ?? null;
 
 /** The dates of the first and the latest transaction, or null when there is none. */
 export async function transactionSpan(): Promise<{ first: string; last: string } | null> {
