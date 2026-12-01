@@ -1,4 +1,5 @@
-import { usePathname, useRouter, type Href } from 'expo-router';
+import { usePathname, type Href } from 'expo-router';
+import { useRouter } from '@/lib/useRouter';
 
 /** The page above this one, for when there is no history to return to. */
 function parentOf(path: string): string {

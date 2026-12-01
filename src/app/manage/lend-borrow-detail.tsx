@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { DIRECTION, lendBorrowStatus } from '@/lib/lendBorrow';
 import { formatRupiah } from '@/lib/money';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 /** One thing lent or borrowed: where it stands and what was paid back. */
 export default function LendBorrowDetailScreen() {

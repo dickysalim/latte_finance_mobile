@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -18,6 +18,7 @@ import { toFormProblem } from '@/lib/errors';
 import { useCategories } from '@/lib/useCategories';
 import { useGoBack } from '@/lib/useGoBack';
 import { floatingRow, palette, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 /** Edit Group (story 18): its name, icon and circle colour, which its categories share. Its categories open from here too. */
 export default function EditGroupScreen() {

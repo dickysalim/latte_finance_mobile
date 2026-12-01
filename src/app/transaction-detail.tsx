@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -17,6 +17,7 @@ import { formatRupiah } from '@/lib/money';
 import { displayName } from '@/lib/displayName';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 type Data = { item: Transaction; createdBy: string };
 

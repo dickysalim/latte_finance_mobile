@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -22,6 +22,7 @@ import { cycleMonth, cycleName, daysOn, longDate, monthsOn } from '@/lib/calenda
 import { householdToday } from '@/lib/dates';
 import { useGoBack } from '@/lib/useGoBack';
 import { useSubmit } from '@/lib/useSubmit';
+import { useRouter } from '@/lib/useRouter';
 
 const TARGETS = [
   { value: 'group', label: 'Group' },

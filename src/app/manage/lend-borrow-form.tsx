@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import {
@@ -31,6 +31,7 @@ import { householdToday } from '@/lib/dates';
 import { formatRupiah } from '@/lib/money';
 import { useGoBack } from '@/lib/useGoBack';
 import { useSubmit } from '@/lib/useSubmit';
+import { useRouter } from '@/lib/useRouter';
 
 type Data = { accounts: Account[]; item?: LendBorrow; today: string };
 

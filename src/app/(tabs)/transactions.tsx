@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -20,6 +20,7 @@ import { applyFilters, filterCount, totals } from '@/lib/history';
 import { setHistory, useHistory, useHouseholdHistory } from '@/lib/historyStore';
 import { formatRupiah } from '@/lib/money';
 import { fontFamily, floatingRow, palette, radius, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 const VIEWS = [
   { value: 'daily', label: 'Daily' },

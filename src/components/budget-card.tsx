@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 
 import type { Budget } from '@/api';
 import { budgetPeriod } from '@/lib/budget';
@@ -6,6 +6,7 @@ import { cycleMonth, cycleName, longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 import { GroupIcon } from './group-icon';
 import { PlanCard } from './plan-card';
+import { useRouter } from '@/lib/useRouter';
 
 /** A budget with the household's cycle start day, which names its cycles. */
 export type BudgetRow = Budget & { startDay: number };

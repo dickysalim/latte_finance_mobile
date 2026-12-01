@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { listCategories, onCategoriesChanged, type CategoryGroup } from '@/api';
@@ -14,6 +14,7 @@ import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { floatingRow, palette, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 const TYPES = [
   { value: 'expense', label: 'Expense' },

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { resendVerification, verifyEmail } from '@/api';
@@ -13,6 +13,7 @@ import { ThemedText } from '@/components/themed-text';
 import { toFormProblem } from '@/lib/errors';
 import { useCountdown } from '@/lib/use-countdown';
 import { clean } from '@/lib/validation';
+import { useRouter } from '@/lib/useRouter';
 
 /**
  * APP_URL/verify?token=... from the verification email.

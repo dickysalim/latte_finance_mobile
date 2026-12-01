@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { useRouter, useSegments, type Href } from 'expo-router';
+import { useSegments, type Href } from 'expo-router';
 import { Stack } from 'expo-router/js-stack';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -9,10 +9,14 @@ import { AuthProvider, useAuth, type AuthStatus } from '@/auth/provider';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
+import { installPageTransitions, pageTransitionsOn } from '@/lib/pageTransitions';
 import { pageSpec } from '@/lib/transitions';
 import { fontAssets, palette } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 void SplashScreen.preventAutoHideAsync();
+// Before any navigation happens.
+installPageTransitions();
 
 /** Pages anyone may open, signed in or not: the emailed links. */
 const PUBLIC_ROUTES = new Set(['verify', 'invite']);
@@ -70,7 +74,8 @@ function Gate() {
         screenOptions={{
           headerShown: false,
           // A new screen slides in from the right; going back slides it out to the right, on every platform including web.
-          animation: 'slide_from_right',
+          // Web with View Transitions: the browser slides pages (lib/pageTransitions), so the stack does not.
+          animation: pageTransitionsOn ? 'none' : 'slide_from_right',
           transitionSpec: pageSpec,
           // The page only slides: nothing dims behind it.
           cardOverlayEnabled: false,

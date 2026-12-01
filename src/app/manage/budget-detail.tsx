@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { budgetHistory, getSetting, listBudgets, onPlanningChanged, type Budget, type BudgetMonth } from '@/api';
@@ -15,6 +15,7 @@ import { cycleName, longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 type Data = { item: Budget; months: BudgetMonth[]; startDay: number };
 

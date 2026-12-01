@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -19,6 +19,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { TypePill } from '@/components/type-pill';
 import { useSubmit } from '@/lib/useSubmit';
+import { useRouter } from '@/lib/useRouter';
 
 type Data = { item: Transaction; accounts: Account[]; groups: CategoryGroup[] };
 

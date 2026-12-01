@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import type { CardBill } from '@/api';
@@ -8,6 +8,7 @@ import { billDueDate, billMinimumSettled } from '@/lib/settlement';
 import { palette, radius } from '@/theme';
 import { MenuIcon } from './menu-icon';
 import { PlanCard } from './plan-card';
+import { useRouter } from '@/lib/useRouter';
 
 /** One card bill, on its own page and on Home. */
 export function BillCard({ item: b, today }: { item: CardBill; today: string }) {

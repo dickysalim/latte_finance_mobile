@@ -3,7 +3,9 @@ import { useEffect, useState, type ComponentProps, type ReactElement } from 'rea
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { nativeDriver } from '@/lib/nativeDriver';
+import { slideToTab } from '@/lib/pageTransitions';
 import { useTyping } from '@/lib/useTyping';
+import { cssTransition, web } from '@/lib/webMotion';
 import { fontFamily, maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
 import { ChatIcon, GearIcon, HomeIcon, ReceiptIcon, WalletIcon } from './icons';
 import { ThemedText } from './themed-text';
@@ -38,31 +40,47 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
   const featured = !!items[state.routes[state.index]!.name]?.featured;
 
   useEffect(() => {
+    if (web) {
+      const done = typing ? setTimeout(() => setGone(true), motion.quick) : undefined;
+      return () => clearTimeout(done);
+    }
     const run = Animated.timing(away, { toValue: typing ? 1 : 0, duration: motion.quick, useNativeDriver: nativeDriver });
     run.start(({ finished }) => finished && typing && setGone(true));
     return () => run.stop();
   }, [typing, away]);
 
   useEffect(() => {
-    Animated.timing(at, { toValue: state.index, duration: motion.quick, useNativeDriver: nativeDriver }).start();
+    if (!web) Animated.timing(at, { toValue: state.index, duration: motion.quick, useNativeDriver: nativeDriver }).start();
   }, [state.index, at]);
 
-  function open(key: string, focused: boolean) {
+  function open(key: string, name: string, focused: boolean) {
     const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
-    if (!focused && !event.defaultPrevented) navigateToTab(key);
+    if (!focused && !event.defaultPrevented) slideToTab(name === 'index' ? '/' : `/${name}`, () => navigateToTab(key));
   }
 
   if (typing && gone) return null;
 
-  const drop = away.interpolate({ inputRange: [0, 1], outputRange: [0, bottom + TAB_BAR_ROOM] });
+  const hidden = bottom + TAB_BAR_ROOM;
+  const first = spacing.xs + (slot - TILE) / 2;
+  const drop = web
+    ? [cssTransition(motion.quick), { transform: [{ translateY: typing ? hidden : 0 }] }]
+    : { transform: [{ translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, hidden] }) }] };
+  const tile = web
+    ? [cssTransition(motion.quick), { transform: [{ translateX: first + state.index * slot }] }]
+    : { transform: [{ translateX: Animated.add(first, Animated.multiply(at, slot)) }] };
   return (
-    <Animated.View pointerEvents={typing ? 'none' : 'box-none'} style={[styles.wrap, { bottom, transform: [{ translateY: drop }] }]}>
+    <Animated.View
+      pointerEvents={typing ? 'none' : 'box-none'}
+      style={[styles.wrap, { bottom }, drop]}
+      // Lets a tab slide keep the bar still (web).
+      {...(web ? { dataSet: { vt: 'navbar' } } : null)}
+    >
       <View style={styles.bar} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {slot ? (
           // Behind the items. The Solms circle is its own mark, so the tile fades out under it.
           <Animated.View
             pointerEvents="none"
-            style={[styles.slider, featured && styles.sliderOff, { transform: [{ translateX: Animated.add(spacing.xs + (slot - TILE) / 2, Animated.multiply(at, slot)) }] }]}
+            style={[styles.slider, featured && styles.sliderOff, tile]}
           />
         ) : null}
         {state.routes.map((route, index) => {
@@ -76,7 +94,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
               accessibilityRole="tab"
               accessibilityLabel={item.label}
               accessibilityState={{ selected: focused }}
-              onPress={() => open(route.key, focused)}
+              onPress={() => open(route.key, route.name, focused)}
               style={({ pressed }) => [styles.slot, pressed && styles.pressed]}
             >
               {item.featured ? (

@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { googleLogin, googleSignUp, signUp } from '@/api';
@@ -19,6 +19,7 @@ import { ThemedText } from '@/components/themed-text';
 import { toFormProblem } from '@/lib/errors';
 import { checkProfile, clean, limits, validation, type FieldErrors, type ProfileField } from '@/lib/validation';
 import { useFields } from '@/lib/useFields';
+import { useRouter } from '@/lib/useRouter';
 
 type Field = 'email' | ProfileField;
 

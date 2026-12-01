@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { listAccounts, onAccountsChanged, type Account, type AccountType } from '@/api';
@@ -10,6 +10,7 @@ import { Pager } from '@/components/pager';
 import { PanelHeader } from '@/components/panel-header';
 import { ThemedText } from '@/components/themed-text';
 import { fontFamily, palette, radius, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 const TABS: { type: AccountType; label: string; empty: string }[] = [
   { type: 'bank_account', label: 'Balance', empty: 'No bank accounts yet' },

@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
@@ -19,6 +19,7 @@ import { useFields } from '@/lib/useFields';
 import { toFormProblem } from '@/lib/errors';
 import { palette, spacing } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
+import { useRouter } from '@/lib/useRouter';
 
 /** Edit Account (stories 17 and 36): name, icon and the facts of the type, and deleting. The balance is changed on its own page. */
 export default function EditAccountScreen() {

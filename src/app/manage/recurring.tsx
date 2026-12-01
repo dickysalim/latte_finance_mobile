@@ -1,8 +1,9 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 
 import { listRecurring, type Recurring } from '@/api';
 import { ListPage } from '@/components/list-page';
 import { RecurringCard } from '@/components/recurring-card';
+import { useRouter } from '@/lib/useRouter';
 
 // Inactive: not started yet, or ended.
 const TABS = [

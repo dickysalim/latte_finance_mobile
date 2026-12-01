@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/provider';
@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { displayName, householdLabel } from '@/lib/displayName';
 import { EDIT_MENU, HOUSEHOLD_MENU } from '@/lib/householdMenu';
 import { fontFamily, palette, radius, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 /** Config (story 57): who is signed in, what the household manages, editing your profile and the household settings, and Log out. */
 export default function ConfigScreen() {

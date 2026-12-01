@@ -1,8 +1,9 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 
 import { getSetting, listBudgets } from '@/api';
 import { BudgetCard, type BudgetRow } from './budget-card';
 import { HomeList } from './home-list';
+import { useRouter } from '@/lib/useRouter';
 
 async function load(date?: string): Promise<BudgetRow[]> {
   const [budgets, { cycle_start_day: startDay }] = await Promise.all([listBudgets(date), getSetting()]);

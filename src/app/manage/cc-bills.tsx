@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import { cycleKey, keyMonth, pickCycle, usePickedCycle } from '@/lib/cycleStore'
 import { householdToday } from '@/lib/dates';
 import { billDueDate } from '@/lib/settlement';
 import { spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 // The picker reaches at least this far back, and further when a bill does. Ahead, it ends at the current cycle
 // unless a bill already entered falls due later.

@@ -1,8 +1,9 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 
 import { getSetting, listBudgets } from '@/api';
 import { BudgetCard, type BudgetRow } from '@/components/budget-card';
 import { ListPage } from '@/components/list-page';
+import { useRouter } from '@/lib/useRouter';
 
 // Inactive: not started yet, or ended.
 const TABS = [

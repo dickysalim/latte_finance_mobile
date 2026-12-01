@@ -1,10 +1,11 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { floatingRow, palette, radius, spacing } from '@/theme';
 import { ChevronIcon } from './icons';
 import { ThemedText } from './themed-text';
+import { useRouter } from '@/lib/useRouter';
 
 /** One floating card of rows, each opening its page under /manage. A row may have an icon in front. */
 export function MenuList<K extends string>({ items, icon }: { items: readonly { key: K; label: string }[]; icon?: (key: K) => ReactNode }) {

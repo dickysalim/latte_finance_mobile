@@ -1,10 +1,11 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 
 import type { Recurring } from '@/api';
 import { longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
 import { GroupIcon } from './group-icon';
 import { PlanCard } from './plan-card';
+import { useRouter } from '@/lib/useRouter';
 
 /** One recurring, on its own page and on Home. */
 export function RecurringCard({ item: r }: { item: Recurring }) {

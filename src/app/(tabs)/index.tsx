@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
@@ -18,6 +18,7 @@ import { cycleFigures } from '@/lib/netHistory';
 import { netTotals } from '@/lib/netTotals';
 import { useLoaded } from '@/lib/useLoaded';
 import { palette, radius } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 /** The slider reaches at least this many months back from the current cycle, further when the picked one is older. */
 const MONTH_COUNT = 12;

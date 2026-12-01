@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 
 import { inviteSignUp, login } from '@/api';
@@ -14,6 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { toFormProblem } from '@/lib/errors';
 import { checkProfile, type ProfileField } from '@/lib/validation';
 import { useFields } from '@/lib/useFields';
+import { useRouter } from '@/lib/useRouter';
 
 /**
  * APP_URL/invite?token=... from the invite email, for a person with no account yet.

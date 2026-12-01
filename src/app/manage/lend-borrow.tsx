@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 
 import { listLendBorrow, type LendBorrow } from '@/api';
 import { GroupIcon } from '@/components/group-icon';
@@ -6,6 +6,7 @@ import { ListPage } from '@/components/list-page';
 import { PlanCard } from '@/components/plan-card';
 import { DIRECTION, lendBorrowStatus } from '@/lib/lendBorrow';
 import { formatRupiah } from '@/lib/money';
+import { useRouter } from '@/lib/useRouter';
 
 // Inactive: settled or written off.
 const TABS = [

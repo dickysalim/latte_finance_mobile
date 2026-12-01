@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { nativeDriver } from '@/lib/nativeDriver';
 import { pageSpec } from '@/lib/transitions';
+import { web } from '@/lib/webMotion';
 import { palette, spacing, roundButton } from '@/theme';
 import { ChevronIcon } from './icons';
 import { PanelHeader } from './panel-header';
@@ -29,7 +30,22 @@ export function PickerModal({ open, title, onClose, top, children }: Props) {
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
 
+  const page = useRef<View>(null);
+  useLayoutEffect(() => {
+    if (!web || !mounted) return;
+    const node = page.current as unknown as HTMLElement | null;
+    const away = { transform: 'translateX(100%)' };
+    const there = { transform: 'translateX(0)' };
+    const run = node?.animate?.(open ? [away, there] : [there, away], { duration: pageSpec.open.config.duration, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+    if (!open) {
+      if (run) run.onfinish = () => setMounted(false);
+      else setMounted(false);
+    }
+    return () => run?.cancel();
+  }, [open, mounted]);
+
   useEffect(() => {
+    if (web) return;
     const run = Animated.timing(shown, { toValue: open ? 1 : 0, ...pageSpec.open.config, useNativeDriver: nativeDriver });
     run.start(({ finished }) => finished && !open && setMounted(false));
     return () => run.stop();
@@ -39,7 +55,7 @@ export function PickerModal({ open, title, onClose, top, children }: Props) {
   const translateX = shown.interpolate({ inputRange: [0, 1], outputRange: [width, 0] });
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
-      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[styles.page, { transform: [{ translateX }] }]}>
+      <Animated.View ref={page as never} pointerEvents={open ? 'auto' : 'none'} style={[styles.page, !web && { transform: [{ translateX }] }]}>
         <SafeAreaView style={styles.panel}>
           <View style={styles.header}>
             <PanelHeader

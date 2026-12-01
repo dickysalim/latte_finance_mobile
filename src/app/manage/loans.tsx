@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 
 import { listLoans } from '@/api';
 import { GroupIcon } from '@/components/group-icon';
@@ -6,6 +6,7 @@ import { ListPage } from '@/components/list-page';
 import { PlanCard } from '@/components/plan-card';
 import { longDate } from '@/lib/calendar';
 import { formatRupiah, formatRupiahShort } from '@/lib/money';
+import { useRouter } from '@/lib/useRouter';
 
 /** Loan (story 31): instalment loans, how many terms are paid and when each one ends. */
 export default function LoansScreen() {

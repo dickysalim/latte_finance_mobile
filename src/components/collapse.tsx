@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, View } from 'react-native';
 
 import { nativeDriver } from '@/lib/nativeDriver';
+import { cssTransition, web } from '@/lib/webMotion';
 import { motion, palette } from '@/theme';
 import { ChevronIcon } from './icons';
 
@@ -47,10 +48,13 @@ export function Collapse({ open, children }: { open: boolean; children: () => Re
 export function TurningChevron({ open, size }: { open: boolean; size: number }) {
   const [turn] = useState(() => new Animated.Value(open ? 1 : 0));
   useEffect(() => {
-    Animated.timing(turn, { toValue: open ? 1 : 0, duration: motion.quick, useNativeDriver: nativeDriver }).start();
+    if (!web) Animated.timing(turn, { toValue: open ? 1 : 0, duration: motion.quick, useNativeDriver: nativeDriver }).start();
   }, [open, turn]);
+  const style = web
+    ? [cssTransition(motion.quick), { transform: [{ rotate: open ? '90deg' : '0deg' }] }]
+    : { transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] };
   return (
-    <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }] }}>
+    <Animated.View style={style}>
       <ChevronIcon direction="right" size={size} color={palette.textHint} />
     </Animated.View>
   );

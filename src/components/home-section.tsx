@@ -1,10 +1,11 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { spacing } from '@/theme';
 import { Button } from './button';
 import { ThemedText } from './themed-text';
+import { useRouter } from '@/lib/useRouter';
 
 type Props = {
   title: string;

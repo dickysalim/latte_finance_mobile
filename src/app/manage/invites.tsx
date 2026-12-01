@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { displayName } from '@/lib/displayName';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 /** Invites sent to you (story 10), opened from the bell on Home. */
 export default function InvitesScreen() {

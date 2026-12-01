@@ -1,4 +1,4 @@
-import { useRouter, type Href } from 'expo-router';
+import { type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
@@ -28,6 +28,7 @@ import { ThemedText } from '@/components/themed-text';
 import { displayName, householdLabel } from '@/lib/displayName';
 import { useLoaded } from '@/lib/useLoaded';
 import { floatingRow, palette, spacing } from '@/theme';
+import { useRouter } from '@/lib/useRouter';
 
 const TABS = [
   { value: 'members', label: 'Members' },
