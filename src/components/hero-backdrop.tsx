@@ -4,6 +4,9 @@ import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'r
 const W = 400;
 const H = 300;
 
+/** The backdrop's colour at the top middle, for what has to continue it in one solid colour. */
+export const HERO_TOP = '#533328';
+
 /** Same specks every render: a small seeded generator, so the texture never shimmers. */
 function specks(count: number) {
   let seed = 7;
