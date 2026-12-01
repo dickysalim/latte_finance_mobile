@@ -51,10 +51,10 @@ let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn() };
+  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn() };
 });
 
-const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
+const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock };
 
 beforeEach(() => resetCycle());
 
@@ -522,21 +522,34 @@ describe('Password and account', () => {
 });
 
 describe('Solms chat', () => {
-  it('shows the mock chat, replies to a message and goes Back', async () => {
+  it('sends a message, shows the reply and goes Back', async () => {
+    api.askSolms.mockResolvedValue('Good to see you.');
     await render(<SolmsChatScreen />);
     expect(screen.queryByRole('header', { name: 'Solms' })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello there');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(screen.getByText('Hello there')).toBeTruthy();
-    expect(screen.getByText('Hello! Good to see you. (Preview: nothing is saved.)')).toBeTruthy();
+    expect(await screen.findByText('Good to see you.')).toBeTruthy();
+    expect(api.askSolms).toHaveBeenCalledWith('Hello there');
     expect(screen.getByText('Solms says hello')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
   });
 });
 
+describe('Solms reply', () => {
+  it('shows why when there is no reply', async () => {
+    api.askSolms.mockRejectedValue(new ApiError(502, 'solms_unavailable', 'Solms could not answer, please try again'));
+    await render(<SolmsChatScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Solms could not answer, please try again')).toBeTruthy();
+  });
+});
+
 describe('Solms moods', () => {
   it('acts out what the message asks for', async () => {
+    api.askSolms.mockResolvedValue('ok');
     await render(<SolmsChatScreen />);
     for (const [message, caption] of [
       ['I overspent', 'Solms is panicking'],

@@ -2,10 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { askSolms, SOLMS_MESSAGE_MAX } from '@/api';
 import { ChevronIcon } from '@/components/icons';
 import { SolmsStage, STAGE_OVERLAP } from '@/components/solms-stage';
 import { ThemedText } from '@/components/themed-text';
-import { solmsAnswer, type SolmsMood } from '@/lib/solmsMock';
+import { solmsMood, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, type, roundButton } from '@/theme';
@@ -27,7 +28,7 @@ const PREVIEW: { mood: SolmsMood; label: string }[] = [
   { mood: 'searching', label: 'Search' },
 ];
 
-/** Full page chat with Solms, with his stage on top. A mock: nothing is sent or saved, and the replies are fixed. */
+/** Full page chat with Solms, with his stage on top. Messages go to the agent through the API. */
 export default function SolmsChatScreen() {
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
@@ -40,7 +41,8 @@ export default function SolmsChatScreen() {
   const [focused, setFocused] = useState(false);
   const keyboard = useKeyboardOpen(focused);
   const covered = useWebKeyboardInset();
-  const empty = draft.trim() === '';
+  const [waiting, setWaiting] = useState(false);
+  const blocked = waiting || draft.trim() === '';
 
   function act(next: SolmsMood) {
     if (rest.current) clearTimeout(rest.current);
@@ -64,15 +66,23 @@ export default function SolmsChatScreen() {
     node.style.height = `${Math.min(FIELD_MAX, Math.max(controlHeight, node.scrollHeight + 2))}px`;
   }, [draft]);
 
-  function send() {
+  async function send() {
     const text = draft.trim();
-    if (!text) return;
-    const answer = solmsAnswer(text);
-    setMessages((list) => [...list, { id: list.length, from: 'me', text }, { id: list.length + 1, from: 'solms', text: answer.reply }]);
+    if (!text || waiting) return;
+    setMessages((list) => [...list, { id: list.length, from: 'me', text }]);
     setDraft('');
-    act(answer.mood);
+    setWaiting(true);
+    act(solmsMood(text));
     // Keep the keyboard up for the next message: the web drops focus on Return and on the Send button.
     setTimeout(() => input.current?.focus(), 0);
+    let reply: string;
+    try {
+      reply = await askSolms(text);
+    } catch (error) {
+      reply = error instanceof Error ? error.message : 'Something went wrong';
+    }
+    setMessages((list) => [...list, { id: list.length, from: 'solms', text: reply }]);
+    setWaiting(false);
   }
 
   // The chat box sits 46px above the bottom; with the keyboard up it keeps 8px from the keyboard.
@@ -119,6 +129,11 @@ export default function SolmsChatScreen() {
                 <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>{m.text}</ThemedText>
               </View>
             ))}
+            {waiting ? (
+              <View accessibilityLabel="Solms is replying" style={[styles.bubble, styles.theirs]}>
+                <ThemedText style={styles.bubbleText}>…</ThemedText>
+              </View>
+            ) : null}
           </ScrollView>
         </View>
 
@@ -131,6 +146,7 @@ export default function SolmsChatScreen() {
               placeholderTextColor={palette.textPlaceholder}
               selectionColor={palette.primary}
               value={draft}
+              maxLength={SOLMS_MESSAGE_MAX}
               onChangeText={setDraft}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
@@ -153,10 +169,10 @@ export default function SolmsChatScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Send"
-              accessibilityState={{ disabled: empty }}
-              disabled={empty}
+              accessibilityState={{ disabled: blocked }}
+              disabled={blocked}
               onPress={send}
-              style={[styles.send, empty && styles.sendOff]}
+              style={[styles.send, blocked && styles.sendOff]}
             >
               <ThemedText style={styles.sendText}>Send</ThemedText>
             </Pressable>

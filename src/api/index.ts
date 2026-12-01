@@ -9,4 +9,5 @@ export * from './categories';
 export * from './household';
 export * from './planning';
 export * from './settings';
+export * from './solms';
 export * from './transactions';
