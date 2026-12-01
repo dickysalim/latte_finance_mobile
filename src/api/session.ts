@@ -83,7 +83,7 @@ async function endSession(): Promise<void> {
  */
 export async function authedPost<TResponse>(
   path: string,
-  body: Record<string, unknown> = {},
+  body: Record<string, unknown> | Blob = {},
 ): Promise<TResponse> {
   if (!accessToken) await refreshSession();
   try {

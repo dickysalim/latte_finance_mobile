@@ -51,10 +51,12 @@ let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn() };
+  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn(), solmsHistory: jest.fn(), uploadSolmsPhoto: jest.fn() };
 });
+let mockPhoto: string | null = null;
+jest.mock('@/lib/pickPhoto', () => ({ pickPhoto: async () => mockPhoto }));
 
-const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock };
+const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock; solmsHistory: jest.Mock; uploadSolmsPhoto: jest.Mock };
 
 beforeEach(() => resetCycle());
 
@@ -522,6 +524,32 @@ describe('Password and account', () => {
 });
 
 describe('Solms chat', () => {
+  beforeEach(() => api.solmsHistory.mockResolvedValue({ messages: [], more: false }));
+
+  it('sends a chosen photo without any words', async () => {
+    mockPhoto = 'file:///receipt.jpg';
+    api.uploadSolmsPhoto.mockResolvedValue('img-1');
+    api.askSolms.mockResolvedValue('I read it.');
+    await render(<SolmsChatScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Attach photo' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('I read it.')).toBeTruthy();
+    expect(api.uploadSolmsPhoto).toHaveBeenCalledWith('file:///receipt.jpg');
+    expect(api.askSolms).toHaveBeenCalledWith('', 'img-1');
+    expect(screen.getByLabelText('Photo you sent')).toBeTruthy();
+  });
+
+  it('shows the past chat and loads older messages at the top', async () => {
+    api.solmsHistory.mockResolvedValueOnce({ messages: [{ id: 21, from: 'me', text: 'newer one' }], more: true });
+    api.solmsHistory.mockResolvedValueOnce({ messages: [{ id: 2, from: 'solms', text: 'older one' }], more: false });
+    await render(<SolmsChatScreen />);
+    expect(await screen.findByText('newer one')).toBeTruthy();
+    expect(screen.queryByText(/I am Solms/)).toBeNull();
+    await fireEvent.scroll(screen.getByTestId('thread'), { nativeEvent: { contentOffset: { y: 0 } } });
+    expect(await screen.findByText('older one')).toBeTruthy();
+    expect(api.solmsHistory).toHaveBeenLastCalledWith(21);
+  });
+
   it('sends a message, shows the reply and goes Back', async () => {
     api.askSolms.mockResolvedValue('Good to see you.');
     await render(<SolmsChatScreen />);

@@ -1,20 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { askSolms, SOLMS_MESSAGE_MAX } from '@/api';
-import { ChevronIcon } from '@/components/icons';
+import { askSolms, solmsHistory, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsMessage } from '@/api';
+import { ChevronIcon, PlusIcon } from '@/components/icons';
 import { SolmsStage, STAGE_OVERLAP } from '@/components/solms-stage';
 import { ThemedText } from '@/components/themed-text';
+import { pickPhoto } from '@/lib/pickPhoto';
 import { solmsMood, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, type, roundButton } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 
-type Message = { id: number; from: 'solms' | 'me'; text: string };
+type Message = { id: string; from: 'solms' | 'me'; text: string; photo?: string };
 
-const GREETING: Message = { id: 0, from: 'solms', text: 'Hi, I am Solms. Soon you can log receipts and ask about your money here.' };
+const GREETING: Message = { id: 'greeting', from: 'solms', text: 'Hi, I am Solms. Tell me what you spent, received or moved between accounts.' };
+/** Within this many points of the top, the next older page loads. */
+const NEAR_TOP = 40;
+// Past photos are not loaded again: the stored mark becomes a word.
+const fromHistory = (m: SolmsMessage): Message => ({ id: `h${m.id}`, from: m.from, text: m.from === 'me' ? m.text.replace(/^\[photo\]/, '📷 Photo') : m.text });
 /** How long Solms keeps acting before he goes back to listening. */
 const ACT_MS = 4000;
 /** The chat field grows with its text up to this height, then scrolls. */
@@ -27,14 +32,34 @@ export default function SolmsChatScreen() {
   const thread = useRef<ScrollViewInstance>(null);
   const input = useRef<TextInputInstance>(null);
   const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [messages, setMessages] = useState<Message[]>([GREETING]);
+  // What was said now, and the pages of the past chat above it.
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [past, setPast] = useState<Message[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const oldest = useRef<number | undefined>(undefined);
+  const more = useRef(false);
+  const loading = useRef(false);
+  // Where the thread is, to keep the same bubbles on screen when older ones are added above.
+  const view = useRef({ offset: 0, height: 0 });
+  const prepended = useRef(false);
+  const nextId = useRef(0);
   const [draft, setDraft] = useState('');
   const [mood, setMood] = useState<SolmsMood>('greeting');
   const [focused, setFocused] = useState(false);
   const keyboard = useKeyboardOpen(focused);
   const covered = useWebKeyboardInset();
   const [waiting, setWaiting] = useState(false);
-  const blocked = waiting || draft.trim() === '';
+  const [photo, setPhoto] = useState<string | null>(null);
+  const blocked = waiting || (draft.trim() === '' && !photo);
+
+  async function attach() {
+    if (photo) return setPhoto(null);
+    try {
+      setPhoto(await pickPhoto());
+    } catch {
+      setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: 'I could not open that photo.' }]);
+    }
+  }
 
   function act(next: SolmsMood) {
     if (rest.current) clearTimeout(rest.current);
@@ -49,6 +74,29 @@ export default function SolmsChatScreen() {
     };
   }, []);
 
+  async function loadPast() {
+    if (loading.current) return;
+    loading.current = true;
+    try {
+      const page = await solmsHistory(oldest.current);
+      more.current = page.more;
+      if (page.messages.length > 0) {
+        prepended.current = oldest.current !== undefined;
+        oldest.current = page.messages[0].id;
+        setPast((list) => [...page.messages.map(fromHistory), ...list]);
+      }
+    } catch {
+      // The chat still works without its past; scrolling up again retries.
+    }
+    loading.current = false;
+    setLoaded(true);
+  }
+
+  useEffect(() => {
+    loadPast();
+    // The first page only, once.
+  }, []);
+
   // Native multiline fields grow by themselves; a web textarea has to be sized to its text.
   useLayoutEffect(() => {
     const node = input.current as unknown as HTMLTextAreaElement | null;
@@ -60,20 +108,22 @@ export default function SolmsChatScreen() {
 
   async function send() {
     const text = draft.trim();
-    if (!text || waiting) return;
-    setMessages((list) => [...list, { id: list.length, from: 'me', text }]);
+    if (blocked) return;
+    const sending = photo;
+    setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'me', text, photo: sending ?? undefined }]);
     setDraft('');
+    setPhoto(null);
     setWaiting(true);
-    act(solmsMood(text));
+    act(sending ? 'searching' : solmsMood(text));
     // Keep the keyboard up for the next message: the web drops focus on Return and on the Send button.
     setTimeout(() => input.current?.focus(), 0);
     let reply: string;
     try {
-      reply = await askSolms(text);
+      reply = sending ? await askSolms(text, await uploadSolmsPhoto(sending)) : await askSolms(text);
     } catch (error) {
       reply = error instanceof Error ? error.message : 'Something went wrong';
     }
-    setMessages((list) => [...list, { id: list.length, from: 'solms', text: reply }]);
+    setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: reply }]);
     setWaiting(false);
   }
 
@@ -94,15 +144,30 @@ export default function SolmsChatScreen() {
         <View style={styles.sheet}>
           <ScrollView
             ref={thread}
+            testID="thread"
             style={styles.flex}
             contentContainerStyle={styles.thread}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-            onContentSizeChange={() => thread.current?.scrollToEnd({ animated: true })}
+            scrollEventThrottle={16}
+            onScroll={(e) => {
+              view.current.offset = e.nativeEvent.contentOffset.y;
+              if (view.current.offset < NEAR_TOP && more.current) loadPast();
+            }}
+            onContentSizeChange={(_, height) => {
+              if (prepended.current) {
+                prepended.current = false;
+                thread.current?.scrollTo({ y: view.current.offset + height - view.current.height, animated: false });
+              } else {
+                thread.current?.scrollToEnd({ animated: view.current.height > 0 });
+              }
+              view.current.height = height;
+            }}
           >
-            {messages.map((m) => (
+            {(loaded && past.length === 0 ? [GREETING, ...messages] : [...past, ...messages]).map((m) => (
               <View key={m.id} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
-                <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>{m.text}</ThemedText>
+                {m.photo ? <Image accessibilityLabel="Photo you sent" source={{ uri: m.photo }} style={styles.sent} /> : null}
+                {m.text ? <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>{m.text}</ThemedText> : null}
               </View>
             ))}
             {waiting ? (
@@ -115,6 +180,11 @@ export default function SolmsChatScreen() {
 
         <View style={[styles.footer, { paddingBottom }]}>
           <View style={styles.composer}>
+            {/* The chosen photo takes the button's own place, so nothing moves. Pressing it again takes it off. */}
+            <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Remove photo' : 'Attach photo'} onPress={attach} style={styles.attach}>
+              {photo ? <Image source={{ uri: photo }} style={styles.chosen} /> : <PlusIcon color={palette.brand} size={22} />}
+              {photo ? <ThemedText style={styles.remove}>×</ThemedText> : null}
+            </Pressable>
             <TextInput
               ref={input}
               accessibilityLabel="Message"
@@ -204,6 +274,10 @@ const styles = StyleSheet.create({
     outlineWidth: 0,
   },
   inputFocused: { borderColor: palette.primary },
+  attach: { width: controlHeight, height: controlHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface, overflow: 'hidden' },
+  chosen: { position: 'absolute', width: '100%', height: '100%' },
+  remove: { fontSize: 22, lineHeight: 24, color: palette.onBrand, textShadowColor: '#000', textShadowRadius: 4 },
+  sent: { width: 160, height: 200, borderRadius: 8, marginVertical: 2 },
   send: { height: controlHeight, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.brand },
   sendOff: { opacity: 0.4 },
   sendText: { ...type.button, color: palette.onBrand },

@@ -28,10 +28,10 @@ type RequestOptions = {
   signal?: AbortSignal;
 };
 
-/** POST JSON to a worker route such as `/login`. Throws ApiError on a non-2xx reply. */
+/** POST JSON, or a file as it is, to a worker route such as `/login`. Throws ApiError on a non-2xx reply. */
 export async function apiPost<TResponse>(
   path: string,
-  body: Record<string, unknown> = {},
+  body: Record<string, unknown> | Blob = {},
   { accessToken, signal }: RequestOptions = {},
 ): Promise<TResponse> {
   let response: Response;
@@ -39,10 +39,10 @@ export async function apiPost<TResponse>(
     response = await fetch(`${API_URL}${path}`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': body instanceof Blob ? body.type : 'application/json',
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: JSON.stringify(body),
+      body: body instanceof Blob ? body : JSON.stringify(body),
       signal,
     });
   } catch (error) {
