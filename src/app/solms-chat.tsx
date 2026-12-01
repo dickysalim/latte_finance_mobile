@@ -1,25 +1,27 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { askSolms, solmsHistory, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsMessage } from '@/api';
+import { askSolms, confirmProposal, solmsHistory, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsMessage, type SolmsProposal } from '@/api';
 import { ChevronIcon, PlusIcon, SendIcon } from '@/components/icons';
+import { ProposalCard } from '@/components/proposal-card';
 import { SolmsStage, STAGE_OVERLAP } from '@/components/solms-stage';
 import { ThemedText } from '@/components/themed-text';
 import { pickPhoto } from '@/lib/pickPhoto';
 import { solmsMood, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
+import { useRise } from '@/lib/useRise';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, roundButton } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 
-type Message = { id: string; from: 'solms' | 'me'; text: string; photo?: string };
+type Message = { id: string; from: 'solms' | 'me'; text: string; photo?: string; proposals?: SolmsProposal[] };
 
 const GREETING: Message = { id: 'greeting', from: 'solms', text: 'Hi, I am Solms. Tell me what you spent, received or moved between accounts.' };
 /** Within this many points of the top, the next older page loads. */
 const NEAR_TOP = 40;
 // Past photos are not loaded again: the stored mark becomes a word.
-const fromHistory = (m: SolmsMessage): Message => ({ id: `h${m.id}`, from: m.from, text: m.from === 'me' ? m.text.replace(/^\[photo\]/, '📷 Photo') : m.text });
+const fromHistory = (m: SolmsMessage): Message => ({ id: `h${m.id}`, from: m.from, proposals: m.proposals, text: m.from === 'me' ? m.text.replace(/^\[photo\]/, '📷 Photo') : m.text });
 /** How long Solms keeps acting before he goes back to listening. */
 const ACT_MS = 4000;
 /** The chat field grows with its text up to this height, then scrolls. */
@@ -42,7 +44,7 @@ export default function SolmsChatScreen() {
   const more = useRef(false);
   const loading = useRef(false);
   // Where the thread is, to keep the same bubbles on screen when older ones are added above.
-  const view = useRef({ offset: 0, height: 0 });
+  const view = useRef({ offset: 0, height: 0, below: 0 });
   const prepended = useRef(false);
   const nextId = useRef(0);
   const [draft, setDraft] = useState('');
@@ -53,6 +55,7 @@ export default function SolmsChatScreen() {
   const [waiting, setWaiting] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const blocked = waiting || (draft.trim() === '' && !photo);
+  const { ref: stack, onLayout: onStack, style: rising } = useRise(messages.length);
 
   async function attach() {
     if (photo) return setPhoto(null);
@@ -61,6 +64,22 @@ export default function SolmsChatScreen() {
     } catch {
       setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: 'I could not open that photo.' }]);
     }
+  }
+
+  /** Gives the cards named in `ids` that are still `from` another status. */
+  function move(ids: string[], from: SolmsProposal['status'], to: SolmsProposal['status']) {
+    const change = (list: Message[]) =>
+      list.map((m) => (m.proposals ? { ...m, proposals: m.proposals.map((p) => (ids.includes(p.id) && p.status === from ? { ...p, status: to } : p)) } : m));
+    setPast(change);
+    setMessages(change);
+  }
+
+  async function confirm(id: string) {
+    await confirmProposal(id);
+    // A reply sent while this was saving may have greyed the card already.
+    move([id], 'pending', 'confirmed');
+    move([id], 'cancelled', 'confirmed');
+    act('writing');
   }
 
   function act(next: SolmsMood) {
@@ -117,15 +136,21 @@ export default function SolmsChatScreen() {
     setPhoto(null);
     setWaiting(true);
     act(sending ? 'searching' : solmsMood(text));
+    // Replying instead of confirming closes the cards still waiting.
+    const waitingCards = [...past, ...messages].flatMap((m) => m.proposals ?? []).filter((p) => p.status === 'pending').map((p) => p.id);
+    move(waitingCards, 'pending', 'cancelled');
     // Keep the keyboard up for the next message: the web drops focus on Return and on the Send button.
     setTimeout(() => input.current?.focus(), 0);
-    let reply: string;
+    let answer: { reply: string; proposals?: SolmsProposal[] };
     try {
-      reply = sending ? await askSolms(text, await uploadSolmsPhoto(sending)) : await askSolms(text);
+      answer = sending ? await askSolms(text, await uploadSolmsPhoto(sending)) : await askSolms(text);
+      if (answer.proposals?.length) move(waitingCards, 'cancelled', 'revised');
     } catch (error) {
-      reply = error instanceof Error ? error.message : 'Something went wrong';
+      answer = { reply: error instanceof Error ? error.message : 'Something went wrong' };
+      // Solms did not get the message, so nothing is closed.
+      move(waitingCards, 'cancelled', 'pending');
     }
-    setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: reply }]);
+    setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: answer.reply, proposals: answer.proposals }]);
     setWaiting(false);
   }
 
@@ -153,30 +178,41 @@ export default function SolmsChatScreen() {
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
             onScroll={(e) => {
-              view.current.offset = e.nativeEvent.contentOffset.y;
+              const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+              view.current.offset = contentOffset.y;
+              view.current.below = contentSize && layoutMeasurement ? Math.max(0, contentSize.height - layoutMeasurement.height - contentOffset.y) : 0;
               if (view.current.offset < NEAR_TOP && more.current) loadPast();
             }}
+            // The field moving up (keyboard, or a taller message) takes room from the thread: the bubbles move up with
+            // it, so what was just above the field stays there.
+            onLayout={(e) => thread.current?.scrollTo({ y: view.current.height - e.nativeEvent.layout.height - view.current.below, animated: false })}
             onContentSizeChange={(_, height) => {
               if (prepended.current) {
                 prepended.current = false;
                 thread.current?.scrollTo({ y: view.current.offset + height - view.current.height, animated: false });
               } else {
-                thread.current?.scrollToEnd({ animated: view.current.height > 0 });
+                // The rise is the animation: scrolling there smoothly too would move it twice.
+                thread.current?.scrollToEnd({ animated: false });
               }
               view.current.height = height;
             }}
           >
-            {(loaded && past.length === 0 ? [GREETING, ...messages] : [...past, ...messages]).map((m) => (
-              <View key={m.id} style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
-                {m.photo ? <Image accessibilityLabel="Photo you sent" source={{ uri: m.photo }} style={styles.sent} /> : null}
-                {m.text ? <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>{m.text}</ThemedText> : null}
-              </View>
-            ))}
-            {waiting ? (
-              <View accessibilityLabel="Solms is replying" style={[styles.bubble, styles.theirs]}>
-                <ThemedText style={styles.bubbleText}>…</ThemedText>
-              </View>
-            ) : null}
+            <Animated.View ref={stack} onLayout={onStack} style={[styles.stack, rising]}>
+              {(loaded && past.length === 0 ? [GREETING, ...messages] : [...past, ...messages]).map((m) => (
+                <View key={m.id} style={styles.stack}>
+                  <View style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
+                    {m.photo ? <Image accessibilityLabel="Photo you sent" source={{ uri: m.photo }} style={styles.sent} /> : null}
+                    {m.text ? <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>{m.text}</ThemedText> : null}
+                  </View>
+                  {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} onConfirm={confirm} />)}
+                </View>
+              ))}
+              {waiting ? (
+                <View accessibilityLabel="Solms is replying" style={[styles.bubble, styles.theirs]}>
+                  <ThemedText style={styles.bubbleText}>…</ThemedText>
+                </View>
+              ) : null}
+            </Animated.View>
           </ScrollView>
         </View>
 
@@ -245,7 +281,9 @@ const styles = StyleSheet.create({
     boxShadow: '0 -6px 16px rgba(0, 0, 0, 0.08)',
   },
   back: { ...roundButton, position: 'absolute', left: spacing.sm },
-  thread: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: spacing.sm },
+  // A few messages sit at the bottom, by the field. Clipped, so a bubble on its way in adds nothing to scroll to.
+  thread: { flexGrow: 1, justifyContent: 'flex-end', width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: spacing.sm, overflow: 'hidden' },
+  stack: { gap: 6 },
   bubble: { maxWidth: '86%', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, borderCurve: 'continuous' },
   bubbleText: { fontSize: CHAT_FONT, lineHeight: 18 },
   theirs: { alignSelf: 'flex-start', backgroundColor: palette.surfacePressed },

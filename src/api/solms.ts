@@ -1,19 +1,43 @@
+import type { AccountIconKey } from '@/lib/accountIcons';
 import { accountsChanged } from './accounts';
 import { authedPost } from './session';
 
 export const SOLMS_MESSAGE_MAX = 2000;
 
-export async function askSolms(message: string, imageId?: string): Promise<string> {
+/** A money record Solms proposes. Only confirming saves it; replying instead closes it. */
+export type SolmsProposal = {
+  id: string;
+  status: 'pending' | 'confirmed' | 'revised' | 'cancelled';
+  type: 'expense' | 'income' | 'transfer';
+  title: string;
+  date: string;
+  amount: number;
+  account: string;
+  to_account?: string;
+  account_icon?: AccountIconKey;
+  to_account_icon?: AccountIconKey;
+  category?: string;
+  /** The category's emoji and the colour of its circle. Cards proposed earlier have none. */
+  icon?: string;
+  color?: string;
+  installment_term?: number;
+  items?: { name: string; amount: number; category: string; icon?: string; color?: string }[];
+};
+
+export async function askSolms(message: string, imageId?: string): Promise<{ reply: string; proposals?: SolmsProposal[] }> {
+  return authedPost('/solms-chat', imageId ? { message, image_id: imageId } : { message });
+}
+
+export async function confirmProposal(id: string): Promise<void> {
   try {
-    const { reply } = await authedPost<{ reply: string }>('/solms-chat', imageId ? { message, image_id: imageId } : { message });
-    return reply;
+    await authedPost('/solms-confirm', { id });
   } finally {
-    // Solms saves money on the server, even when the reply is lost: screens read again.
+    // Money is saved on the server, even when the answer is lost: screens read again.
     accountsChanged();
   }
 }
 
-export type SolmsMessage = { id: number; from: 'me' | 'solms'; text: string };
+export type SolmsMessage = { id: number; from: 'me' | 'solms'; text: string; proposals?: SolmsProposal[] };
 
 /** One page of the person's past chat, oldest first. `before` is the oldest id already shown. */
 export function solmsHistory(before?: number): Promise<{ messages: SolmsMessage[]; more: boolean }> {

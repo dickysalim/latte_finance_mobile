@@ -51,12 +51,12 @@ let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn(), solmsHistory: jest.fn(), uploadSolmsPhoto: jest.fn() };
+  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn(), solmsHistory: jest.fn(), uploadSolmsPhoto: jest.fn(), confirmProposal: jest.fn() };
 });
 let mockPhoto: string | null = null;
 jest.mock('@/lib/pickPhoto', () => ({ pickPhoto: async () => mockPhoto }));
 
-const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock; solmsHistory: jest.Mock; uploadSolmsPhoto: jest.Mock };
+const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock; solmsHistory: jest.Mock; uploadSolmsPhoto: jest.Mock; confirmProposal: jest.Mock };
 
 beforeEach(() => resetCycle());
 
@@ -529,7 +529,7 @@ describe('Solms chat', () => {
   it('sends a chosen photo without any words', async () => {
     mockPhoto = 'file:///receipt.jpg';
     api.uploadSolmsPhoto.mockResolvedValue('img-1');
-    api.askSolms.mockResolvedValue('I read it.');
+    api.askSolms.mockResolvedValue({ reply: 'I read it.' });
     await render(<SolmsChatScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Attach photo' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Send' }));
@@ -551,7 +551,7 @@ describe('Solms chat', () => {
   });
 
   it('sends a message, shows the reply and goes Back', async () => {
-    api.askSolms.mockResolvedValue('Good to see you.');
+    api.askSolms.mockResolvedValue({ reply: 'Good to see you.' });
     await render(<SolmsChatScreen />);
     expect(screen.queryByRole('header', { name: 'Solms' })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello there');
@@ -562,6 +562,41 @@ describe('Solms chat', () => {
     expect(screen.getByText('Solms says hello')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
+  });
+});
+
+describe('Solms proposals', () => {
+  const card = (id: string) => ({ id, status: 'pending', type: 'expense', title: 'Latte', date: '2027-01-15', amount: 25000, account: 'Bank', category: 'Coffee' });
+  const say = async (text: string) => {
+    await fireEvent.changeText(screen.getByLabelText('Message'), text);
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+  };
+
+  it('saves only by Confirm', async () => {
+    api.solmsHistory.mockResolvedValue({ messages: [], more: false });
+    api.askSolms.mockResolvedValue({ reply: 'Check it', proposals: [card('p1')] });
+    api.confirmProposal.mockResolvedValue(undefined);
+    await render(<SolmsChatScreen />);
+    await say('latte 25k');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Confirm' }));
+    expect(api.confirmProposal).toHaveBeenCalledWith('p1');
+    expect(await screen.findByText('CONFIRMED')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+  });
+
+  it('stamps a card replied to as revised or cancelled', async () => {
+    api.solmsHistory.mockResolvedValue({ messages: [], more: false });
+    api.askSolms.mockResolvedValueOnce({ reply: 'Check it', proposals: [card('p1')] });
+    api.askSolms.mockResolvedValueOnce({ reply: 'Changed', proposals: [card('p2')] });
+    api.askSolms.mockResolvedValueOnce({ reply: 'Fine' });
+    await render(<SolmsChatScreen />);
+    await say('latte 25k');
+    await screen.findByText('Check it');
+    await say('make it 30k');
+    expect(await screen.findByText('REVISED')).toBeTruthy();
+    await say('never mind');
+    expect(await screen.findByText('CANCELLED')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
   });
 });
 
@@ -577,7 +612,7 @@ describe('Solms reply', () => {
 
 describe('Solms moods', () => {
   it('acts out what the message asks for', async () => {
-    api.askSolms.mockResolvedValue('ok');
+    api.askSolms.mockResolvedValue({ reply: 'ok' });
     await render(<SolmsChatScreen />);
     for (const [message, caption] of [
       ['I overspent', 'Solms is panicking'],
