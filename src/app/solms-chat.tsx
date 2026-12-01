@@ -19,14 +19,6 @@ const GREETING: Message = { id: 0, from: 'solms', text: 'Hi, I am Solms. Soon yo
 const ACT_MS = 4000;
 /** The chat field grows with its text up to this height, then scrolls. */
 const FIELD_MAX = 132;
-/** Prototype only: buttons to see each of his moods without typing. */
-const PREVIEW: { mood: SolmsMood; label: string }[] = [
-  { mood: 'greeting', label: 'Greet' },
-  { mood: 'panicking', label: 'Panic' },
-  { mood: 'noting', label: 'Note' },
-  { mood: 'writing', label: 'Write' },
-  { mood: 'searching', label: 'Search' },
-];
 
 /** Full page chat with Solms, with his stage on top. Messages go to the agent through the API. */
 export default function SolmsChatScreen() {
@@ -100,22 +92,6 @@ export default function SolmsChatScreen() {
 
         {/* The chat is a sheet with rounded top corners, lying over the bottom of Solms' window. */}
         <View style={styles.sheet}>
-          {keyboard ? null : (
-            <View style={styles.preview}>
-              {PREVIEW.map((p) => (
-                <Pressable
-                  key={p.mood}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Preview ${p.label}`}
-                  onPress={() => act(p.mood)}
-                  style={[styles.chip, mood === p.mood && styles.chipOn]}
-                >
-                  <ThemedText style={styles.chipText}>{p.label}</ThemedText>
-                </Pressable>
-              ))}
-            </View>
-          )}
-
           <ScrollView
             ref={thread}
             style={styles.flex}
@@ -197,10 +173,6 @@ const styles = StyleSheet.create({
     boxShadow: '0 -6px 16px rgba(0, 0, 0, 0.08)',
   },
   back: { ...roundButton, position: 'absolute', left: spacing.sm },
-  preview: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs },
-  chip: { paddingVertical: 2, paddingHorizontal: spacing.sm, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
-  chipOn: { borderColor: palette.brand, backgroundColor: palette.brandTint },
-  chipText: { fontFamily: fontFamily.bodyMedium, fontSize: 11, lineHeight: 16, color: palette.textHeading },
   thread: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: spacing.sm },
   bubble: { maxWidth: '86%', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, borderCurve: 'continuous' },
   bubbleText: { fontSize: 13, lineHeight: 18 },

@@ -561,8 +561,6 @@ describe('Solms moods', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
       expect(screen.getByText(caption)).toBeTruthy();
     }
-    await fireEvent.press(screen.getByRole('button', { name: 'Preview Greet' }));
-    expect(screen.getByText('Solms says hello')).toBeTruthy();
   });
 });
 
