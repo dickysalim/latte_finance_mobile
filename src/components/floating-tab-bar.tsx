@@ -1,9 +1,10 @@
 import type { Tabs } from 'expo-router';
-import type { ComponentProps, ReactElement } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ComponentProps, type ReactElement } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { nativeDriver } from '@/lib/nativeDriver';
 import { useTyping } from '@/lib/useTyping';
-import { fontFamily, maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
+import { fontFamily, maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
 import { ChatIcon, GearIcon, HomeIcon, ReceiptIcon, WalletIcon } from './icons';
 import { ThemedText } from './themed-text';
 
@@ -20,22 +21,50 @@ const items: Record<string, { label: string; icon: (color: string) => ReactEleme
 /**
  * The bar of the signed-in app: a white rounded square that floats above the bottom edge,
  * five equal items, the active one on a soft espresso tile. The centre item (Solms) is featured:
- * its icon and label sit inside a raised espresso circle. It is hidden while the keyboard is up.
+ * its icon and label sit inside a raised espresso circle. The tile slides to the tab picked. While the keyboard
+ * is up the bar slides out of the way.
  */
 export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
   const bottom = Math.max(insets.bottom, stickyBottom);
   const typing = useTyping();
+  const [away] = useState(() => new Animated.Value(0));
+  const [gone, setGone] = useState(false);
+  if (!typing && gone) setGone(false);
+  const [width, setWidth] = useState(0);
+  const count = state.routes.filter((r) => items[r.name]).length;
+  // Inside the 1px border and the padding, shared equally.
+  const slot = width ? (width - 2 - spacing.xs * 2) / count : 0;
+  const [at] = useState(() => new Animated.Value(state.index));
+  const featured = !!items[state.routes[state.index]!.name]?.featured;
+
+  useEffect(() => {
+    const run = Animated.timing(away, { toValue: typing ? 1 : 0, duration: motion.quick, useNativeDriver: nativeDriver });
+    run.start(({ finished }) => finished && typing && setGone(true));
+    return () => run.stop();
+  }, [typing, away]);
+
+  useEffect(() => {
+    Animated.timing(at, { toValue: state.index, duration: motion.quick, useNativeDriver: nativeDriver }).start();
+  }, [state.index, at]);
 
   function open(key: string, focused: boolean) {
     const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
     if (!focused && !event.defaultPrevented) navigateToTab(key);
   }
 
-  if (typing) return null;
+  if (typing && gone) return null;
 
+  const drop = away.interpolate({ inputRange: [0, 1], outputRange: [0, bottom + TAB_BAR_ROOM] });
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
-      <View style={styles.bar}>
+    <Animated.View pointerEvents={typing ? 'none' : 'box-none'} style={[styles.wrap, { bottom, transform: [{ translateY: drop }] }]}>
+      <View style={styles.bar} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {slot ? (
+          // Behind the items. The Solms circle is its own mark, so the tile fades out under it.
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.slider, featured && styles.sliderOff, { transform: [{ translateX: Animated.add(spacing.xs + (slot - TILE) / 2, Animated.multiply(at, slot)) }] }]}
+          />
+        ) : null}
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const item = items[route.name];
@@ -48,7 +77,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
               accessibilityLabel={item.label}
               accessibilityState={{ selected: focused }}
               onPress={() => open(route.key, focused)}
-              style={styles.slot}
+              style={({ pressed }) => [styles.slot, pressed && styles.pressed]}
             >
               {item.featured ? (
                 <View style={styles.circle}>
@@ -56,7 +85,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
                   <ThemedText style={[styles.label, { color: palette.onBrand }]}>{item.label}</ThemedText>
                 </View>
               ) : (
-                <View style={[styles.tile, focused && styles.tileActive]}>
+                <View style={[styles.tile, focused && !slot && styles.tileActive]}>
                   {item.icon(color)}
                   <ThemedText style={[styles.label, styles.small, { color }]}>{item.label}</ThemedText>
                 </View>
@@ -65,9 +94,11 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
           );
         })}
       </View>
-    </View>
+    </Animated.View>
   );
 }
+
+const TILE = 62;
 
 /** Space the page leaves under its content so nothing hides behind the bar. */
 export const TAB_BAR_ROOM = 132;
@@ -91,7 +122,7 @@ const styles = StyleSheet.create({
   },
   slot: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tile: {
-    minWidth: 62,
+    minWidth: TILE,
     alignItems: 'center',
     gap: 2,
     paddingVertical: spacing.sm,
@@ -100,6 +131,9 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   tileActive: { backgroundColor: palette.brandTint },
+  slider: { position: 'absolute', left: 0, top: spacing.xs, bottom: spacing.xs, width: TILE, borderRadius: 26, borderCurve: 'continuous', backgroundColor: palette.brandTint },
+  sliderOff: { opacity: 0 },
+  pressed: { transform: [{ scale: 0.94 }] },
   // The negative margins lift the circle above the bar without making the bar taller.
   circle: {
     width: 68,

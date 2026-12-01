@@ -1,6 +1,7 @@
 import { Tabs, useRouter, type Href } from 'expo-router';
 
 import { FloatingTabBar } from '@/components/floating-tab-bar';
+import { tabSlide, tabSpec } from '@/lib/transitions';
 import { palette } from '@/theme';
 
 /** The signed-in app. The order here is the order of the bar: Home, Transactions, Solms (centre), Accounts, Config. */
@@ -10,7 +11,13 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props) => <FloatingTabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: palette.appBackground } }}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: palette.appBackground },
+        animation: 'shift',
+        transitionSpec: tabSpec,
+        sceneStyleInterpolator: tabSlide,
+      }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="transactions" options={{ title: 'Transactions' }} />

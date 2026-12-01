@@ -67,7 +67,7 @@ export function Button({ title, accessibilityLabel, onPress, variant = 'primary'
 const styles = StyleSheet.create({
   base: {
     minHeight: controlHeight,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
     paddingHorizontal: spacing.md,
     alignItems: 'center',
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     cursor: 'pointer',
   },
   small: { minHeight: 40, alignSelf: 'center' },
-  compact: { minHeight: 28, alignSelf: 'center', borderRadius: radius.md, paddingHorizontal: spacing.sm },
+  compact: { minHeight: 28, alignSelf: 'center', paddingHorizontal: spacing.sm },
   compactText: { fontSize: 12, lineHeight: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

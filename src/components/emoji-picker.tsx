@@ -57,62 +57,61 @@ export function EmojiPicker({ label, value, color, onChange, onColor }: Props) {
         <ThemedText style={styles.big}>{value}</ThemedText>
       </AvatarButton>
 
-      {open ? (
-        <PickerModal
-          title={label}
-          onClose={close}
-          top={
-            <>
-              {onColor ? (
-                <>
-                  <View style={styles.preview}>
-                    <GroupIcon icon={value} color={color} size={72} />
-                  </View>
-                  <ChoicePills
-                    options={TABS}
-                    value={tab}
-                    onChange={(next) => {
-                      Keyboard.dismiss();
-                      setTab(next);
-                    }}
-                  />
-                </>
-              ) : null}
-              {tab === 'icon' ? <TextField label="Search icons" value={query} onChangeText={setQuery} placeholder="food, car, gift" autoCapitalize="none" autoCorrect={false} /> : null}
-            </>
-          }
-        >
-          {tab === 'color' && onColor ? (
-            <ColorPicker value={color} onChange={onColor} />
-          ) : found.length === 0 ? (
-            <ThemedText variant="caption" style={styles.none}>
-              No icons found
-            </ThemedText>
-          ) : (
-            <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={label}>
-              {found.map(({ icon }) => (
-                <Pressable
-                  key={icon}
-                  accessibilityRole="radio"
-                  accessibilityLabel={`${label} ${icon}`}
-                  accessibilityState={{ checked: icon === value }}
-                  onPress={() => {
-                    onChange(icon);
-                    // A group stays open, as its color may be next.
-                    if (!onColor) close();
+      <PickerModal
+        open={open}
+        title={label}
+        onClose={close}
+        top={
+          <>
+            {onColor ? (
+              <>
+                <View style={styles.preview}>
+                  <GroupIcon icon={value} color={color} size={72} />
+                </View>
+                <ChoicePills
+                  options={TABS}
+                  value={tab}
+                  onChange={(next) => {
+                    Keyboard.dismiss();
+                    setTab(next);
                   }}
-                  style={styles.cell}
-                >
-                  {/* The ring is always there, so nothing moves. */}
-                  <View style={[styles.ring, icon === value && styles.ringOn]}>
-                    <GroupIcon icon={icon} color={icon === value ? color : palette.surface} />
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </PickerModal>
-      ) : null}
+                />
+              </>
+            ) : null}
+            {tab === 'icon' ? <TextField label="Search icons" value={query} onChangeText={setQuery} placeholder="food, car, gift" autoCapitalize="none" autoCorrect={false} /> : null}
+          </>
+        }
+      >
+        {tab === 'color' && onColor ? (
+          <ColorPicker value={color} onChange={onColor} />
+        ) : found.length === 0 ? (
+          <ThemedText variant="caption" style={styles.none}>
+            No icons found
+          </ThemedText>
+        ) : (
+          <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel={label}>
+            {found.map(({ icon }) => (
+              <Pressable
+                key={icon}
+                accessibilityRole="radio"
+                accessibilityLabel={`${label} ${icon}`}
+                accessibilityState={{ checked: icon === value }}
+                onPress={() => {
+                  onChange(icon);
+                  // A group stays open, as its color may be next.
+                  if (!onColor) close();
+                }}
+                style={styles.cell}
+              >
+                {/* The ring is always there, so nothing moves. */}
+                <View style={[styles.ring, icon === value && styles.ringOn]}>
+                  <GroupIcon icon={icon} color={icon === value ? color : palette.surface} />
+                </View>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </PickerModal>
     </>
   );
 }

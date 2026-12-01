@@ -14,7 +14,9 @@ export const fontFamily = {
   headingBold: 'Outfit_700Bold',
 } as const;
 
+/** One style for each job. Screens pick the job and do not set sizes of their own. */
 export const type = {
+  /** Big money on its own. */
   display: {
     fontFamily: fontFamily.headingBold,
     fontSize: 32,
@@ -22,52 +24,81 @@ export const type = {
     letterSpacing: -0.4,
     color: palette.textHeading,
   },
+  /** Screen titles. */
   title: {
     fontFamily: fontFamily.headingSemiBold,
-    fontSize: 24,
-    lineHeight: 30,
+    fontSize: 22,
+    lineHeight: 28,
     letterSpacing: -0.2,
     color: palette.textHeading,
   },
+  /** Section and sheet headings. */
   headline: {
     fontFamily: fontFamily.headingSemiBold,
-    fontSize: 18,
-    lineHeight: 24,
+    fontSize: 16,
+    lineHeight: 22,
     color: palette.textHeading,
   },
+  /** Reading text and values. */
   body: {
     fontFamily: fontFamily.body,
-    fontSize: 16,
-    lineHeight: 24,
-    color: palette.textBody,
-  },
-  bodyStrong: {
-    fontFamily: fontFamily.bodySemiBold,
-    fontSize: 16,
-    lineHeight: 24,
-    color: palette.textHeading,
-  },
-  label: {
-    fontFamily: fontFamily.bodySemiBold,
     fontSize: 14,
     lineHeight: 20,
     color: palette.textBody,
   },
+  /** Emphasis in reading text. */
+  bodyStrong: {
+    fontFamily: fontFamily.bodySemiBold,
+    fontSize: 14,
+    lineHeight: 20,
+    color: palette.textHeading,
+  },
+  /** The name over a field. */
+  label: {
+    fontFamily: fontFamily.bodySemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: palette.textBody,
+  },
+  /** Buttons. */
   button: {
     fontFamily: fontFamily.bodySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     lineHeight: 20,
   },
-  caption: {
+  /** What is typed or picked in a field. 16 keeps mobile browsers from zooming in on focus. */
+  input: {
     fontFamily: fontFamily.body,
+    fontSize: 16,
+    lineHeight: 22,
+    color: palette.textHeading,
+  },
+  /** A list row: its name and its amount. */
+  rowTitle: {
+    fontFamily: fontFamily.bodySemiBold,
     fontSize: 13,
     lineHeight: 18,
+    color: palette.textHeading,
+  },
+  /** A list row: the lines under the name. */
+  rowDetail: {
+    fontFamily: fontFamily.body,
+    fontSize: 11,
+    lineHeight: 16,
     color: palette.textHint,
   },
+  /** Hints and notes. */
+  caption: {
+    fontFamily: fontFamily.body,
+    fontSize: 12,
+    lineHeight: 16,
+    color: palette.textHint,
+  },
+  /** What went wrong. */
   error: {
     fontFamily: fontFamily.bodyMedium,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 16,
     color: palette.error,
   },
 } as const satisfies Record<string, TextStyle>;

@@ -5,6 +5,7 @@ import { budgetHistory, getSetting, listBudgets, listTransactionsBetween, onAcco
 import { BackButton } from '@/components/back-button';
 import { BudgetCard, type BudgetRow } from '@/components/budget-card';
 import { Button } from '@/components/button';
+import { CategoryList } from '@/components/history-list';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { TransactionRow } from '@/components/recent-transactions';
@@ -51,10 +52,13 @@ export default function BudgetTransactionsScreen() {
         <>
           <BudgetCard item={data.item} />
           <ThemedText variant="caption">{`${longDate(data.from)} to ${longDate(data.to)}`}</ThemedText>
-          {data.rows.length ? (
-            data.rows.map((t) => <TransactionRow key={t.id} item={t} />)
-          ) : (
+          {!data.rows.length ? (
             <ThemedText variant="caption">No transactions in this cycle.</ThemedText>
+          ) : data.item.group_id ? (
+            // A budget on a group spans categories: those first.
+            <CategoryList key={data.from} rows={data.rows} />
+          ) : (
+            data.rows.map((t) => <TransactionRow key={t.id} item={t} />)
           )}
         </>
       )}

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { controlHeight, palette, radius, spacing } from '@/theme';
+import { fieldBox, palette, spacing } from '@/theme';
 import { ChevronIcon } from './icons';
 import { ThemedText } from './themed-text';
 
@@ -22,7 +22,7 @@ export function SelectBox({ label, text, icon, error, hint, disabled, onPress }:
         style={[styles.box, !!error && styles.boxError, disabled && styles.boxOff]}
       >
         {icon}
-        <ThemedText style={styles.text}>{text}</ThemedText>
+        <ThemedText variant="input" style={styles.text}>{text}</ThemedText>
         {disabled ? null : <ChevronIcon color={palette.textHint} direction="right" />}
       </Pressable>
       {error ? (
@@ -39,17 +39,12 @@ export function SelectBox({ label, text, icon, error, hint, disabled, onPress }:
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   box: {
-    minHeight: controlHeight,
+    ...fieldBox,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.borderStrong,
-    backgroundColor: palette.surface,
   },
   boxError: { borderColor: palette.errorBorder },
   boxOff: { backgroundColor: palette.surfacePressed },
-  text: { flex: 1, fontSize: 16 },
+  text: { flex: 1 },
 });

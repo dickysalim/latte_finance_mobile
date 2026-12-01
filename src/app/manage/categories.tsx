@@ -58,7 +58,7 @@ export default function CategoriesScreen() {
           <View key={g.id} style={styles.card}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Edit group ${g.name}`} onPress={() => router.push(`/manage/group-edit?id=${g.id}` as Href)} style={styles.group}>
               <GroupIcon icon={g.icon} color={g.color} />
-              <ThemedText variant="bodyStrong" style={styles.name}>
+              <ThemedText variant="rowTitle" style={styles.name}>
                 {g.name}
               </ThemedText>
               <ChevronIcon color={palette.textMuted} direction="right" />
@@ -76,7 +76,7 @@ export default function CategoriesScreen() {
                     <View style={styles.across} />
                   </View>
                   <GroupIcon icon={c.icon} color={g.color} size={CHILD} />
-                  <ThemedText style={styles.name}>{c.name}</ThemedText>
+                  <ThemedText variant="rowTitle" style={styles.name}>{c.name}</ThemedText>
                   <ChevronIcon color={palette.textMuted} direction="right" />
                 </Pressable>
               ))

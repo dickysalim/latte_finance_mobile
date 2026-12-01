@@ -58,49 +58,48 @@ export function OptionSelect({ label, noun = label.toLowerCase(), options, group
           setOpen(true);
         }}
       />
-      {open ? (
-        <PickerModal
-          title={`Choose ${noun[0].toUpperCase()}${noun.slice(1)}`}
-          onClose={close}
-          top={
-            <>
-              {groups ? <ChoicePills options={groups} value={group ?? null} onChange={setPicked} /> : null}
-              <SearchBar label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
-            </>
-          }
-        >
-          {found.length === 0 ? (
-            <ThemedText variant="caption" style={styles.none}>
-              Nothing found
-            </ThemedText>
-          ) : (
-            <View style={styles.list}>
-              {found.map((o, i) => (
-                <Pressable
-                  key={o.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={o.label}
-                  accessibilityState={{ selected: o.id === value }}
-                  onPress={() => {
-                    close();
-                    onChange(o.id);
-                  }}
-                  style={[styles.choice, i > 0 && styles.line, o.id === value && styles.on]}
-                >
-                  <View style={styles.row}>
-                    {o.icon}
-                    <ThemedText variant="bodyStrong" style={styles.name}>
-                      {o.label}
-                    </ThemedText>
-                    {o.detail ? <ThemedText variant="caption">{o.detail}</ThemedText> : null}
-                  </View>
-                  {o.more}
-                </Pressable>
-              ))}
-            </View>
-          )}
-        </PickerModal>
-      ) : null}
+      <PickerModal
+        open={open}
+        title={`Choose ${noun[0].toUpperCase()}${noun.slice(1)}`}
+        onClose={close}
+        top={
+          <>
+            {groups ? <ChoicePills options={groups} value={group ?? null} onChange={setPicked} /> : null}
+            <SearchBar label="Search" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />
+          </>
+        }
+      >
+        {found.length === 0 ? (
+          <ThemedText variant="caption" style={styles.none}>
+            Nothing found
+          </ThemedText>
+        ) : (
+          <View style={styles.list}>
+            {found.map((o, i) => (
+              <Pressable
+                key={o.id}
+                accessibilityRole="button"
+                accessibilityLabel={o.label}
+                accessibilityState={{ selected: o.id === value }}
+                onPress={() => {
+                  close();
+                  onChange(o.id);
+                }}
+                style={[styles.choice, i > 0 && styles.line, o.id === value && styles.on]}
+              >
+                <View style={styles.row}>
+                  {o.icon}
+                  <ThemedText variant="rowTitle" style={styles.name}>
+                    {o.label}
+                  </ThemedText>
+                  {o.detail ? <ThemedText variant="rowDetail">{o.detail}</ThemedText> : null}
+                </View>
+                {o.more}
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </PickerModal>
     </>
   );
 }

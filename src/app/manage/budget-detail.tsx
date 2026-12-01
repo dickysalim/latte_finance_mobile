@@ -82,10 +82,10 @@ export default function BudgetDetailScreen() {
             return (
               <View key={month.cycle_month} style={styles.card}>
                 <View style={styles.ends}>
-                  <ThemedText variant="bodyStrong">{cycleName(month.cycle_month, data.startDay)}</ThemedText>
-                  <ThemedText variant="caption">{month.adjusted ? 'Adjusted' : month.current ? 'This cycle' : ''}</ThemedText>
+                  <ThemedText variant="rowTitle">{cycleName(month.cycle_month, data.startDay)}</ThemedText>
+                  <ThemedText variant="rowDetail">{month.adjusted ? 'Adjusted' : month.current ? 'This cycle' : ''}</ThemedText>
                 </View>
-                <ThemedText style={[styles.left, left < 0 && styles.over]}>
+                <ThemedText variant="rowTitle" style={left < 0 && styles.over}>
                   {left < 0 ? `Over by ${formatRupiah(-left)}` : `${formatRupiah(left)} left`}
                 </ThemedText>
                 <ProgressBar ratio={spent / month.amount} over={left < 0} />
@@ -108,6 +108,5 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   card: { ...floatingRow, padding: spacing.md, gap: spacing.sm },
   ends: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
-  left: { fontSize: 14, lineHeight: 20 },
   over: { color: palette.error },
 });

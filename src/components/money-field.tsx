@@ -4,7 +4,7 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { evaluate, press, showFormula, type Key } from '@/lib/calculator';
 import { formatNumber } from '@/lib/money';
 import { usePanelSpace } from '@/lib/panelSpace';
-import { controlHeight, palette, radius, spacing } from '@/theme';
+import { controlHeight, fieldBox, palette, radius, spacing, type } from '@/theme';
 import { Sheet } from './sheet';
 import { ThemedText } from './themed-text';
 
@@ -130,18 +130,13 @@ function Calculator({ whole, value, onChange, onHeight, onClose }: CalculatorPro
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   box: {
-    minHeight: controlHeight,
+    ...fieldBox,
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.borderStrong,
-    backgroundColor: palette.surface,
   },
   boxOff: { backgroundColor: palette.surfacePressed },
   boxOpen: { borderColor: palette.primary },
   boxError: { borderColor: palette.errorBorder },
-  text: { fontSize: 16 },
+  text: { fontSize: type.input.fontSize },
   empty: { color: palette.textPlaceholder },
   formula: { textAlign: 'right' },
   pad: { gap: spacing.sm },

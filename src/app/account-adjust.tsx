@@ -200,6 +200,6 @@ function Choice({ label, icon, selected, onPress }: { label: string; icon?: Reac
 const styles = StyleSheet.create({
   amountGroup: { gap: spacing.xs },
   group: { paddingHorizontal: spacing.sm, paddingTop: spacing.md },
-  choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.lg },
   choiceOn: { backgroundColor: palette.appBorder },
 });

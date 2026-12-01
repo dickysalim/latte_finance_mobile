@@ -22,7 +22,7 @@ export function MenuList<K extends string>({ items, icon }: { items: readonly { 
         >
           <View style={styles.name}>
             {icon ? <View style={styles.icon}>{icon(item.key)}</View> : null}
-            <ThemedText variant="bodyStrong">{item.label}</ThemedText>
+            <ThemedText variant="rowTitle">{item.label}</ThemedText>
           </View>
           <ChevronIcon color={palette.textHint} direction="right" />
         </Pressable>

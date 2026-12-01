@@ -2,7 +2,7 @@ import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { FieldFocusContext } from '@/lib/fieldFocus';
-import { controlHeight, fontFamily, palette, radius, spacing } from '@/theme';
+import { fieldBox, palette, spacing, type } from '@/theme';
 import { ThemedText } from './themed-text';
 
 type Props = Omit<TextInputProps, 'style'> & {
@@ -80,24 +80,19 @@ export function TextField({ label, error, hint, counter, secureTextEntry, onFocu
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   box: {
-    minHeight: controlHeight,
+    ...fieldBox,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: palette.borderStrong,
-    backgroundColor: palette.surface,
   },
   boxFocused: { borderColor: palette.primary },
   boxError: { borderColor: palette.errorBorder },
   input: {
     flex: 1,
     paddingVertical: spacing.sm,
-    fontFamily: fontFamily.body,
-    fontSize: 16,
-    color: palette.textHeading,
+    fontFamily: type.input.fontFamily,
+    fontSize: type.input.fontSize,
+    color: type.input.color,
     // Web: the field box draws the focus ring, not the input.
     outlineWidth: 0,
   },
@@ -105,5 +100,5 @@ const styles = StyleSheet.create({
   boxMultiline: { height: 112, alignItems: 'stretch' },
   inputMultiline: { textAlignVertical: 'top' },
   counter: { alignSelf: 'flex-end' },
-  toggle: { color: palette.textMuted, fontFamily: fontFamily.bodySemiBold },
+  toggle: { color: palette.textMuted, fontFamily: type.label.fontFamily },
 });

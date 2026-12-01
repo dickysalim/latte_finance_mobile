@@ -149,6 +149,8 @@ describe('Planning lists', () => {
   });
 
   it('has no Pay button on a finished loan or a settled bill, and says when a budget is passed', async () => {
+    // The bills page opens on the current cycle: hold today in the bill's own month.
+    jest.useFakeTimers({ now: new Date('2026-11-20T05:00:00Z'), advanceTimers: true });
     api.listLoans.mockResolvedValue([loan]);
     await render(<LoansScreen />);
     expect(await screen.findByText('Fully paid')).toBeTruthy();
@@ -163,6 +165,7 @@ describe('Planning lists', () => {
     expect(await screen.findByText('Spent Rp 150 / Rp 100')).toBeTruthy();
     expect(screen.getByText('Over by Rp 50')).toBeTruthy();
     expect(screen.getByText('Every month · from Nov 2026')).toBeTruthy();
+    jest.useRealTimers();
   });
 
   it('shows how far a loan is, and when it is due, missed or paid this cycle', async () => {

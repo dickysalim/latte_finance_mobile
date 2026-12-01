@@ -72,17 +72,17 @@ export function TransactionRow({ item }: { item: Transaction }) {
         </View>
       )}
       <View style={styles.text}>
-        <ThemedText variant="caption" style={styles.small}>
+        <ThemedText variant="rowDetail">
           {longDate(item.date)}
         </ThemedText>
-        <ThemedText variant="bodyStrong" style={styles.headline}>
+        <ThemedText variant="rowTitle">
           {item.name}
         </ThemedText>
-        <ThemedText variant="caption" style={styles.small} numberOfLines={2}>
+        <ThemedText variant="rowDetail" numberOfLines={2}>
           {`${headline} · ${account}`}
         </ThemedText>
       </View>
-      <ThemedText variant="bodyStrong" numberOfLines={1} style={[styles.headline, styles.value, transfer ? styles.moved : incoming ? styles.incoming : styles.outgoing]}>
+      <ThemedText variant="rowTitle" numberOfLines={1} style={[styles.value, transfer ? styles.moved : incoming ? styles.incoming : styles.outgoing]}>
         {transfer ? '' : incoming ? '+' : '-'}
         {formatRupiah(item.amount)}
       </ThemedText>
@@ -99,8 +99,6 @@ const styles = StyleSheet.create({
   // Narrower than the row, so the text keeps to the left and wraps there; the value stays at the right.
   // A long amount takes room from the text rather than breaking in two.
   text: { width: '55%', flexShrink: 1 },
-  headline: { fontSize: 13, lineHeight: 18 },
-  small: { fontSize: 11, lineHeight: 16 },
   incoming: { color: palette.success },
   outgoing: { color: palette.error },
   moved: { color: palette.transfer },

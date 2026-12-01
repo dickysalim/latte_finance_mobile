@@ -16,7 +16,7 @@ export function LimitWarning({ level, message }: { level: 'near' | 'over'; messa
 }
 
 const styles = StyleSheet.create({
-  box: { padding: spacing.md, borderRadius: radius.md },
+  box: { padding: spacing.md, borderRadius: radius.lg },
   near: { backgroundColor: palette.warningSurface },
   nearText: { color: palette.warning },
   over: { backgroundColor: palette.error },

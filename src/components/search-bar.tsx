@@ -1,6 +1,6 @@
 import { StyleSheet, TextInput, type TextInputProps, type StyleProp, type TextStyle } from 'react-native';
 
-import { fontFamily, palette, radius, spacing } from '@/theme';
+import { fontFamily, palette, radius, spacing, type } from '@/theme';
 
 type Props = Omit<TextInputProps, 'style'> & {
   /** What a screen reader says. */
@@ -32,8 +32,7 @@ const styles = StyleSheet.create({
     borderColor: palette.borderStrong,
     backgroundColor: palette.surface,
     fontFamily: fontFamily.bodyMedium,
-    // 16 keeps mobile browsers from zooming in on focus.
-    fontSize: 16,
+    fontSize: type.input.fontSize,
     color: palette.textHeading,
   },
 });

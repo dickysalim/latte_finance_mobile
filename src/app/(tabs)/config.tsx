@@ -51,7 +51,7 @@ export default function ConfigScreen() {
 const styles = StyleSheet.create({
   panel: {
     padding: spacing.lg,
-    borderRadius: radius.lg + 4,
+    borderRadius: radius.lg,
     borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: palette.appBorder,

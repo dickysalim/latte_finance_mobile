@@ -7,7 +7,7 @@ export const spacing = {
   xxl: 48,
 } as const;
 
-/** 8 for inputs and buttons, 12 for cards, full for pills. */
+/** 12 for fields, buttons, notices and cards; full for search, chips and tabs; 8 for small marks. */
 export const radius = {
   md: 8,
   lg: 12,
@@ -22,6 +22,8 @@ export const shadows = {
 
 export const motion = {
   fast: 150,
+  /** Opening, closing and sliding. */
+  quick: 180,
   base: 250,
   slow: 400,
 } as const;

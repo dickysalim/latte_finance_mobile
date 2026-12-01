@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FieldFocusContext, useFieldFocus } from '@/lib/fieldFocus';
@@ -8,11 +7,10 @@ import { PanelSpaceContext, type MakeRoom } from '@/lib/panelSpace';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { useWebTyping } from '@/lib/useWebTyping';
-import { maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
+import { maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
 
 /**
  * Page frame: warm background, one centred column, keyboard aware.
- * The content rises in once on mount (Reanimated drops this to a fade when the user asked for reduced motion).
  */
 export function Screen({
   children,
@@ -75,12 +73,11 @@ export function Screen({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* A top-aligned screen is pushed by the stack, which slides it in; the rise would fight that. */}
-          <Animated.View entering={align === 'top' ? undefined : FadeInDown.duration(motion.base)} style={styles.content}>
+          <View style={styles.content}>
             <PanelSpaceContext value={makeRoom}>
               <FieldFocusContext value={reportFocus}>{children}</FieldFocusContext>
             </PanelSpaceContext>
-          </Animated.View>
+          </View>
         </ScrollView>
         {/* The safe area view already pads by the bottom inset, so the footer adds only the rest of the distance. */}
         {/* Hidden while typing, so the space goes to the field. The page above does not move. */}

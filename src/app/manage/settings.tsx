@@ -167,7 +167,7 @@ export default function SettingsScreen() {
                     }}
                     style={[styles.zone, z.value === values.timezone && styles.zoneOn]}
                   >
-                    <ThemedText variant="bodyStrong">{z.label}</ThemedText>
+                    <ThemedText variant="rowTitle">{z.label}</ThemedText>
                   </Pressable>
                 ))}
               </ScrollView>

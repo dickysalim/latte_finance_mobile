@@ -34,5 +34,5 @@ const styles = StyleSheet.create({
   left: { alignItems: 'flex-start' },
   right: { alignItems: 'flex-end' },
   title: { textAlign: 'center' },
-  crowded: { flex: 1, fontSize: 20 },
+  crowded: { flex: 1, fontSize: 18 },
 });

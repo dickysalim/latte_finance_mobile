@@ -5,7 +5,7 @@ import { listAccounts, listCategories, listMembers } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
-import { ChevronIcon } from '@/components/icons';
+import { Collapse, TurningChevron } from '@/components/collapse';
 import { LoadGate } from '@/components/load-gate';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
@@ -85,20 +85,22 @@ function Form({ choices }: { choices: Choices }) {
                 onPress={() => setOpen(expanded ? null : s.key)}
                 style={styles.head}
               >
-                <ThemedText variant="bodyStrong">{s.title}</ThemedText>
-                <ThemedText variant="caption" numberOfLines={1} style={styles.summary}>
+                <ThemedText variant="rowTitle">{s.title}</ThemedText>
+                <ThemedText variant="rowDetail" numberOfLines={1} style={styles.summary}>
                   {summary}
                 </ThemedText>
-                <ChevronIcon direction={expanded ? 'down' : 'right'} size={16} color={palette.textHint} />
+                <TurningChevron open={expanded} size={16} />
               </Pressable>
-              {expanded ? (
-                <View style={styles.options}>
-                  {s.options.length === 0 ? <ThemedText variant="caption">Nothing to choose from.</ThemedText> : null}
-                  {s.options.map((o) => (
-                    <Checkbox key={o.value} label={o.label} accessibilityLabel={`${s.title}: ${o.label}`} checked={on.includes(o.value)} onToggle={() => toggle(s.key, o.value)} />
-                  ))}
-                </View>
-              ) : null}
+              <Collapse open={expanded}>
+                {() => (
+                  <View style={styles.options}>
+                    {s.options.length === 0 ? <ThemedText variant="caption">Nothing to choose from.</ThemedText> : null}
+                    {s.options.map((o) => (
+                      <Checkbox key={o.value} label={o.label} accessibilityLabel={`${s.title}: ${o.label}`} checked={on.includes(o.value)} onToggle={() => toggle(s.key, o.value)} />
+                    ))}
+                  </View>
+                )}
+              </Collapse>
             </View>
           );
         })}
@@ -113,6 +115,6 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md },
   summary: { flex: 1, textAlign: 'right' },
   options: { gap: spacing.md, padding: spacing.md, borderTopWidth: 1, borderTopColor: palette.appBorder },
-  clear: { color: palette.brand, fontSize: 14 },
+  clear: { color: palette.brand },
   off: { opacity: 0.35 },
 });

@@ -156,12 +156,12 @@ export default function MembersScreen() {
               style={styles.row}
             >
               <View style={styles.grow}>
-                <ThemedText variant="bodyStrong" numberOfLines={1}>
+                <ThemedText variant="rowTitle" numberOfLines={1}>
                   {you ? `${displayName(member.name)} (you)` : displayName(member.name)}
                 </ThemedText>
-                {member.username ? <ThemedText variant="caption">{`@${member.username}`}</ThemedText> : null}
+                {member.username ? <ThemedText variant="rowDetail">{`@${member.username}`}</ThemedText> : null}
               </View>
-              {member.is_owner ? <ThemedText variant="caption">Owner</ThemedText> : null}
+              {member.is_owner ? <ThemedText variant="rowDetail">Owner</ThemedText> : null}
             </Pressable>
           );
         })

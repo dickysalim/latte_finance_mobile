@@ -53,6 +53,8 @@ export const palette = {
   /** The signed-in app: a slightly darker page, white floating rows and cards, an espresso balance card. */
   appBackground: colors.page,
   appBorder: colors.latte200,
+  /** Rows opened inside a card, a shade off the card itself. */
+  appRowInset: colors.latte50,
   brand: colors.espresso,
   brandSoft: colors.espressoSoft,
   brandTint: 'rgba(185, 130, 90, 0.18)',

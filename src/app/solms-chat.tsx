@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { solmsAnswer, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
-import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom } from '@/theme';
+import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, type } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 
 type Message = { id: number; from: 'solms' | 'me'; text: string };
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     borderColor: palette.borderStrong,
     backgroundColor: palette.surface,
     fontFamily: fontFamily.body,
-    fontSize: 16,
+    fontSize: type.input.fontSize,
     color: palette.textHeading,
     // Web: the border shows focus, not the browser's own ring.
     outlineStyle: 'solid',
@@ -218,5 +218,5 @@ const styles = StyleSheet.create({
   inputFocused: { borderColor: palette.primary },
   send: { height: controlHeight, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.brand },
   sendOff: { opacity: 0.4 },
-  sendText: { fontFamily: fontFamily.bodySemiBold, fontSize: 15, color: palette.onBrand },
+  sendText: { ...type.button, color: palette.onBrand },
 });

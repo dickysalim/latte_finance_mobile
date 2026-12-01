@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { nativeDriver } from '@/lib/nativeDriver';
+import { pageSpec } from '@/lib/transitions';
 import { palette, radius, spacing } from '@/theme';
 import { ChevronIcon } from './icons';
 import { PanelHeader } from './panel-header';
 
 type Props = {
+  open: boolean;
   title: string;
   onClose: () => void;
   /** Stays in place above the choices, such as the search field. */
@@ -14,31 +17,52 @@ type Props = {
   children: ReactNode;
 };
 
-/** A full screen of choices with Back, a part that stays on top and a part that scrolls. */
-export function PickerModal({ title, onClose, top, children }: Props) {
+/**
+ * A full screen of choices with Back, a part that stays on top and a part that scrolls.
+ * It comes in from the right and leaves the same way, like a page.
+ */
+export function PickerModal({ open, title, onClose, top, children }: Props) {
+  const { width } = useWindowDimensions();
+  // 0: off to the right. 1: in place.
+  const [shown] = useState(() => new Animated.Value(0));
+  // Kept up until it has slid out.
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+
+  useEffect(() => {
+    const run = Animated.timing(shown, { toValue: open ? 1 : 0, ...pageSpec.open.config, useNativeDriver: nativeDriver });
+    run.start(({ finished }) => finished && !open && setMounted(false));
+    return () => run.stop();
+  }, [open, shown]);
+
+  if (!mounted) return null;
+  const translateX = shown.interpolate({ inputRange: [0, 1], outputRange: [width, 0] });
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={styles.panel}>
-        <View style={styles.header}>
-          <PanelHeader
-            title={title}
-            left={
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={8} style={styles.back}>
-                <ChevronIcon color={palette.textHeading} direction="left" />
-              </Pressable>
-            }
-          />
-          {top}
-        </View>
-        <ScrollView contentContainerStyle={styles.choices} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-      </SafeAreaView>
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={[styles.page, { transform: [{ translateX }] }]}>
+        <SafeAreaView style={styles.panel}>
+          <View style={styles.header}>
+            <PanelHeader
+              title={title}
+              left={
+                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={8} style={styles.back}>
+                  <ChevronIcon color={palette.textHeading} direction="left" />
+                </Pressable>
+              }
+            />
+            {top}
+          </View>
+          <ScrollView contentContainerStyle={styles.choices} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        </SafeAreaView>
+      </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
   panel: { flex: 1, backgroundColor: palette.background },
   header: { gap: spacing.md, padding: spacing.md },
   back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },

@@ -224,6 +224,10 @@ describe('Budget transactions', () => {
     const row = (id: string, extra: object) => ({ id, date: '2026-11-02', name: id, amount: 10, type: 'expense', group_id: 'g1', category_id: 'c1', category_name: 'Lunch', account_name: 'Cash', exclude_from_pnl: false, ...extra });
     api.listTransactionsBetween.mockResolvedValue([row('Counted', {}), row('Hidden', { exclude_from_pnl: true }), row('Elsewhere', { group_id: 'g2' }), row('Refund', { type: 'income' })]);
     await render(<BudgetTransactionsScreen />);
+    // A group budget shows its categories first.
+    const category = await screen.findByRole('button', { name: 'Lunch, category' });
+    expect(screen.queryByText('Counted')).toBeNull();
+    await fireEvent.press(category);
     expect(await screen.findByText('Counted')).toBeTruthy();
     for (const name of ['Hidden', 'Elsewhere', 'Refund']) expect(screen.queryByText(name)).toBeNull();
     expect(api.listTransactionsBetween).toHaveBeenCalledWith('2026-11-01', '2026-11-30');
@@ -742,7 +746,8 @@ describe('Edit Account', () => {
     await fireEvent.changeText(screen.getByLabelText('Search icons'), 'wallet purse');
     expect(screen.queryByRole('radio', { name: 'Cash icon' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Wallet icon' }));
-    expect(screen.queryByRole('radio', { name: 'Wallet icon' })).toBeNull();
+    // Gone once it has slid out.
+    await waitFor(() => expect(screen.queryByRole('radio', { name: 'Wallet icon' })).toBeNull());
     expect(screen.getByText('Rp 1.000.000')).toBeTruthy();
     expect(screen.queryByLabelText('Amount owed (Rp)')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));

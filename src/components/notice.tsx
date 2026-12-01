@@ -19,5 +19,5 @@ export function Notice({ tone, children }: { tone: 'error' | 'success'; children
 }
 
 const styles = StyleSheet.create({
-  box: { padding: spacing.md, borderRadius: radius.md },
+  box: { padding: spacing.md, borderRadius: radius.lg },
 });

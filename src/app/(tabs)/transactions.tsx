@@ -147,7 +147,7 @@ export default function TransactionsScreen() {
           <View style={styles.month}>
             <ThemedText variant="bodyStrong">{months[at] ? `${months[at].label} ${months[at].year}` : ' '}</ThemedText>
             {/* Blank for another cycle, so the card keeps its height. */}
-            <ThemedText variant="caption" style={styles.day}>
+            <ThemedText variant="rowDetail">
               {(cycles && span && dayCount(span.from, span.to, cycles.today)) || ' '}
             </ThemedText>
           </View>
@@ -160,7 +160,7 @@ export default function TransactionsScreen() {
         ].map((t) => (
           <View key={t.label} style={styles.total}>
             <ThemedText variant="caption">{t.label}</ThemedText>
-            <ThemedText variant="bodyStrong" style={t.tone} numberOfLines={1}>
+            <ThemedText variant="rowTitle" style={t.tone} numberOfLines={1}>
               {money(t.value)}
             </ThemedText>
           </View>
@@ -205,7 +205,6 @@ export default function TransactionsScreen() {
 const styles = StyleSheet.create({
   cycle: { flexDirection: 'row', alignItems: 'center', paddingBottom: spacing.sm, marginBottom: spacing.xs, borderBottomWidth: 1, borderBottomColor: palette.appBorder },
   month: { flex: 1, alignItems: 'center' },
-  day: { fontSize: 12 },
   step: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   stepOff: { opacity: 0.25 },
   centered: { textAlign: 'center' },

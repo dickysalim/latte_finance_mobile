@@ -25,10 +25,10 @@ export function AccountCard({ account, onPress }: { account: Account; onPress: (
         <View style={styles.badge}>
           <AccountIcon name={account.icon} color={palette.brand} size={22} />
         </View>
-        <ThemedText variant="bodyStrong" style={styles.name} numberOfLines={1}>
+        <ThemedText variant="rowTitle" style={styles.name} numberOfLines={1}>
           {account.name}
         </ThemedText>
-        <ThemedText variant="bodyStrong">{type === 'credit_card' ? formatRupiah(owed(account)) : formatRupiah(balance)}</ThemedText>
+        <ThemedText variant="rowTitle">{type === 'credit_card' ? formatRupiah(owed(account)) : formatRupiah(balance)}</ThemedText>
       </View>
 
       {type === 'credit_card' ? (
@@ -38,7 +38,7 @@ export function AccountCard({ account, onPress }: { account: Account; onPress: (
       {type === 'saving_account' && target > 0 ? (
         <>
           <ProgressBar ratio={balance / target} />
-          <ThemedText variant="caption">{`Target ${formatRupiah(target)}`}</ThemedText>
+          <ThemedText variant="rowDetail">{`Target ${formatRupiah(target)}`}</ThemedText>
         </>
       ) : null}
     </Pressable>

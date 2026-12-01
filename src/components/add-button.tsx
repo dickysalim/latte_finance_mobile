@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { fontFamily, palette, radius, spacing } from '@/theme';
+import { palette, radius, spacing, type } from '@/theme';
 import { PlusIcon } from './icons';
 import { ThemedText } from './themed-text';
 
@@ -26,5 +26,5 @@ const styles = StyleSheet.create({
     boxShadow: '0 3px 8px rgba(55, 31, 26, 0.3)',
   },
   pressed: { opacity: 0.8 },
-  text: { fontFamily: fontFamily.bodyMedium, fontSize: 15, color: palette.onBrand },
+  text: { ...type.button, color: palette.onBrand },
 });

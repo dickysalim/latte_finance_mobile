@@ -65,19 +65,19 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
         <View style={styles.row}>
           {icon}
           <View style={styles.name}>
-            <ThemedText variant="bodyStrong" numberOfLines={amountBelow ? 2 : 1}>
+            <ThemedText variant="rowTitle" numberOfLines={amountBelow ? 2 : 1}>
               {title}
             </ThemedText>
             {caption ? (
-              <ThemedText variant={regularCaption ? 'body' : 'caption'} style={regularCaption && [styles.regularCaption, over && styles.overText]} numberOfLines={2}>
+              <ThemedText variant={regularCaption ? 'body' : 'rowDetail'} style={regularCaption && over && styles.overText} numberOfLines={2}>
                 {caption}
               </ThemedText>
             ) : null}
           </View>
-          {amountBelow || !amount ? null : <ThemedText variant="bodyStrong">{amount}</ThemedText>}
+          {amountBelow || !amount ? null : <ThemedText variant="rowTitle">{amount}</ThemedText>}
         </View>
         {summary ? (
-          <ThemedText variant={smallSummary ? 'caption' : 'body'} style={styles.summary}>
+          <ThemedText variant={smallSummary ? 'rowDetail' : 'body'} style={styles.summary}>
             {summary}
           </ThemedText>
         ) : null}
@@ -88,15 +88,15 @@ export function PlanCard({ icon, title, caption, amount, ratio, over, summary, p
         )}
         {progress ? (
           <View style={styles.ends}>
-            <ThemedText variant="caption">{progress.left}</ThemedText>
-            <ThemedText variant="caption">{progress.right}</ThemedText>
+            <ThemedText variant="rowDetail">{progress.left}</ThemedText>
+            <ThemedText variant="rowDetail">{progress.right}</ThemedText>
           </View>
         ) : null}
       </Pressable>
       <View style={[styles.footer, amountBelow && styles.apart, compact && styles.compactFooter, settled && styles.faded]}>
         <View style={styles.name}>
-          {amountBelow && amount ? <ThemedText variant="bodyStrong">{amount}</ThemedText> : null}
-          <ThemedText variant="caption" style={late && styles.overText}>
+          {amountBelow && amount ? <ThemedText variant="rowTitle">{amount}</ThemedText> : null}
+          <ThemedText variant="rowDetail" style={late && styles.overText}>
             {status}
           </ThemedText>
         </View>
@@ -126,7 +126,6 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40 },
   apart: { marginTop: spacing.sm },
   summary: { marginTop: spacing.sm },
-  regularCaption: { fontSize: 14, lineHeight: 20 },
   barRoom: { marginTop: spacing.xs },
   compactCard: { paddingBottom: spacing.sm + spacing.xs },
   compactFooter: { minHeight: 0, marginTop: spacing.xs },

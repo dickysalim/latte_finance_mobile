@@ -108,10 +108,10 @@ export default function LendBorrowDetailScreen() {
           {item.payments.map((p) => (
             <View key={p.id} style={[styles.card, styles.ends]}>
               <View>
-                <ThemedText>{longDate(p.date)}</ThemedText>
-                <ThemedText variant="caption">{p.account_name}</ThemedText>
+                <ThemedText variant="rowTitle">{longDate(p.date)}</ThemedText>
+                <ThemedText variant="rowDetail">{p.account_name}</ThemedText>
               </View>
-              <ThemedText variant="bodyStrong">{formatRupiah(p.amount)}</ThemedText>
+              <ThemedText variant="rowTitle">{formatRupiah(p.amount)}</ThemedText>
             </View>
           ))}
         </>

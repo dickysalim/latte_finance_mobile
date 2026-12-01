@@ -109,6 +109,20 @@ describe('Transactions', () => {
     expect(mockPush).toHaveBeenCalledWith('/transaction-filters');
   });
 
+  it('lists lending after the expenses, without counting it', async () => {
+    const lent = row({ id: 'e', name: 'Loan to Bob', type: 'debt_out', amount: 70_000, exclude_from_pnl: true, category_id: null, category_name: null, category_icon: null, group_id: null, group_name: null, group_icon: null, group_color: null });
+    api.listTransactionsBetween!.mockResolvedValue([...rows, lent]);
+    await render(<TransactionsScreen />);
+    await screen.findByRole('button', { name: '5 Nov 2026' });
+    await fireEvent.press(screen.getByRole('tab', { name: 'Expense' }));
+    expect(screen.getByText('100.0%')).toBeTruthy();
+    expect(screen.getByText('Not counted')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Lend & Borrow' }));
+    expect(screen.getByText('Loan to Bob')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Income' }));
+    expect(screen.queryByRole('button', { name: 'Lend & Borrow' })).toBeNull();
+  });
+
   it('the filter page applies a tick and clears it', async () => {
     await render(<TransactionFiltersScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Account' }));

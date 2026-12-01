@@ -49,25 +49,24 @@ export function GroupSelect({ groups, value, onChange, error, allowNew = false }
           setOpen(true);
         }}
       />
-      {open ? (
-        <PickerModal
-          title="Choose Group"
-          onClose={close}
-          top={<SearchBar label="Search groups" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />}
-        >
-          {found.length === 0 ? (
-            <ThemedText variant="caption" style={styles.none}>
-              No groups found
-            </ThemedText>
-          ) : null}
-          <View style={[styles.list, !allowNew && found.length === 0 && styles.hidden]}>
-            {allowNew ? <Choice label="+ New group" selected={value === NEW_GROUP} onPress={() => pick(NEW_GROUP)} /> : null}
-            {found.map((g, i) => (
-              <Choice key={g.id} line={allowNew || i > 0} label={g.name} icon={<GroupIcon icon={g.icon} color={g.color} />} selected={g.id === value} onPress={() => pick(g.id)} />
-            ))}
-          </View>
-        </PickerModal>
-      ) : null}
+      <PickerModal
+        open={open}
+        title="Choose Group"
+        onClose={close}
+        top={<SearchBar label="Search groups" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} />}
+      >
+        {found.length === 0 ? (
+          <ThemedText variant="caption" style={styles.none}>
+            No groups found
+          </ThemedText>
+        ) : null}
+        <View style={[styles.list, !allowNew && found.length === 0 && styles.hidden]}>
+          {allowNew ? <Choice label="+ New group" selected={value === NEW_GROUP} onPress={() => pick(NEW_GROUP)} /> : null}
+          {found.map((g, i) => (
+            <Choice key={g.id} line={allowNew || i > 0} label={g.name} icon={<GroupIcon icon={g.icon} color={g.color} />} selected={g.id === value} onPress={() => pick(g.id)} />
+          ))}
+        </View>
+      </PickerModal>
     </>
   );
 }
@@ -76,7 +75,7 @@ function Choice({ label, icon, line, selected, onPress }: { label: string; icon?
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={[styles.choice, line && styles.choiceLine, selected && styles.choiceOn]}>
       {icon}
-      <ThemedText variant="bodyStrong">{label}</ThemedText>
+      <ThemedText variant="rowTitle">{label}</ThemedText>
     </Pressable>
   );
 }
