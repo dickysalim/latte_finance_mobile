@@ -1,7 +1,7 @@
 import type { BalanceChange } from '@/api';
 import { monthsOn } from './calendar';
 
-export type Metric = 'net_balance' | 'net_worth';
+type Metric = 'net_balance' | 'net_worth';
 
 /**
  * A metric at the end of the cycle starting in `month` (its first day), and what that cycle changed. Worked backwards

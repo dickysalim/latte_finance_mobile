@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { solmsAnswer, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
-import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, type } from '@/theme';
+import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, type, roundButton } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 
 type Message = { id: number; from: 'solms' | 'me'; text: string };
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.background,
     boxShadow: '0 -6px 16px rgba(0, 0, 0, 0.08)',
   },
-  back: { position: 'absolute', left: spacing.sm, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
+  back: { ...roundButton, position: 'absolute', left: spacing.sm },
   preview: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xs },
   chip: { paddingVertical: 2, paddingHorizontal: spacing.sm, borderRadius: radius.full, borderWidth: 1, borderColor: palette.border },
   chipOn: { borderColor: palette.brand, backgroundColor: palette.brandTint },

@@ -7,7 +7,7 @@ import { roundMoney } from './money';
 export type Key = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '000' | ',' | '+' | '-' | '*' | '/' | '=' | 'back' | 'clear';
 
 /** The largest amount the server accepts. */
-export const MAX_MONEY = 999_999_999_999.99;
+const MAX_MONEY = 999_999_999_999.99;
 
 const OPERATOR = /[+\-*/]$/;
 const lastNumber = (formula: string) => /[\d.]*$/.exec(formula)![0];

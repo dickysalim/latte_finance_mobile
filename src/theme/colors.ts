@@ -1,7 +1,6 @@
 /** Latte palette, from the logo: espresso for the brand, milk-latte as the accent, light grey behind; plain red, amber and green for errors, warnings and success; blue for money moved. */
 export const colors = {
   white: '#FFFFFF',
-  black: '#000000',
   /** The page behind the white rows and cards. */
   page: '#F5F5F6',
   latte50: '#FAF6F1',
@@ -49,14 +48,12 @@ export const palette = {
   success: colors.green600,
   successSurface: colors.green50,
   transfer: colors.blue600,
-  disabled: colors.latte300,
   /** The signed-in app: a slightly darker page, white floating rows and cards, an espresso balance card. */
   appBackground: colors.page,
   appBorder: colors.latte200,
   /** Rows opened inside a card, a shade off the card itself. */
   appRowInset: colors.latte50,
   brand: colors.espresso,
-  brandSoft: colors.espressoSoft,
   brandTint: 'rgba(185, 130, 90, 0.18)',
   brandShadow: 'rgba(55, 31, 26, 0.16)',
   onBrand: colors.white,

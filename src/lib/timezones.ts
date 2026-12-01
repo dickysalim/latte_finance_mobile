@@ -64,7 +64,7 @@ function gmt(minutes: number): string {
   return `GMT${minutes < 0 ? '-' : '+'}${Math.floor(abs / 60)}${rest ? `:${String(rest).padStart(2, '0')}` : ''}`;
 }
 
-export type TimezoneOption = { value: string; label: string };
+type TimezoneOption = { value: string; label: string };
 
 /** The choices, west to east. A saved zone that is not listed is added, so it is never lost. */
 export function timezoneOptions(current: string, now = new Date()): TimezoneOption[] {

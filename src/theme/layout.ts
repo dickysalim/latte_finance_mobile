@@ -4,7 +4,6 @@ export const spacing = {
   md: 16,
   lg: 24,
   xl: 32,
-  xxl: 48,
 } as const;
 
 /** 12 for fields, buttons, notices and cards; full for search, chips and tabs; 8 for small marks. */

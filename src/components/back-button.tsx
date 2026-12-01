@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 
-import { palette, radius } from '@/theme';
+import { palette, roundButton } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 import { ChevronIcon } from './icons';
 
@@ -15,5 +15,5 @@ export function BackButton() {
 }
 
 const styles = StyleSheet.create({
-  back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
+  back: roundButton,
 });

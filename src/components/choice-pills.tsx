@@ -9,10 +9,12 @@ type Props<T extends string> = {
   /** null: nothing chosen yet. */
   value: T | null;
   onChange: (value: T) => void;
+  /** Pills of the same width, whatever their words. */
+  equal?: boolean;
 };
 
 /** One choice out of a few, as pills in a row. */
-export function ChoicePills<T extends string>({ label, options, value, onChange }: Props<T>) {
+export function ChoicePills<T extends string>({ label, options, value, onChange, equal }: Props<T>) {
   return (
     <View style={styles.field}>
       {label ? <ThemedText variant="label">{label}</ThemedText> : null}
@@ -26,7 +28,7 @@ export function ChoicePills<T extends string>({ label, options, value, onChange 
               accessibilityLabel={o.label}
               accessibilityState={{ selected }}
               onPress={() => onChange(o.value)}
-              style={[styles.pill, selected && styles.pillOn]}
+              style={[styles.pill, equal && styles.equal, selected && styles.pillOn]}
             >
               <ThemedText style={[styles.text, selected && styles.textOn]}>{o.label}</ThemedText>
             </Pressable>
@@ -41,6 +43,7 @@ const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   row: { flexDirection: 'row', padding: 4, gap: 4, borderRadius: radius.full, backgroundColor: palette.appBorder },
   pill: { flexGrow: 1, flexShrink: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.sm, borderRadius: radius.full },
+  equal: { flex: 1, paddingHorizontal: 0 },
   pillOn: { backgroundColor: palette.surface, boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)' },
   text: { fontFamily: fontFamily.bodyMedium, fontSize: 14, textAlign: 'center', color: palette.textMuted },
   textOn: { color: palette.textHeading },

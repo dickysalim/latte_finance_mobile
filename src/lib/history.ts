@@ -1,6 +1,6 @@
 import type { Transaction } from '@/api';
 
-export type Kind = 'expense' | 'income' | 'transfer' | 'adjustment' | 'debt';
+type Kind = 'expense' | 'income' | 'transfer' | 'adjustment' | 'debt';
 
 /** An empty list means "all". */
 export type Filters = {
@@ -64,7 +64,7 @@ export function totals(rows: Transaction[]) {
   return { income: income / 100, expense: expense / 100, net: (income - expense) / 100 };
 }
 
-export type Group = { key: string; name: string; icon: string | null; color: string | null; rows: Transaction[] };
+type Group = { key: string; name: string; icon: string | null; color: string | null; rows: Transaction[] };
 
 const LABEL: Record<Kind, string> = { expense: 'Uncategorized', income: 'Uncategorized', transfer: 'Transfer', adjustment: 'Adjustment', debt: 'Lend & Borrow' };
 
@@ -86,7 +86,7 @@ export const byGroup = (rows: Transaction[]) =>
       : { key: LABEL[kindOf(t)], name: LABEL[kindOf(t)], icon: null, color: null },
   );
 
-export const byCategory = (rows: Transaction[]) =>
+const byCategory = (rows: Transaction[]) =>
   collect(rows, (t) => ({ key: t.category_id || 'none', name: t.category_name ?? LABEL[kindOf(t)], icon: t.category_icon, color: t.group_color }));
 
 /** Days, newest first; the rows arrive in that order already. */

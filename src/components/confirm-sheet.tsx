@@ -36,7 +36,7 @@ export function ConfirmSheet({ title, message, confirm, fallback, onConfirm, onC
   return (
     <Sheet title={title} onClose={onClose}>
       <ThemedText>{message}</ThemedText>
-      {/* Always there, blank until something goes wrong, so the buttons never move. */}
+      {/* Always there, blank until something goes wrong, so the buttons never move. Two lines for the longest message. */}
       <ThemedText variant="error" accessibilityRole={error ? 'alert' : undefined} style={styles.problem}>
         {error ?? ' '}
       </ThemedText>

@@ -1,20 +1,21 @@
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { deleteAccount, listAccounts, onAccountsChanged, updateAccount, type Account, type AccountUpdate } from '@/api';
+import { AccountFields } from '@/components/account-fields';
 import { BackButton } from '@/components/back-button';
 import { BalanceBlock } from '@/components/balance-block';
 import { Button } from '@/components/button';
+import { DeleteLink } from '@/components/delete-link';
 import { IconPicker } from '@/components/icon-picker';
-import { MoneyField } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
-import { Sheet } from '@/components/sheet';
 import { TextField } from '@/components/text-field';
-import { ThemedText } from '@/components/themed-text';
+import { accountProblems, type AccountField } from '@/lib/accountForm';
 import type { AccountIconKey } from '@/lib/accountIcons';
+import { useFields } from '@/lib/useFields';
 import { toFormProblem } from '@/lib/errors';
 import { palette, spacing } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
@@ -54,7 +55,7 @@ export default function EditAccountScreen() {
   );
 }
 
-type Field = 'name' | 'target_saving' | 'credit_limit' | 'bill_day';
+type Field = Exclude<AccountField, 'opening_balance'>;
 
 function EditForm({ account }: { account: Account }) {
   const goBack = useGoBack();
@@ -69,28 +70,14 @@ function EditForm({ account }: { account: Account }) {
     credit_limit: String(account.credit_limit ?? ''),
     bill_day: account.bill_day ? String(account.bill_day) : '',
   }));
-  const [values, setValues] = useState(initial);
+  const { values, errors, setErrors, set } = useFields<Field>(initial);
   const [icon, setIcon] = useState<AccountIconKey>(account.icon);
-  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  const set = (field: Field, filter: (t: string) => string = (t) => t) => (text: string) => {
-    setValues((v) => ({ ...v, [field]: filter(text) }));
-    setErrors((e) => ({ ...e, [field]: undefined }));
-  };
 
   async function save() {
     const name = values.name.trim();
-    const found: Partial<Record<Field, string>> = {};
-    if (name.length < 1 || name.length > 60) found.name = 'Name must be 1 to 60 characters';
-    if (card) {
-      if (!(Number(values.credit_limit) > 0)) found.credit_limit = 'Enter the card limit';
-      if (Number(values.bill_day) > 31) found.bill_day = 'Bill day is 1 to 31, or leave empty if unknown';
-    }
+    const found = accountProblems(type, values);
     setErrors(found);
     setNotice(null);
     if (Object.keys(found).length > 0) return;
@@ -116,19 +103,6 @@ function EditForm({ account }: { account: Account }) {
     }
   }
 
-  async function remove() {
-    setDeleteError(null);
-    setDeleting(true);
-    try {
-      await deleteAccount(account.id);
-      setConfirming(false);
-      goBack();
-    } catch (error) {
-      setDeleteError(toFormProblem(error).message ?? 'Could not delete the account. Please try again.');
-      setDeleting(false);
-    }
-  }
-
   return (
     <Screen
       align="top"
@@ -142,29 +116,7 @@ function EditForm({ account }: { account: Account }) {
       <PanelHeader title="Edit Account" left={<BackButton />} />
       <IconPicker value={icon} onChange={setIcon} />
       <TextField label="Account Name" value={values.name} onChangeText={set('name')} error={errors.name} maxLength={60} autoCapitalize="words" />
-      {card ? (
-        <>
-          <MoneyField label="Credit limit (Rp)" value={values.credit_limit} onChange={set('credit_limit')} error={errors.credit_limit} />
-          <MoneyField
-            label="Bill day"
-            value={values.bill_day}
-            onChange={set('bill_day')}
-            error={errors.bill_day}
-            hint="1 to 31. Empty if unknown."
-            whole
-          />
-        </>
-      ) : null}
-
-      {type === 'saving_account' ? (
-        <MoneyField
-          label="Saving target (Rp)"
-          value={values.target_saving}
-          onChange={set('target_saving')}
-          error={errors.target_saving}
-          hint="Leave empty for no target."
-        />
-      ) : null}
+      <AccountFields type={type} values={values} errors={errors} set={set} />
 
       {/* Last on the page: every field you can change comes first. */}
       <BalanceBlock card={card} amount={shown}>
@@ -176,38 +128,18 @@ function EditForm({ account }: { account: Account }) {
           style={styles.adjust}
         />
       </BalanceBlock>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Delete Account"
-        onPress={() => {
-          setDeleteError(null);
-          setConfirming(true);
-        }}
-        hitSlop={8}
-        style={styles.delete}
-      >
-        <ThemedText variant="caption" style={styles.deleteText}>
-          Delete Account
-        </ThemedText>
-      </Pressable>
-      {confirming ? (
-        <Sheet title={`Delete ${account.name}?`} onClose={() => setConfirming(false)}>
-          <ThemedText>It leaves your accounts. What was recorded on it stays in the history. This cannot be undone.</ThemedText>
-          {/* Always there, blank until something goes wrong, so the buttons never move. Two lines for the longest message. */}
-          <ThemedText variant="error" accessibilityRole={deleteError ? 'alert' : undefined} style={styles.deleteProblem}>
-            {deleteError ?? ' '}
-          </ThemedText>
-          <Button title="Delete" loading={deleting} onPress={() => void remove()} />
-          <Button title="Cancel" variant="ghost" onPress={() => setConfirming(false)} />
-        </Sheet>
-      ) : null}
+      <DeleteLink
+        label="Delete Account"
+        title={`Delete ${account.name}?`}
+        message="It leaves your accounts. What was recorded on it stays in the history. This cannot be undone."
+        fallback="Could not delete the account. Please try again."
+        onDelete={() => deleteAccount(account.id)}
+        onDone={goBack}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   adjust: { marginTop: spacing.md },
-  delete: { alignSelf: 'center' },
-  deleteText: { textDecorationLine: 'underline' },
-  deleteProblem: { minHeight: 40 },
 });

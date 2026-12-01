@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { toFormProblem } from './errors';
 import { useGoBack } from './useGoBack';
 
-export type Errors = Record<string, string | undefined>;
+type Errors = Record<string, string | undefined>;
 
 /**
  * Saving a form and going back. `check` returns what is wrong by field; `taken` names the field

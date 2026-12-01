@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { palette, radius, spacing } from '@/theme';
+import { palette, spacing, roundButton } from '@/theme';
 import { ChevronIcon } from './icons';
 import { ThemedText } from './themed-text';
 
@@ -41,6 +41,6 @@ export function Pager({ page, pages, onChange }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  button: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
+  button: roundButton,
   off: { opacity: 0.35 },
 });

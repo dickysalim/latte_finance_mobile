@@ -1,7 +1,7 @@
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const FIRST_YEAR = 1900;
 
-export type Day = { year: number; month: number; day: number };
+type Day = { year: number; month: number; day: number };
 
 const two = (n: number) => String(n).padStart(2, '0');
 
@@ -43,7 +43,7 @@ export function cycleMonth(value: string, startDay: number): string {
 }
 
 /** "Nov 2026", from a date or a month written YYYY-MM. */
-export function monthName(value: string): string {
+function monthName(value: string): string {
   return longDate(`${value.slice(0, 7)}-01`).slice(2);
 }
 

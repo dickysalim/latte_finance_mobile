@@ -3,7 +3,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { HOUSEHOLD_MENU } from '@/lib/householdMenu';
 
-export type MenuIconKey = (typeof HOUSEHOLD_MENU)[number]['key'];
+type MenuIconKey = (typeof HOUSEHOLD_MENU)[number]['key'];
 
 const base = { fill: 'none', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 

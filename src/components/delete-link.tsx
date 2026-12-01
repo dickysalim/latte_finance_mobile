@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
-import { toFormProblem } from '@/lib/errors';
-import { Button } from './button';
-import { Sheet } from './sheet';
+import { ConfirmSheet } from './confirm-sheet';
 import { ThemedText } from './themed-text';
 
 type Props = {
@@ -23,32 +21,13 @@ type Props = {
 /** A small link that asks again in a panel before deleting or ending something. */
 export function DeleteLink({ label, title, message, fallback, onDelete, onDone, confirm = 'Delete' }: Props) {
   const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function remove() {
-    setError(null);
-    setBusy(true);
-    try {
-      await onDelete();
-      setConfirming(false);
-      setBusy(false);
-      onDone();
-    } catch (e) {
-      setError(toFormProblem(e).message ?? fallback);
-      setBusy(false);
-    }
-  }
 
   return (
     <>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        onPress={() => {
-          setError(null);
-          setConfirming(true);
-        }}
+        onPress={() => setConfirming(true)}
         hitSlop={8}
         style={styles.link}
       >
@@ -57,15 +36,18 @@ export function DeleteLink({ label, title, message, fallback, onDelete, onDone, 
         </ThemedText>
       </Pressable>
       {confirming ? (
-        <Sheet title={title} onClose={() => setConfirming(false)}>
-          <ThemedText>{message}</ThemedText>
-          {/* Always there, blank until something goes wrong, so the buttons never move. Two lines for the longest message. */}
-          <ThemedText variant="error" accessibilityRole={error ? 'alert' : undefined} style={styles.problem}>
-            {error ?? ' '}
-          </ThemedText>
-          <Button title={confirm} loading={busy} onPress={() => void remove()} />
-          <Button title="Cancel" variant="ghost" onPress={() => setConfirming(false)} />
-        </Sheet>
+        <ConfirmSheet
+          title={title}
+          message={message}
+          confirm={confirm}
+          fallback={fallback}
+          onConfirm={async () => {
+            await onDelete();
+            setConfirming(false);
+            onDone();
+          }}
+          onClose={() => setConfirming(false)}
+        />
       ) : null}
     </>
   );
@@ -74,5 +56,4 @@ export function DeleteLink({ label, title, message, fallback, onDelete, onDone, 
 const styles = StyleSheet.create({
   link: { alignSelf: 'center' },
   text: { textDecorationLine: 'underline' },
-  problem: { minHeight: 40 },
 });

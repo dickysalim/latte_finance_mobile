@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { nativeDriver } from '@/lib/nativeDriver';
 import { pageSpec } from '@/lib/transitions';
-import { palette, radius, spacing } from '@/theme';
+import { palette, spacing, roundButton } from '@/theme';
 import { ChevronIcon } from './icons';
 import { PanelHeader } from './panel-header';
 
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   panel: { flex: 1, backgroundColor: palette.background },
   header: { gap: spacing.md, padding: spacing.md },
-  back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: palette.surface },
+  back: roundButton,
   choices: { paddingHorizontal: spacing.sm, paddingBottom: 46 },
 });

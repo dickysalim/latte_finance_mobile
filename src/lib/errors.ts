@@ -1,6 +1,6 @@
 import { ApiError } from '@/api';
 
-export type FormProblem = {
+type FormProblem = {
   /** Message for the whole form (shown in a Notice). */
   message?: string;
   /** Field name to message, from a 422. */

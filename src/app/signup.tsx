@@ -11,43 +11,28 @@ import { Card } from '@/components/card';
 import { DividerLabel } from '@/components/divider-label';
 import { GoogleButton } from '@/components/google-button';
 import { Notice } from '@/components/notice';
-import { PasswordFields } from '@/components/password-fields';
+import { ProfileFields } from '@/components/profile-fields';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { TextLink } from '@/components/text-link';
 import { ThemedText } from '@/components/themed-text';
 import { toFormProblem } from '@/lib/errors';
-import { clean, cleanName, limits, typedName, typedUsername, validation, type FieldErrors } from '@/lib/validation';
+import { checkProfile, clean, limits, validation, type FieldErrors, type ProfileField } from '@/lib/validation';
+import { useFields } from '@/lib/useFields';
 
-type Field = 'email' | 'username' | 'name' | 'password' | 'repeat';
+type Field = 'email' | ProfileField;
 
 export default function SignupScreen() {
   const router = useRouter();
   const { reload } = useAuth();
-  const [values, setValues] = useState({ email: '', username: '', name: '', password: '', repeat: '' });
-  const [errors, setErrors] = useState<FieldErrors<Field>>({});
+  const { values, errors, setErrors, set } = useFields<Field>({ email: '', username: '', name: '', password: '', repeat: '' });
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const set = (field: Field, filter: (text: string) => string = (text) => text) => (text: string) => {
-    setValues((v) => ({ ...v, [field]: filter(text) }));
-    setErrors((e) => ({ ...e, [field]: undefined }));
-  };
-
   async function onSubmit() {
-    const input = {
-      email: clean(values.email),
-      username: clean(values.username),
-      name: cleanName(values.name),
-      password: values.password,
-    };
-    const found: FieldErrors<Field> = {
-      email: validation.email(input.email),
-      username: validation.username(input.username),
-      name: validation.name(input.name),
-      password: validation.password(input.password, input.username),
-      repeat: validation.repeat(values.password, values.repeat),
-    };
+    const profile = checkProfile(values);
+    const input = { email: clean(values.email), ...profile.input };
+    const found: FieldErrors<Field> = { email: validation.email(input.email), ...profile.found };
     setErrors(found);
     setNotice(null);
     if (Object.values(found).some(Boolean)) return;
@@ -97,39 +82,7 @@ export default function SignupScreen() {
           textContentType="emailAddress"
           keyboardType="email-address"
         />
-        <TextField
-          label="Username"
-          value={values.username}
-          onChangeText={set('username', typedUsername)}
-          error={errors.username}
-          hint="Lowercase letters, numbers, . and _. 3 to 20 characters."
-          maxLength={limits.username}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="username-new"
-          textContentType="username"
-        />
-        <TextField
-          label="Name"
-          value={values.name}
-          hint="Letters only, 2 to 50 characters."
-          maxLength={limits.name}
-          onChangeText={set('name', typedName)}
-          error={errors.name}
-          autoCapitalize="words"
-          autoComplete="name"
-          textContentType="name"
-        />
-        <PasswordFields
-          password={values.password}
-          repeat={values.repeat}
-          onPassword={set('password')}
-          onRepeat={set('repeat')}
-          passwordError={errors.password}
-          repeatError={errors.repeat}
-          username={clean(values.username)}
-          onSubmit={() => void onSubmit()}
-        />
+        <ProfileFields values={values} errors={errors} set={set} onSubmit={() => void onSubmit()} />
         {notice ? <Notice tone="error">{notice}</Notice> : null}
         <Button title="Create account" loading={busy} onPress={() => void onSubmit()} />
 

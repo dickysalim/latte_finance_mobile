@@ -1,7 +1,7 @@
 import { usePathname, useRouter, type Href } from 'expo-router';
 
 /** The page above this one, for when there is no history to return to. */
-export function parentOf(path: string): string {
+function parentOf(path: string): string {
   if (path.startsWith('/account-')) return '/accounts';
   if (path === '/transaction-filters') return '/transactions';
   if (path === '/solms-chat') return '/solms';

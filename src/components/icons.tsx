@@ -14,15 +14,6 @@ export function HomeIcon({ color, size = 24 }: IconProps) {
   );
 }
 
-export function UserIcon({ color, size = 24 }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24">
-      <Circle cx="12" cy="8" r="4" stroke={color} {...base} />
-      <Path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6" stroke={color} {...base} />
-    </Svg>
-  );
-}
-
 /** Drawn, not typed: a text "+" sits off centre in a circle. */
 export function PlusIcon({ color, size = 24 }: IconProps) {
   return (

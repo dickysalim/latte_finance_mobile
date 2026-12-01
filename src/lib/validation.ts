@@ -61,7 +61,7 @@ export const validation = {
   },
 };
 
-export type Strength = { level: 0 | 1 | 2 | 3 | 4; label: string };
+type Strength = { level: 0 | 1 | 2 | 3 | 4; label: string };
 
 /** 0 nothing typed, 1 Weak (a rule is not met: submit is blocked), 2 Fair, 3 Good (+ symbol or 12 characters), 4 Strong (both). */
 export function passwordStrength(value: string, username = ''): Strength {
@@ -91,3 +91,17 @@ export function typedName(text: string): string {
 }
 
 export type FieldErrors<K extends string> = Partial<Record<K, string>>;
+
+export type ProfileField = 'username' | 'name' | 'password' | 'repeat';
+
+/** Cleans what was typed for a new account and says what is wrong with it. */
+export function checkProfile(values: Record<ProfileField, string>) {
+  const input = { username: clean(values.username), name: cleanName(values.name), password: values.password };
+  const found: FieldErrors<ProfileField> = {
+    username: validation.username(input.username),
+    name: validation.name(input.name),
+    password: validation.password(input.password, input.username),
+    repeat: validation.repeat(values.password, values.repeat),
+  };
+  return { input, found };
+}
