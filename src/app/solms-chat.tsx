@@ -22,6 +22,8 @@ const GREETING: Message = { id: 'greeting', from: 'solms', text: 'Hi, I am Solms
 const NEAR_TOP = 40;
 // Past photos are not loaded again: the stored mark becomes a word.
 const fromHistory = (m: SolmsMessage): Message => ({ id: `h${m.id}`, from: m.from, proposals: m.proposals, text: m.from === 'me' ? m.text.replace(/^\[photo\]/, '📷 Photo') : m.text });
+/** The stamp lands before Solms speaks. */
+const AFTER_STAMP_MS = 600;
 /** How long Solms keeps acting before he goes back to listening. */
 const ACT_MS = 4000;
 /** The chat field grows with its text up to this height, then scrolls. */
@@ -75,7 +77,8 @@ export default function SolmsChatScreen() {
   }
 
   async function confirm(id: string) {
-    await confirmProposal(id);
+    const { reply } = await confirmProposal(id);
+    if (reply) setTimeout(() => setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: reply }]), AFTER_STAMP_MS);
     // A reply sent while this was saving may have greyed the card already.
     move([id], 'pending', 'confirmed');
     move([id], 'cancelled', 'confirmed');

@@ -575,13 +575,14 @@ describe('Solms proposals', () => {
   it('saves only by Confirm', async () => {
     api.solmsHistory.mockResolvedValue({ messages: [], more: false });
     api.askSolms.mockResolvedValue({ reply: 'Check it', proposals: [card('p1')] });
-    api.confirmProposal.mockResolvedValue(undefined);
+    api.confirmProposal.mockResolvedValue({ reply: 'Saved, enjoy your latte' });
     await render(<SolmsChatScreen />);
     await say('latte 25k');
     await fireEvent.press(await screen.findByRole('button', { name: 'Confirm' }));
     expect(api.confirmProposal).toHaveBeenCalledWith('p1');
     expect(await screen.findByText('CONFIRMED')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+    expect(await screen.findByText('Saved, enjoy your latte')).toBeTruthy();
   });
 
   it('stamps a card replied to as revised or cancelled', async () => {

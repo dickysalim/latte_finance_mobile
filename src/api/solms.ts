@@ -28,9 +28,10 @@ export async function askSolms(message: string, imageId?: string): Promise<{ rep
   return authedPost('/solms-chat', imageId ? { message, image_id: imageId } : { message });
 }
 
-export async function confirmProposal(id: string): Promise<void> {
+/** `reply` is what Solms says now that it is saved. */
+export async function confirmProposal(id: string): Promise<{ reply?: string }> {
   try {
-    await authedPost('/solms-confirm', { id });
+    return await authedPost('/solms-confirm', { id });
   } finally {
     // Money is saved on the server, even when the answer is lost: screens read again.
     accountsChanged();

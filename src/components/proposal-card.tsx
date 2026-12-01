@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import type { SolmsProposal } from '@/api';
 import type { AccountIconKey } from '@/lib/accountIcons';
@@ -7,6 +7,7 @@ import { longDate } from '@/lib/calendar';
 import { DEFAULT_GROUP_COLOR } from '@/lib/groupStyle';
 import { toFormProblem } from '@/lib/errors';
 import { formatRupiah } from '@/lib/money';
+import { useStamp } from '@/lib/useStamp';
 import { floatingRow, fontFamily, palette, radius, spacing } from '@/theme';
 import { AccountIcon } from './account-icon';
 import { Button } from './button';
@@ -74,6 +75,7 @@ export function ProposalCard({ proposal: p, onConfirm }: { proposal: SolmsPropos
   const state = STATES[p.status];
   const closed = p.status === 'revised' || p.status === 'cancelled';
   const transfer = p.type === 'transfer';
+  const { card, stamp, cardStyle, stampStyle } = useStamp(p.status === 'confirmed', saving);
 
   async function confirm() {
     setSaving(true);
@@ -87,7 +89,7 @@ export function ProposalCard({ proposal: p, onConfirm }: { proposal: SolmsPropos
   }
 
   return (
-    <View testID={`proposal-${p.status}`} style={[styles.card, p.status === 'confirmed' && styles.confirmed]}>
+    <Animated.View ref={card} testID={`proposal-${p.status}`} style={[styles.card, p.status === 'confirmed' && styles.confirmed, cardStyle]}>
       <View style={[styles.body, closed && styles.closed]}>
         <View style={styles.top}>
           <TypePill type={transfer ? 'transfer_out' : p.type === 'income' ? 'income' : 'expense'} />
@@ -151,15 +153,15 @@ export function ProposalCard({ proposal: p, onConfirm }: { proposal: SolmsPropos
       <View style={styles.action}>
         {p.status === 'pending' ? <Button title="Confirm" small loading={saving} onPress={confirm} style={styles.button} /> : null}
         {state.stamp ? (
-          <View style={[styles.stamp, { borderColor: state.ink }]}>
+          <Animated.View ref={stamp} style={[styles.stamp, { borderColor: state.ink }, stampStyle]}>
             <ThemedText style={[styles.stampText, { color: state.ink }]}>{state.stamp}</ThemedText>
-          </View>
+          </Animated.View>
         ) : null}
       </View>
       <ThemedText variant={error ? 'error' : 'caption'} numberOfLines={1} style={styles.note}>
         {error || state.note}
       </ThemedText>
-    </View>
+    </Animated.View>
   );
 }
 
