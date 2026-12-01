@@ -4,6 +4,12 @@
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover, interactive-widget=resizes-content" />
+    <script>
+      // iOS zooms into a field whose text is under 16px (the Solms chat box). This cap stops that; pinch zoom still works there.
+      if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        document.querySelector('meta[name=viewport]').content += ', maximum-scale=1';
+      }
+    </script>
     <title>%WEB_TITLE%</title>
     <!-- What makes the browser treat the site as an installable app (PWA): manifest, icons, service worker. -->
     <meta name="theme-color" content="#371F1A" />

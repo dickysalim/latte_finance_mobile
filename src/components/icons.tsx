@@ -23,6 +23,15 @@ export function PlusIcon({ color, size = 24 }: IconProps) {
   );
 }
 
+/** A paper plane. */
+export function SendIcon({ color, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M21 3 10 14M21 3l-7 18-4-7-7-4Z" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
 export function FilterIcon({ color, size = 20 }: IconProps) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

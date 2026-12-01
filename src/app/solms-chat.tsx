@@ -3,14 +3,14 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askSolms, solmsHistory, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsMessage } from '@/api';
-import { ChevronIcon, PlusIcon } from '@/components/icons';
+import { ChevronIcon, PlusIcon, SendIcon } from '@/components/icons';
 import { SolmsStage, STAGE_OVERLAP } from '@/components/solms-stage';
 import { ThemedText } from '@/components/themed-text';
 import { pickPhoto } from '@/lib/pickPhoto';
 import { solmsMood, type SolmsMood } from '@/lib/solmsMock';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
-import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, type, roundButton } from '@/theme';
+import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, roundButton } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
 
 type Message = { id: string; from: 'solms' | 'me'; text: string; photo?: string };
@@ -24,6 +24,8 @@ const fromHistory = (m: SolmsMessage): Message => ({ id: `h${m.id}`, from: m.fro
 const ACT_MS = 4000;
 /** The chat field grows with its text up to this height, then scrolls. */
 const FIELD_MAX = 132;
+/** Bubbles and the field share one text size. */
+const CHAT_FONT = 13;
 
 /** Full page chat with Solms, with his stage on top. Messages go to the agent through the API. */
 export default function SolmsChatScreen() {
@@ -220,7 +222,7 @@ export default function SolmsChatScreen() {
               onPress={send}
               style={[styles.send, blocked && styles.sendOff]}
             >
-              <ThemedText style={styles.sendText}>Send</ThemedText>
+              <SendIcon color={palette.onBrand} />
             </Pressable>
           </View>
         </View>
@@ -245,7 +247,7 @@ const styles = StyleSheet.create({
   back: { ...roundButton, position: 'absolute', left: spacing.sm },
   thread: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: spacing.sm },
   bubble: { maxWidth: '86%', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 14, borderCurve: 'continuous' },
-  bubbleText: { fontSize: 13, lineHeight: 18 },
+  bubbleText: { fontSize: CHAT_FONT, lineHeight: 18 },
   theirs: { alignSelf: 'flex-start', backgroundColor: palette.surfacePressed },
   mine: { alignSelf: 'flex-end', backgroundColor: palette.brand },
   mineText: { color: palette.onBrand },
@@ -267,7 +269,7 @@ const styles = StyleSheet.create({
     borderColor: palette.borderStrong,
     backgroundColor: palette.surface,
     fontFamily: fontFamily.body,
-    fontSize: type.input.fontSize,
+    fontSize: CHAT_FONT,
     color: palette.textHeading,
     // Web: the border shows focus, not the browser's own ring.
     outlineStyle: 'solid',
@@ -278,7 +280,6 @@ const styles = StyleSheet.create({
   chosen: { position: 'absolute', width: '100%', height: '100%' },
   remove: { fontSize: 22, lineHeight: 24, color: palette.onBrand, textShadowColor: '#000', textShadowRadius: 4 },
   sent: { width: 160, height: 200, borderRadius: 8, marginVertical: 2 },
-  send: { height: controlHeight, paddingHorizontal: spacing.lg, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.brand },
+  send: { width: controlHeight, height: controlHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: palette.brand },
   sendOff: { opacity: 0.4 },
-  sendText: { ...type.button, color: palette.onBrand },
 });
