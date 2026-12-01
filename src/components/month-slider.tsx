@@ -40,6 +40,7 @@ export function MonthSlider({ months, selectedKey, onSelect, light }: Props) {
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lockedUntil = useRef(0);
   const positioned = useRef(false);
+  const focused = useRef(true);
   const [width, setWidth] = useState(0);
   const index = Math.max(0, months.findIndex((m) => m.key === selectedKey));
   const sidePad = Math.max(0, (width - ITEM) / 2);
@@ -64,15 +65,22 @@ export function MonthSlider({ months, selectedKey, onSelect, light }: Props) {
   // lock, then centre the picked month again.
   useFocusEffect(
     useCallback(() => {
-      if (!positioned.current) return;
-      lockedUntil.current = Date.now() + PROGRAMMATIC_MS;
-      const timer = setTimeout(() => moveTo(index, false), 350);
-      return () => clearTimeout(timer);
+      focused.current = true;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      if (positioned.current) {
+        lockedUntil.current = Date.now() + PROGRAMMATIC_MS;
+        timer = setTimeout(() => moveTo(index, false), 350);
+      }
+      return () => {
+        focused.current = false;
+        clearTimeout(timer);
+      };
     }, [index]),
   );
 
   function onScroll(x: number) {
-    if (Date.now() < lockedUntil.current) return;
+    // A page left behind must not move the cycle the others share.
+    if (!focused.current || Date.now() < lockedUntil.current) return;
     const nearest = Math.min(months.length - 1, Math.max(0, Math.round(x / ITEM)));
     if (nearest !== index) onSelect(months[nearest].key);
     if (settle.current) clearTimeout(settle.current);

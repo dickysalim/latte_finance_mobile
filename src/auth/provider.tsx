@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { ApiError, getMe, logout as apiLogout, refreshSession, restoreSession, setSessionEndedListener, type Me } from '@/api';
+import { resetCycle } from '@/lib/cycleStore';
 
 /**
  * loading: reading the stored session
@@ -55,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSessionEndedListener(() => {
+      resetCycle();
       setMe(null);
       setStatus('signedOut');
     });
@@ -66,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await apiLogout();
+    resetCycle();
     setMe(null);
     setStatus('signedOut');
   }, []);

@@ -14,6 +14,7 @@ import { Notice } from '@/components/notice';
 import { SearchBar } from '@/components/search-bar';
 import { ThemedText } from '@/components/themed-text';
 import { cycleMonth, cycleShift, daysOn, fromIso, monthsOn } from '@/lib/calendar';
+import { cycleKey, keyMonth, pickCycle, usePickedCycle } from '@/lib/cycleStore';
 import { householdToday } from '@/lib/dates';
 import { applyFilters, filterCount, totals } from '@/lib/history';
 import { setHistory, useHistory, useHouseholdHistory } from '@/lib/historyStore';
@@ -28,19 +29,16 @@ const VIEWS = [
 
 type Cycles = { startDay: number; today: string; current: string; first: string; last: string };
 
-/** A picker key, as the month slider writes it. */
-const keyOf = (month: string) => `${fromIso(month)!.year}-${fromIso(month)!.month + 1}`;
-
-function cycleMonths({ first, last, startDay }: Cycles) {
-  const from = fromIso(first)!;
-  const to = fromIso(last)!;
+/** The months to step through, reaching the picked one even when it has nothing in it. */
+function cycleMonths({ first, last, startDay }: Cycles, picked: string | null) {
+  const from = fromIso(picked && picked < first ? picked : first)!;
+  const to = fromIso(picked && picked > last ? picked : last)!;
   return recentMonths(new Date(to.year, to.month, 1), (to.year - from.year) * 12 + to.month - from.month + 1, cycleShift(startDay));
 }
 
 /** The first and last day of the picked cycle. */
-function range(selected: string, startDay: number) {
-  const [year, month] = selected.split('-');
-  const start = monthsOn(`${year}-${month!.padStart(2, '0')}-01`, 0, startDay);
+function range(month: string, startDay: number) {
+  const start = monthsOn(month, 0, startDay);
   return { from: start, to: daysOn(monthsOn(start, 1, startDay), -1) };
 }
 
@@ -74,7 +72,7 @@ export default function TransactionsScreen() {
   useHouseholdHistory(me?.household_id ?? '');
   const { filters, search, rows } = useHistory();
   const [cycles, setCycles] = useState<Cycles | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const picked = usePickedCycle();
   const [view, setView] = useState<HistoryView>('daily');
   const [loaded, setLoaded] = useState('');
   const [failed, setFailed] = useState(false);
@@ -108,8 +106,10 @@ export default function TransactionsScreen() {
     };
   }, [version]);
 
-  const selected = cycles ? (picked ?? keyOf(cycles.current)) : '';
-  const span = cycles ? range(selected, cycles.startDay) : null;
+  const month = cycles ? (picked ?? cycles.current) : '';
+  const selected = month ? cycleKey(month) : '';
+  const pick = (key: string) => cycles && pickCycle(keyMonth(key), cycles.current);
+  const span = cycles ? range(month, cycles.startDay) : null;
   const from = span?.from;
   const to = span?.to;
 
@@ -134,7 +134,7 @@ export default function TransactionsScreen() {
   const shown = current ? applyFilters(current, filters, search) : null;
   const sum = shown ? totals(shown) : null;
   const count = filterCount(filters);
-  const months = cycles ? cycleMonths(cycles) : [];
+  const months = cycles ? cycleMonths(cycles, picked) : [];
   const at = months.findIndex((m) => m.key === selected);
   const money = (value: number | undefined) => (value === undefined ? 'Rp …' : `${value < 0 ? '-' : ''}${formatRupiah(Math.abs(value))}`);
 
@@ -143,7 +143,7 @@ export default function TransactionsScreen() {
       {/* The cycle and its totals in one card. The heights are held while loading, so the page does not jump. */}
       <View style={styles.totals}>
         <View style={styles.cycle}>
-          <Step label="Previous month" direction="left" to={months[at - 1]} onPick={setPicked} />
+          <Step label="Previous month" direction="left" to={months[at - 1]} onPick={pick} />
           <View style={styles.month}>
             <ThemedText variant="bodyStrong">{months[at] ? `${months[at].label} ${months[at].year}` : ' '}</ThemedText>
             {/* Blank for another cycle, so the card keeps its height. */}
@@ -151,7 +151,7 @@ export default function TransactionsScreen() {
               {(cycles && span && dayCount(span.from, span.to, cycles.today)) || ' '}
             </ThemedText>
           </View>
-          <Step label="Next month" direction="right" to={months[at + 1]} onPick={setPicked} />
+          <Step label="Next month" direction="right" to={months[at + 1]} onPick={pick} />
         </View>
         {[
           { label: 'Income', value: sum?.income, tone: styles.in },

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { resetCycle } from '@/lib/cycleStore';
 import type { Transaction } from '@/api';
 import TransactionsScreen from '@/app/(tabs)/transactions';
 import TransactionFiltersScreen from '@/app/transaction-filters';
@@ -62,6 +63,8 @@ const rows = [
   row({ id: 'c', name: 'Move', type: 'transfer_out', amount: 10_000, category_id: null, category_name: null, category_icon: null, group_id: null, group_name: null, group_icon: null, group_color: null, other_account_id: 'card', other_account_name: 'Card' }),
   row({ id: 'd', name: 'Hidden one', exclude_from_pnl: true }),
 ];
+
+beforeEach(() => resetCycle());
 
 beforeEach(() => {
   jest.clearAllMocks();

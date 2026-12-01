@@ -1,3 +1,4 @@
+import { resetCycle } from '@/lib/cycleStore';
 import { formatRupiahShort } from '@/lib/money';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
@@ -54,6 +55,8 @@ const api = jest.requireMock('@/api') as Record<string, jest.Mock>;
 const target = { category_name: 'Rent', category_icon: '🏠', color: '#A5D8FF', account_name: 'Bank' };
 const rent = { ...target, id: 'r1', name: 'Rent', description: '', kind: 'expense', amount: 0, recurring_day: 5, category_id: 'c1', account_id: 'a1', auto_settle: false, due_date: '2026-12-05', paid: false, state: 'active', overdue: false, start_date: '2026-01-01', end_date: null };
 const loan = { ...target, id: 'l1', name: 'Car', category_id: 'c1', account_id: 'a1', monthly_payment_amount: 2000, total_terms: 12, terms_paid: 12, terms_left: 0, payment_day: 10, finish_date: '2027-01-10', due_date: '2026-12-10', paid: false, terms_missed: 0, paid_amount: 24000 };
+
+beforeEach(() => resetCycle());
 
 beforeEach(() => {
   jest.clearAllMocks();

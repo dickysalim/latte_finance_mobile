@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter, type Href } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { getSetting, listCardBills } from '@/api';
@@ -8,6 +8,7 @@ import { ListPage } from '@/components/list-page';
 import { MonthSlider, recentMonths } from '@/components/month-slider';
 import { ThemedText } from '@/components/themed-text';
 import { cycleMonth, cycleShift, daysOn, fromIso, longDate, monthsOn } from '@/lib/calendar';
+import { cycleKey, keyMonth, pickCycle, usePickedCycle } from '@/lib/cycleStore';
 import { householdToday } from '@/lib/dates';
 import { billDueDate } from '@/lib/settlement';
 import { spacing } from '@/theme';
@@ -18,19 +19,16 @@ const MONTHS_BACK = 11;
 
 type Cycles = { startDay: number; today: string; current: string; first: string; last: string };
 
-/** A picker key, as the month slider writes it. */
-const keyOf = (month: string) => `${fromIso(month)!.year}-${fromIso(month)!.month + 1}`;
-
-function sliderMonths({ first, last, startDay }: Cycles) {
-  const from = fromIso(first)!;
-  const to = fromIso(last)!;
+/** The slider's months, reaching the picked one even when no bill does. */
+function sliderMonths({ first, last, startDay }: Cycles, picked: string | null) {
+  const from = fromIso(picked && picked < first ? picked : first)!;
+  const to = fromIso(picked && picked > last ? picked : last)!;
   return recentMonths(new Date(to.year, to.month, 1), (to.year - from.year) * 12 + to.month - from.month + 1, cycleShift(startDay));
 }
 
 /** The first and last due dates the picked cycle covers. */
-function range(selected: string, startDay: number) {
-  const [year, month] = selected.split('-');
-  const start = monthsOn(`${year}-${month!.padStart(2, '0')}-01`, 0, startDay);
+function range(month: string, startDay: number) {
+  const start = monthsOn(month, 0, startDay);
   return `Due ${longDate(start)} to ${longDate(daysOn(monthsOn(start, 1, startDay), -1))}`;
 }
 
@@ -38,9 +36,7 @@ function range(selected: string, startDay: number) {
 export default function CardBillsScreen() {
   const router = useRouter();
   const [cycles, setCycles] = useState<Cycles | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
-  // Every visit starts at the current cycle, coming back from a page over this one too.
-  useFocusEffect(useCallback(() => setPicked(null), []));
+  const picked = usePickedCycle();
 
   const load = async () => {
     const [bills, { cycle_start_day: startDay }, today] = await Promise.all([listCardBills(), getSetting(), householdToday()]);
@@ -52,7 +48,7 @@ export default function CardBillsScreen() {
     return bills;
   };
 
-  const selected = cycles ? (picked ?? keyOf(cycles.current)) : '';
+  const month = cycles ? (picked ?? cycles.current) : '';
   return (
     <ListPage
       title="Credit Card Bills"
@@ -64,15 +60,15 @@ export default function CardBillsScreen() {
           <View style={styles.picker}>
             {cycles ? (
               <>
-                <MonthSlider light months={sliderMonths(cycles)} selectedKey={selected} onSelect={setPicked} />
+                <MonthSlider light months={sliderMonths(cycles, picked)} selectedKey={cycleKey(month)} onSelect={(key) => pickCycle(keyMonth(key), cycles.current)} />
                 <ThemedText variant="caption" style={styles.range}>
-                  {range(selected, cycles.startDay)}
+                  {range(month, cycles.startDay)}
                 </ThemedText>
               </>
             ) : null}
           </View>
         ),
-        holds: (b) => !!cycles && keyOf(cycleMonth(billDueDate(b), cycles.startDay)) === selected,
+        holds: (b) => !!cycles && cycleMonth(billDueDate(b), cycles.startDay) === month,
         empty: 'No bills due in this cycle.',
       }}
       empty="No bills yet. Enter the statement of a credit card each month."

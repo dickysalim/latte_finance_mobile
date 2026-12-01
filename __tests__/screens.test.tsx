@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
+import { resetCycle } from '@/lib/cycleStore';
 import { ApiError } from '@/api';
 import HomeScreen from '@/app/(tabs)/index';
 import NewTransactionScreen from '@/app/transaction-new';
@@ -54,6 +55,8 @@ jest.mock('@/api', () => {
 });
 
 const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock };
+
+beforeEach(() => resetCycle());
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -110,11 +113,12 @@ describe('Home', () => {
     mockMe = { name: 'alice', household_owner_name: 'alice' };
     await render(<HomeScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to Net Worth' }));
+    // The old face flips out before the new one comes in.
+    expect(await screen.findByText('Rp 58.250.000')).toBeTruthy();
     expect(screen.getByText('Net Worth')).toBeTruthy();
-    expect(screen.getByText('Rp 58.250.000')).toBeTruthy();
     expect(api.saveHomeMetric).toHaveBeenCalledWith('net_worth');
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to Net Balance' }));
-    expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
+    expect(await screen.findByText('Rp 48.250.000')).toBeTruthy();
   });
 
   it('opens on the one picked last', async () => {
@@ -211,6 +215,22 @@ describe('Home month slider', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: /^Month / })[0]);
     expect(selectedMonth()).toBe(0);
     expect(screen.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true);
+  });
+});
+
+describe('Shared cycle', () => {
+  it('keeps the cycle picked on one page when another one opens', async () => {
+    api.listAccounts.mockResolvedValue(homeAccounts);
+    api.listBalanceChanges.mockResolvedValue(homeChanges());
+    mockMe = { name: 'alice', household_owner_name: 'alice' };
+    const first = await render(<HomeScreen />);
+    expect(await screen.findByText('▲ +Rp 3.120.000')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
+    await first.unmount();
+
+    await render(<HomeScreen />);
+    expect(await screen.findByText('▲ +Rp 2.720.000')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(false);
   });
 });
 

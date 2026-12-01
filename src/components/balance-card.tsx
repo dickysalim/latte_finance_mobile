@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatRupiah } from '@/lib/money';
-import { fontFamily, maxContentWidth, palette, radius, spacing } from '@/theme';
+import { nativeDriver } from '@/lib/nativeDriver';
+import { fontFamily, maxContentWidth, motion, palette, radius, spacing } from '@/theme';
 import { HeroBackdrop } from './hero-backdrop';
 import { BellIcon, EyeIcon, SwapIcon } from './icons';
 import { ThemedText } from './themed-text';
@@ -12,6 +13,8 @@ type Props = {
   title: 'Net Balance' | 'Net Worth';
   /** Tapping the title flips between the two. */
   onSwitch: () => void;
+  /** The shown cycle's first month, "2026-11-01". Moving to another slides the figures in from that side. */
+  cycle?: string;
   /** Whole rupiah. null while it is still being read. */
   amount: number | null;
   /** What the shown cycle added or took off. null while it is still being read. */
@@ -25,13 +28,86 @@ type Props = {
 
 const UP = '#8EE3A8';
 const DOWN = '#FF9C94';
+/** How far the figures travel in when the cycle changes. */
+const SLIDE = 64;
+
+/**
+ * Runs from 0 to 1 each time `key` changes, not when it first appears. `forward` says whether the new key sorts after
+ * the old one.
+ */
+function useEntrance(key: string, duration: number, easing: (t: number) => number) {
+  const [progress] = useState(() => new Animated.Value(1));
+  const [last, setLast] = useState({ key, forward: true });
+  if (last.key !== key) setLast({ key, forward: key > last.key });
+  const entered = useRef(key);
+  // Before the paint, so the new content is never seen in place first.
+  useLayoutEffect(() => {
+    const before = entered.current;
+    entered.current = key;
+    if (!before || before === key) return;
+    progress.setValue(0);
+    Animated.timing(progress, { toValue: 1, duration, easing, useNativeDriver: nativeDriver }).start();
+  }, [duration, easing, key, progress]);
+  return { progress, forward: last.forward };
+}
+
+type Face = { title: Props['title']; amount: number | null; changeFromLastMonth: number | null };
+
+/**
+ * The face to draw and how far it is turned. When the title changes, the old face turns edge-on, is swapped there, and
+ * the new one turns in from the other side. -1 and 1 are edge-on, 0 is flat.
+ */
+function useFlip(next: Face) {
+  const [turn] = useState(() => new Animated.Value(0));
+  const [held, setHeld] = useState(next);
+  const same = held.title === next.title;
+  // Figures that change under the same title show at once.
+  if (same && (held.amount !== next.amount || held.changeFromLastMonth !== next.changeFromLastMonth)) setHeld(next);
+
+  const latest = useRef(next);
+  useLayoutEffect(() => {
+    latest.current = next;
+  });
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const half = Animated.timing(turn, {
+      toValue: same ? 0 : 1,
+      duration: same ? FLIP_IN : FLIP_OUT,
+      easing: same ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: nativeDriver,
+    });
+    half.start(({ finished }) => {
+      if (!finished || same) return;
+      turn.setValue(-1);
+      setHeld(latest.current);
+    });
+    return () => half.stop();
+  }, [same, turn]);
+
+  const rotate = [{ perspective: 400 }, { rotateX: turn.interpolate({ inputRange: [-1, 0, 1], outputRange: ['-90deg', '0deg', '90deg'] }) }];
+  return { face: same ? next : held, rotate };
+}
+
+const FLIP_OUT = 220;
+const FLIP_IN = 320;
+const SLIDE_EASING = Easing.out(Easing.cubic);
 
 /** Espresso hero at the top of Home: Net Balance or Net Worth, the headline number and the change since last month. */
-export function BalanceHero({ title, onSwitch, amount, changeFromLastMonth, waiting = 0, onBell, children }: Props) {
+export function BalanceHero({ title: nextTitle, onSwitch, cycle = '', amount: nextAmount, changeFromLastMonth: nextChange, waiting = 0, onBell, children }: Props) {
   const insets = useSafeAreaInsets();
   const [hidden, setHidden] = useState(false);
+  // Switching between the two flips the title and figures over; another cycle slides the figures in.
+  const { face, rotate } = useFlip({ title: nextTitle, amount: nextAmount, changeFromLastMonth: nextChange });
+  const { title, amount, changeFromLastMonth } = face;
   const up = (changeFromLastMonth ?? 0) >= 0;
   const change = changeFromLastMonth === null ? 'Rp …' : `${up ? '▲ +' : '▼ -'}${formatRupiah(Math.abs(changeFromLastMonth))}`;
+  const slide = useEntrance(cycle, motion.slow + 50, SLIDE_EASING);
+  const flipped = { transform: rotate };
+  const moved = { transform: [{ translateX: slide.progress.interpolate({ inputRange: [0, 1], outputRange: [slide.forward ? SLIDE : -SLIDE, 0] }) }, ...rotate] };
 
   return (
     <View style={styles.float}>
@@ -53,12 +129,14 @@ export function BalanceHero({ title, onSwitch, amount, changeFromLastMonth, wait
           <View style={styles.labelRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Switch to ${title === 'Net Balance' ? 'Net Worth' : 'Net Balance'}`}
+              accessibilityLabel={`Switch to ${nextTitle === 'Net Balance' ? 'Net Worth' : 'Net Balance'}`}
               hitSlop={10}
               onPress={onSwitch}
               style={styles.switch}
             >
-              <ThemedText style={styles.label}>{title}</ThemedText>
+              <Animated.View style={flipped}>
+                <ThemedText style={styles.label}>{title}</ThemedText>
+              </Animated.View>
               <SwapIcon color={palette.onBrandMuted} size={16} />
             </Pressable>
             <Pressable
@@ -70,13 +148,17 @@ export function BalanceHero({ title, onSwitch, amount, changeFromLastMonth, wait
               <EyeIcon color={palette.onBrandMuted} off={hidden} />
             </Pressable>
           </View>
-          <ThemedText accessibilityLabel={hidden ? 'Balance hidden' : undefined} style={styles.amount}>
-            {hidden ? 'Rp ••••••' : amount === null ? 'Rp …' : formatRupiah(amount)}
-          </ThemedText>
-          <View style={styles.changePill}>
-            <ThemedText style={[styles.change, { color: up ? UP : DOWN }]}>
-              {hidden ? '••••' : change}
+          <Animated.View style={moved}>
+            <ThemedText accessibilityLabel={hidden ? 'Balance hidden' : undefined} style={styles.amount}>
+              {hidden ? 'Rp ••••••' : amount === null ? 'Rp …' : formatRupiah(amount)}
             </ThemedText>
+          </Animated.View>
+          <View style={styles.changePill}>
+            <Animated.View style={moved}>
+              <ThemedText style={[styles.change, { color: up ? UP : DOWN }]}>
+                {hidden ? '••••' : change}
+              </ThemedText>
+            </Animated.View>
             <ThemedText style={styles.changeNote}>compared to last month</ThemedText>
           </View>
         </View>
