@@ -1,4 +1,5 @@
 import { accountsChanged } from './accounts';
+import { shared } from './cache';
 import { authedPost } from './session';
 
 export type Entry = {
@@ -87,7 +88,10 @@ export async function listTransactions(limit: number, span?: { from: string; to:
 }
 
 /** Every transaction from `from` to `to`, newest first, read a page at a time. */
-export async function listTransactionsBetween(from: string, to: string): Promise<Transaction[]> {
+export const listTransactionsBetween = (from: string, to: string): Promise<Transaction[]> =>
+  shared(`tx:${from}:${to}`, ['accounts', 'categories'], () => readBetween(from, to));
+
+async function readBetween(from: string, to: string): Promise<Transaction[]> {
   const all: Transaction[] = [];
   for (;;) {
     const { transactions, total } = await page({ from, to, limit: PAGE, offset: all.length });

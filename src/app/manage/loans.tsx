@@ -49,7 +49,7 @@ export default function LoansScreen() {
     >
       {(loans, settled) =>
         loans.map((l) => (
-          <Moving key={l.id}>
+          <Moving key={l.id} landed={settled(l).stamping}>
             <LoanCard item={l} settled={settled(l)} onOpen={() => router.push(`/manage/loan-form?id=${l.id}` as Href)} onPay={() => router.push(`/manage/pay?kind=loan&id=${l.id}` as Href)} />
           </Moving>
         ))

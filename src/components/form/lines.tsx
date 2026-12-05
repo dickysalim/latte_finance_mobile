@@ -1,6 +1,8 @@
 import { useContext, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
+import { transition } from '@/lib/motion';
+import Reanimated from 'react-native-reanimated';
 import { FieldFocusContext } from '@/lib/fieldFocus';
 import { useAutoGrow } from '@/lib/useAutoGrow';
 import { colors, floatingRow, fontFamily, palette, radius, spacing, type } from '@/theme';
@@ -236,9 +238,9 @@ export function SwitchLine({ label, on, onToggle, changed, strong }: { label: st
         <ThemedText variant={strong ? 'label' : 'body'} style={styles.grow}>
           {label}
         </ThemedText>
-        <View style={[styles.switch, on && styles.switchOn]}>
-          <View style={[styles.knob, on && styles.knobOn]} />
-        </View>
+        <Reanimated.View style={[styles.switch, transition(['backgroundColor'], 200), on && styles.switchOn]}>
+          <Reanimated.View style={[styles.knob, transition(['transform'], 200), { transform: [{ translateX: on ? 18 : 0 }] }]} />
+        </Reanimated.View>
       </Line>
     </Pressable>
   );
@@ -293,5 +295,4 @@ const styles = StyleSheet.create({
   switch: { width: 44, height: 26, borderRadius: radius.full, backgroundColor: colors.latte300 },
   switchOn: { backgroundColor: palette.brand },
   knob: { position: 'absolute', left: 3, top: 3, width: 20, height: 20, borderRadius: radius.full, backgroundColor: palette.surface, boxShadow: '0 1px 3px rgba(0, 0, 0, 0.25)' },
-  knobOn: { transform: [{ translateX: 18 }] },
 });

@@ -5,16 +5,23 @@ import { isNight } from '@/lib/night';
 import { pagesOf } from '@/lib/useKingSol';
 
 describe('King Sol pages', () => {
-  it('splits a long line at sentence ends and keeps every word', () => {
-    const line = 'One sentence that is here. '.repeat(8).trim();
-    const pages = pagesOf(line);
+  it('fills his box before turning a page, and keeps every word', () => {
+    const line = 'One sentence that is here. '.repeat(20).trim();
+    const pages = pagesOf(line, 336);
     expect(pages.length).toBeGreaterThan(1);
-    expect(pages.every((p) => p.length <= 112 && p.endsWith('.'))).toBe(true);
+    expect(pages[0]!.length).toBeGreaterThan(180);
+    expect(pages.every((p) => p.endsWith('.'))).toBe(true);
     expect(pages.join(' ')).toBe(line);
   });
 
+  it('counts the lines a list takes', () => {
+    expect(pagesOf('a\nb\nc\nd\ne\nf\ng', 336)).toEqual(['a\nb\nc\nd\ne', 'f\ng']);
+  });
+
   it('cuts a word that has no end in sight', () => {
-    expect(pagesOf('x'.repeat(250)).map((p) => p.length)).toEqual([112, 112, 26]);
+    const pages = pagesOf('x'.repeat(600), 336);
+    expect(pages.length).toBeGreaterThan(1);
+    expect(pages.join('')).toBe('x'.repeat(600));
   });
 });
 

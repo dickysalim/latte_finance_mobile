@@ -1,7 +1,9 @@
 import { type Href } from 'expo-router';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import Reanimated from 'react-native-reanimated';
 
+import { reducedMotion } from '@/lib/motion';
 import type { Account, SolmsPlan, SolmsProposal } from '@/api';
 import type { AccountIconKey } from '@/lib/accountIcons';
 import { longDate } from '@/lib/calendar';
@@ -240,7 +242,7 @@ export function ProposalCard({ proposal: p, accounts, onConfirm, onSwap }: Props
   const done = p.status === 'confirmed';
   const kind = p.kind ?? (p.items ? 'receipt' : p.type === 'transfer' ? 'transfer' : 'transaction');
   const where = { status: p.status, accounts };
-  const { card, stamp, cardStyle, stampStyle } = useStamp(done, saving);
+  const { card, stamp, cardStyle, stampStyle } = useStamp(p.status, saving);
   const income = p.type === 'income';
 
   async function run(action: (id: string) => Promise<void>, failed: string) {
@@ -269,19 +271,21 @@ export function ProposalCard({ proposal: p, accounts, onConfirm, onSwap }: Props
     p.items ? `${p.items.length} items` : '',
     p.installment_term ? `${p.installment_term} × ${formatRupiah(Math.round(p.amount / p.installment_term))}` : '',
   ].filter(Boolean);
+  /** What a revision changed lights up for a moment. */
+  const lit = (field: NonNullable<typeof p.flagged>[number]) => (p.flagged?.includes(field) && !reducedMotion() ? changedFlash : null);
   const head = (
     <View style={styles.head}>
-      <View style={styles.grow}>
+      <Reanimated.View style={[styles.grow, lit('title')]}>
         <ThemedText style={styles.label}>{heading}</ThemedText>
         <ThemedText style={styles.read}>{p.title}</ThemedText>
-      </View>
-      <View style={styles.amountSide}>
+      </Reanimated.View>
+      <Reanimated.View style={[styles.amountSide, lit('amount')]}>
         <ThemedText style={[styles.read, { color: AMOUNTS[p.type] }]}>
           {p.type === 'transfer' ? '' : income ? '+' : '-'}
           {formatRupiah(p.amount)}
         </ThemedText>
         <ThemedText style={[styles.label, styles.value]}>{meta.join(' · ')}</ThemedText>
-      </View>
+      </Reanimated.View>
     </View>
   );
   const description =
@@ -335,7 +339,7 @@ export function ProposalCard({ proposal: p, accounts, onConfirm, onSwap }: Props
             ) : (
               <View style={styles.pair}>
                 {kind === 'receipt' ? null : (
-                  <View style={[styles.row, styles.divided]}>
+                  <Reanimated.View style={[styles.row, styles.divided, lit('category')]}>
                     <View style={styles.rowTop}>
                       <GroupIcon icon={p.icon ?? '🏷️'} color={p.color ?? DEFAULT_GROUP_COLOR} size={28} />
                       <View style={styles.grow}>
@@ -346,9 +350,9 @@ export function ProposalCard({ proposal: p, accounts, onConfirm, onSwap }: Props
                         </ThemedText>
                       </View>
                     </View>
-                  </View>
+                  </Reanimated.View>
                 )}
-                {paidFrom}
+                <Reanimated.View style={lit('account')}>{paidFrom}</Reanimated.View>
               </View>
             )}
             {p.items ? (
@@ -400,6 +404,13 @@ export function ProposalCard({ proposal: p, accounts, onConfirm, onSwap }: Props
     </Animated.View>
   );
 }
+
+/** A changed value holds its highlight, then lets it go. */
+const changedFlash = {
+  animationName: { '0%': { backgroundColor: '#FDE68A' }, '45%': { backgroundColor: '#FDE68A' }, '100%': { backgroundColor: 'transparent' } },
+  animationDuration: '1800ms',
+  animationTimingFunction: 'ease-out',
+} as object;
 
 const styles = StyleSheet.create({
   // The border is there in every state, so confirming moves nothing.

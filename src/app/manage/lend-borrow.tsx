@@ -54,7 +54,7 @@ export default function LendBorrowScreen() {
     >
       {(records, settled) =>
         records.map((r) => (
-          <Moving key={r.id}>
+          <Moving key={r.id} landed={settled(r).stamping}>
             <LendCard item={r} settled={settled(r)} onOpen={() => router.push(`/manage/lend-borrow-form?id=${r.id}` as Href)} onPay={() => router.push(`/manage/pay?kind=debt&id=${r.id}` as Href)} />
           </Moving>
         ))

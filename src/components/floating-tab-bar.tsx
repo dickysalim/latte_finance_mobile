@@ -1,8 +1,10 @@
 import type { Tabs } from 'expo-router';
 import { useEffect, useState, type ComponentProps, type ReactElement } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import Reanimated from 'react-native-reanimated';
 
 import { selectionFeel } from '@/lib/haptics';
+import { timed, transition } from '@/lib/motion';
 import { nativeDriver } from '@/lib/nativeDriver';
 import { slideToTab } from '@/lib/pageTransitions';
 import { useTyping } from '@/lib/useTyping';
@@ -45,13 +47,13 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
       const done = typing ? setTimeout(() => setGone(true), motion.quick) : undefined;
       return () => clearTimeout(done);
     }
-    const run = Animated.timing(away, { toValue: typing ? 1 : 0, duration: motion.quick, useNativeDriver: nativeDriver });
+    const run = Animated.timing(away, { toValue: typing ? 1 : 0, duration: timed(motion.quick), useNativeDriver: nativeDriver });
     run.start(({ finished }) => finished && typing && setGone(true));
     return () => run.stop();
   }, [typing, away]);
 
   useEffect(() => {
-    if (!web) Animated.timing(at, { toValue: state.index, duration: 220, useNativeDriver: nativeDriver }).start();
+    if (!web) Animated.timing(at, { toValue: state.index, duration: timed(220), useNativeDriver: nativeDriver }).start();
   }, [state.index, at]);
 
   function open(key: string, name: string, focused: boolean) {
@@ -68,7 +70,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
     ? [cssTransition(motion.quick), { transform: [{ translateY: typing ? hidden : 0 }] }]
     : { transform: [{ translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, hidden] }) }] };
   const tile = web
-    ? [cssTransition(220, 'cubic-bezier(0.23, 1, 0.32, 1)'), { transform: [{ translateX: first + state.index * slot }] }]
+    ? [transition(['transform'], 220), { transform: [{ translateX: first + state.index * slot }] }]
     : { transform: [{ translateX: Animated.add(first, Animated.multiply(at, slot)) }] };
   return (
     <Animated.View
@@ -80,10 +82,9 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
       <View style={styles.bar} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {slot ? (
           // Behind the items. The Solms circle is its own mark, so the tile fades out under it.
-          <Animated.View
-            pointerEvents="none"
-            style={[styles.slider, featured && styles.sliderOff, tile]}
-          />
+          <Animated.View pointerEvents="none" style={[styles.slider, tile]}>
+            <Reanimated.View style={[styles.fill, transition(['opacity'], 150), featured && styles.sliderOff]} />
+          </Animated.View>
         ) : null}
         {state.routes.map((route, index) => {
           const focused = state.index === index;
@@ -154,7 +155,8 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
   },
   tileActive: { backgroundColor: palette.brandTint },
-  slider: { position: 'absolute', left: 0, top: 7, width: TILE, height: TILE_HIGH, borderRadius: 22, borderCurve: 'continuous', backgroundColor: palette.brandTint },
+  slider: { position: 'absolute', left: 0, top: 7, width: TILE, height: TILE_HIGH },
+  fill: { flex: 1, borderRadius: 22, borderCurve: 'continuous', backgroundColor: palette.brandTint },
   sliderOff: { opacity: 0 },
   pressed: { transform: [{ scale: 0.94 }] },
   // The negative margins lift the circle above the bar without making the bar taller.

@@ -57,8 +57,8 @@ const refresh = () => (Platform.OS === 'web' ? window.location.reload() : accoun
 /** Home (story 57). */
 export default function HomeScreen() {
   const router = useRouter();
-  const { data: history, failed: historyFailed, retry: retryHistory } = useLoaded(loadHistory, onAccountsChanged);
-  const { data: accounts, failed: accountsFailed, retry: retryAccounts } = useLoaded(listAccounts, onAccountsChanged);
+  const { data: history, failed: historyFailed, retry: retryHistory } = useLoaded(loadHistory, onAccountsChanged, '', 'home-history');
+  const { data: accounts, failed: accountsFailed, retry: retryAccounts } = useLoaded(listAccounts, onAccountsChanged, '', 'accounts');
   const current = history?.current ?? deviceMonth();
   // Shared with the other pages that have a cycle; null is the current one.
   const picked = usePickedCycle();

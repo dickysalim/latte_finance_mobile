@@ -1,6 +1,7 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Reanimated from 'react-native-reanimated';
 
 import { deleteAccount, listAccounts, onAccountsChanged, updateAccount, type Account, type AccountUpdate } from '@/api';
 import { AccountFacts } from '@/components/accounts/facts';
@@ -17,7 +18,8 @@ import { ThemedText } from '@/components/themed-text';
 import { accountProblems, type AccountField } from '@/lib/accountForm';
 import type { AccountIconKey } from '@/lib/accountIcons';
 import { owed } from '@/lib/cardLimit';
-import { useFlash, flash } from '@/lib/flash';
+import { useFlash, flash, STAY } from '@/lib/flash';
+import { reducedMotion } from '@/lib/motion';
 import { useFields } from '@/lib/useFields';
 import { useGoBack } from '@/lib/useGoBack';
 import { useLeaveGuard } from '@/lib/useLeaveGuard';
@@ -101,9 +103,9 @@ function Page({ account, said }: { account: Account; said: string }) {
           {dirty ? (
             <Button title="Save changes" loading={busy} onPress={() => void save()} />
           ) : (
-            <View style={[styles.room, !!said && styles.said]} accessibilityLiveRegion="polite">
+            <Reanimated.View key={said} style={[styles.room, !!said && styles.said, !!said && !reducedMotion() && toast]} accessibilityLiveRegion="polite">
               {said ? <ThemedText style={styles.saidText}>{said}</ThemedText> : null}
-            </View>
+            </Reanimated.View>
           )}
         </>
       }
@@ -153,6 +155,13 @@ function Page({ account, said }: { account: Account; said: string }) {
     </Screen>
   );
 }
+
+/** The passing message comes up into place, and fades out over the last fifth of its stay. */
+const toast = {
+  animationName: { '0%': { opacity: 0, transform: [{ translateY: 4 }] }, '10%': { opacity: 1, transform: [{ translateY: 0 }] }, '80%': { opacity: 1, transform: [{ translateY: 0 }] }, '100%': { opacity: 0, transform: [{ translateY: 0 }] } },
+  animationDuration: `${STAY}ms`,
+  animationFillMode: 'both',
+} as object;
 
 const styles = StyleSheet.create({
   page: { gap: 12 },

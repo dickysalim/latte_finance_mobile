@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
+import { reducedMotion } from '@/lib/motion';
 import { nativeDriver } from '@/lib/nativeDriver';
 import { ThemedText } from '../themed-text';
 
@@ -14,7 +15,7 @@ const GAP = 90;
  */
 export function FlipFigure({ text, turn, style }: { text: string; turn: string; style: StyleProp<TextStyle> }) {
   const [held, setHeld] = useState({ text, turn });
-  if (held.turn === turn && held.text !== text) setHeld({ text, turn });
+  if ((held.turn === turn || reducedMotion()) && (held.text !== text || held.turn !== turn)) setHeld({ text, turn });
   const [phase] = useState(() => new Animated.Value(1));
   const [coming, setComing] = useState(false);
   const latest = useRef(text);

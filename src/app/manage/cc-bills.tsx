@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { getSetting, listCardBills, type CardBill } from '@/api';
 import { ListPage } from '@/components/list-page';
+import { Enter } from '@/components/motion';
 import { MonthSlider, recentMonths } from '@/components/month-slider';
 import { BILL_SETTLE, BillCard, pastDue } from '@/components/plans/bill-card';
 import { Moving } from '@/components/plans/moving';
@@ -34,6 +35,19 @@ function sliderMonths({ first, last, startDay }: Cycles, picked: string | null) 
 function range(month: string, startDay: number) {
   const start = monthsOn(month, 0, startDay);
   return `Due ${longDate(start)} to ${longDate(daysOn(monthsOn(start, 1, startDay), -1))}`;
+}
+
+/** The range of due dates comes in from the side the picked month lies on. */
+function Range({ month, startDay }: { month: string; startDay: number }) {
+  const [seen, setSeen] = useState({ month, side: 1 });
+  if (seen.month !== month) setSeen({ month, side: month > seen.month ? 1 : -1 });
+  return (
+    <Enter on={month} from={{ x: 24 * seen.side }} ms={380} curve="cycle">
+      <ThemedText variant="caption" style={styles.range}>
+        {range(month, startDay)}
+      </ThemedText>
+    </Enter>
+  );
 }
 
 function totals(bills: CardBill[], today: string) {
@@ -81,9 +95,7 @@ export default function CardBillsScreen() {
             {cycles ? (
               <>
                 <MonthSlider light months={sliderMonths(cycles, picked)} selectedKey={cycleKey(month)} onSelect={(key) => pickCycle(keyMonth(key), cycles.current)} />
-                <ThemedText variant="caption" style={styles.range}>
-                  {range(month, cycles.startDay)}
-                </ThemedText>
+                <Range month={month} startDay={cycles.startDay} />
               </>
             ) : null}
           </View>
@@ -99,7 +111,7 @@ export default function CardBillsScreen() {
     >
       {(bills, settled) =>
         bills.map((b) => (
-          <Moving key={b.id}>
+          <Moving key={b.id} landed={settled(b).stamping}>
             <BillCard
               item={b}
               today={cycles?.today ?? ''}

@@ -1,4 +1,5 @@
 import type { AccountIconKey } from '@/lib/accountIcons';
+import { invalidate, shared } from './cache';
 import { authedPost } from './session';
 
 export type AccountType = 'bank_account' | 'saving_account' | 'credit_card';
@@ -18,13 +19,14 @@ export type Account = {
   icon: AccountIconKey;
 };
 
-export const listAccounts = () => authedPost<{ accounts: Account[] }>('/account-list').then((r) => r.accounts);
+export const listAccounts = () => shared('accounts', ['accounts'], () => authedPost<{ accounts: Account[] }>('/account-list').then((r) => r.accounts));
 
 /** What the active accounts gained (or lost, below 0) on one date, savings apart. */
 export type BalanceChange = { date: string; saving: boolean; change: number };
 
 /** Each date's changes from `from` on. Opening balances are not changes. */
-export const listBalanceChanges = (from: string) => authedPost<{ changes: BalanceChange[] }>('/account-changes', { from }).then((r) => r.changes);
+export const listBalanceChanges = (from: string) =>
+  shared(`changes:${from}`, ['accounts'], () => authedPost<{ changes: BalanceChange[] }>('/account-changes', { from }).then((r) => r.changes));
 
 export type NewAccount = {
   name: string;
@@ -37,7 +39,11 @@ export type NewAccount = {
 };
 
 const listeners = new Set<() => void>();
-const changed = () => listeners.forEach((l) => l());
+const changed = () => {
+  // Shared reads go stale first, so the lists that read again get the new figures.
+  invalidate('accounts');
+  listeners.forEach((l) => l());
+};
 
 /** A payment made elsewhere moves balances: this tells the account lists. */
 export const accountsChanged = changed;

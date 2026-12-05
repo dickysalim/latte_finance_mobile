@@ -1,3 +1,4 @@
+import { invalidate, shared } from './cache';
 import { authedPost } from './session';
 
 export type CategoryGroup = {
@@ -13,10 +14,13 @@ export type CategoryGroup = {
   categories: { id: string; name: string; icon: string; is_active: boolean; used?: boolean }[];
 };
 
-export const listCategories = () => authedPost<{ groups: CategoryGroup[] }>('/category-list').then((r) => r.groups);
+export const listCategories = () => shared('categories', ['categories'], () => authedPost<{ groups: CategoryGroup[] }>('/category-list').then((r) => r.groups));
 
 const listeners = new Set<() => void>();
-const changed = () => listeners.forEach((l) => l());
+const changed = () => {
+  invalidate('categories');
+  listeners.forEach((l) => l());
+};
 
 /** The Category page calls this to refresh when something was added or changed. Returns the way to stop listening. */
 export function onCategoriesChanged(listener: () => void): () => void {

@@ -17,7 +17,6 @@ type Act = 'shift' | 'back' | 'space' | 'return' | 'abc' | '123' | 'sym' | 'hide
 
 const TYPES = ['', 'text', 'search', 'email', 'url', 'tel'];
 const SLIDE = `transform ${KEYBOARD_MS}ms ${KEYBOARD_EASE}`;
-const SHRINK = `height ${KEYBOARD_MS}ms ${KEYBOARD_EASE}`;
 
 const letters = (row: string) => row.split('');
 const PAGES: Record<Page, [string[], string[], string[]]> = {
@@ -70,6 +69,14 @@ let rows: HTMLDivElement;
 let closing: ReturnType<typeof setTimeout> | undefined;
 let leaving: ReturnType<typeof setTimeout> | undefined;
 let revealing: ReturnType<typeof setTimeout> | undefined;
+let settling: ReturnType<typeof setTimeout> | undefined;
+/** How far the page is shrunk for the keyboard now, in px. */
+let lifted = 0;
+/** What rides up with the keyboard on the page in sight, and how far it was sent. */
+let rider: { el: HTMLElement; by: number } | null = null;
+
+/** Parts of pages that move with the keyboard (followKeyboard), each with how much of its own bottom gap the keyboard may cover. */
+const riders = new Map<HTMLElement, number>();
 
 type Touch = {
   cell: HTMLElement;
@@ -465,10 +472,38 @@ function up(e: PointerEvent) {
 
 // ---- Showing and hiding ----
 
-/** The page ends where the keyboard begins. The transform keeps sheets and pop-ups inside the page too. */
+/**
+ * The page ends where the keyboard begins. Changed in one step, never animated: a page whose height changes on every
+ * frame is laid out again on every frame, which phones cannot keep up with. While the keyboard slides, what has to
+ * move with it (followKeyboard) is moved by the GPU; the page itself changes size once, out of sight under the keyboard.
+ */
 function fit(height: number) {
-  const body = document.body.style;
-  body.setProperty('height', `calc(100% - ${height}px)`, 'important');
+  lifted = height;
+  document.body.style.setProperty('height', height ? `calc(100% - ${height}px)` : '100%', 'important');
+}
+
+/** Moves the rider, sliding with the keyboard or at once. */
+function carry(el: HTMLElement, y: number, slide: boolean) {
+  el.style.transition = slide ? SLIDE : 'none';
+  el.style.transform = y ? `translateY(${y}px)` : '';
+}
+
+/** The rider on the page in sight: pages behind it are not drawn. */
+function riderInSight(): [HTMLElement, number] | undefined {
+  for (const entry of riders) if (entry[0].isConnected && entry[0].getClientRects().length) return entry;
+  return undefined;
+}
+
+/**
+ * Part of a page that moves up with the keyboard, the way a chat box does, instead of being covered. `overlap` is how
+ * much of the gap under it the keyboard may cover: the page then shrinks by that much less. Returns the way to stop.
+ */
+export function followKeyboard(el: HTMLElement, overlap: number): () => void {
+  riders.set(el, overlap);
+  return () => {
+    riders.delete(el);
+    if (rider?.el === el) rider = null;
+  };
 }
 
 function show(el: Field) {
@@ -487,12 +522,21 @@ function show(el: Field) {
     open = true;
     root.style.visibility = 'visible';
     root.style.transform = 'translateY(0)';
-    document.body.style.transition = SHRINK;
-    fit(root.offsetHeight);
+    const found = riderInSight();
+    const by = root.offsetHeight - (found?.[1] ?? 0);
+    if (rider && rider.el !== found?.[0]) carry(rider.el, 0, false);
+    rider = found ? { el: found[0], by } : null;
+    if (rider) carry(rider.el, -by, true);
+    // Once the keyboard is up, the page takes its new size and the rider its place in it, in the same frame.
+    clearTimeout(settling);
+    settling = setTimeout(() => {
+      fit(by);
+      if (rider) carry(rider.el, 0, false);
+    }, KEYBOARD_MS);
     tell(true);
   }
   clearTimeout(revealing);
-  revealing = setTimeout(() => reveal(field, window.innerHeight - root.offsetHeight), 270);
+  revealing = setTimeout(() => reveal(field, window.innerHeight - root.offsetHeight), KEYBOARD_MS + 20);
 }
 
 function hide() {
@@ -504,8 +548,18 @@ function hide() {
     lift(t);
   }
   touches.clear();
+  clearTimeout(settling);
   root.style.transform = 'translateY(100%)';
-  fit(0);
+  if (lifted) {
+    // The page is full height again at once, under the keyboard; the rider starts from where it was shown.
+    const by = lifted;
+    fit(0);
+    if (rider) {
+      carry(rider.el, -by, false);
+      void rider.el.offsetHeight;
+    }
+  }
+  if (rider) carry(rider.el, 0, true);
   tell(false);
   closing = setTimeout(closed, KEYBOARD_MS + 10);
 }
@@ -514,8 +568,8 @@ const tell = (up: boolean) => window.dispatchEvent(new CustomEvent(KEYBOARD_EVEN
 
 function closed() {
   root.style.visibility = 'hidden';
-  document.body.style.transition = '';
-  document.body.style.setProperty('height', '100%', 'important');
+  if (rider) rider.el.style.transition = '';
+  rider = null;
 }
 
 /**
@@ -526,8 +580,9 @@ export function dropKeyboard() {
   if (!open) return;
   const was = field;
   root.style.transition = 'none';
-  document.body.style.transition = 'none';
+  const riding = rider?.el;
   hide();
+  if (riding) carry(riding, 0, false);
   clearTimeout(closing);
   clearTimeout(revealing);
   closed();

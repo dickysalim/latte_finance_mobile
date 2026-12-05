@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { Animated, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { timed } from '@/lib/motion';
 import { nativeDriver } from '@/lib/nativeDriver';
 import { pageSpec } from '@/lib/transitions';
 import { web } from '@/lib/webMotion';
@@ -36,7 +37,7 @@ export function PickerModal({ open, title, onClose, top, children }: Props) {
     const node = page.current as unknown as HTMLElement | null;
     const away = { transform: 'translateX(100%)' };
     const there = { transform: 'translateX(0)' };
-    const run = node?.animate?.(open ? [away, there] : [there, away], { duration: pageSpec.open.config.duration, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
+    const run = node?.animate?.(open ? [away, there] : [there, away], { duration: timed(pageSpec.open.config.duration), easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' });
     if (!open) {
       if (run) run.onfinish = () => setMounted(false);
       else setMounted(false);
@@ -46,7 +47,7 @@ export function PickerModal({ open, title, onClose, top, children }: Props) {
 
   useEffect(() => {
     if (web) return;
-    const run = Animated.timing(shown, { toValue: open ? 1 : 0, ...pageSpec.open.config, useNativeDriver: nativeDriver });
+    const run = Animated.timing(shown, { toValue: open ? 1 : 0, ...pageSpec.open.config, duration: timed(pageSpec.open.config.duration), useNativeDriver: nativeDriver });
     run.start(({ finished }) => finished && !open && setMounted(false));
     return () => run.stop();
   }, [open, shown]);

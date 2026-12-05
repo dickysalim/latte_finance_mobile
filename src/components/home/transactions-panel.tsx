@@ -1,6 +1,6 @@
 import { type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { listTransactionsBetween, onAccountsChanged, onCategoriesChanged, type Transaction } from '@/api';
 import { fromIso, longDate } from '@/lib/calendar';
@@ -12,6 +12,8 @@ import { useLoaded } from '@/lib/useLoaded';
 import { useRouter } from '@/lib/useRouter';
 import { colors, fontFamily, palette, radius, shadows } from '@/theme';
 import { ChevronIcon } from '../icons';
+import { Collapse } from '../collapse';
+import { Enter, Glide, Press, Turn } from '../motion';
 import { ThemedText } from '../themed-text';
 import { EmptyCard, homeCard, Mark, SectionHead } from './pieces';
 import { Reveal } from './reveal';
@@ -37,19 +39,32 @@ const mask = (hidden: boolean, text: string) => (hidden ? 'Rp ••••••
 /** A cycle's transactions on Home: what it added up to, then the list by day or by category. */
 export function TransactionsPanel({ span, change, hidden }: { span?: { from: string; to: string }; change: number | null; hidden: boolean }) {
   const router = useRouter();
-  const { data: rows, failed, retry } = useLoaded(() => (span ? listTransactionsBetween(span.from, span.to) : Promise.resolve(null)), subscribe, span?.from ?? '');
+  const { data: rows, failed, retry } = useLoaded(() => (span ? listTransactionsBetween(span.from, span.to) : Promise.resolve(null)), subscribe, span?.from ?? '', 'home-tx');
   const [view, setView] = useState<Reading>('daily');
+  const [side, setSide] = useState(1);
+  const pick = (next: Reading) => {
+    setSide(TABS.findIndex((t) => t.value === next) > TABS.findIndex((t) => t.value === view) ? 1 : -1);
+    setView(next);
+  };
   return (
     <>
       <SectionHead title="Transactions" onSeeAll={() => router.push('/transactions' as Href)} />
-      <Summary rows={rows} change={change} hidden={hidden} />
-      <Tabs value={view} onChange={setView} />
+      <Enter on={String(hidden)} from={{ y: 3 }} ms={180}>
+        <Enter on={span?.from} from={{ y: 3 }} ms={180} delay={40}>
+          <Summary rows={rows} change={change} hidden={hidden} />
+        </Enter>
+      </Enter>
+      <Tabs value={view} onChange={pick} />
       {failed && !rows ? (
         <EmptyCard title="Could not load your transactions" hint="Check the connection and try again." action={{ title: 'Try again', onPress: retry }} />
       ) : !rows ? (
         <View style={[homeCard, styles.waiting]} />
       ) : (
-        <List key={`${span?.from}${view}`} rows={rows} view={view} hidden={hidden} />
+        <Enter on={view} from={{ x: 18 * side }} ms={220}>
+          <Enter on={String(hidden)} from={{ y: 3 }} ms={180}>
+            <List key={`${span?.from}${view}`} rows={rows} view={view} hidden={hidden} />
+          </Enter>
+        </Enter>
       )}
     </>
   );
@@ -83,7 +98,7 @@ function Tabs({ value, onChange }: { value: Reading; onChange: (v: Reading) => v
   const each = Math.max(0, (width - 8 - 8) / TABS.length);
   return (
     <View style={styles.tabs} accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {width ? <Animated.View pointerEvents="none" style={[styles.highlight, glide, { width: each, transform: [{ translateX: at * (each + 4) }] }]} /> : null}
+      {width ? <Glide x={at * (each + 4)} ms={140} style={[styles.highlight, { width: each }]} /> : null}
       {TABS.map((t) => (
         <Pressable
           key={t.value}
@@ -102,9 +117,6 @@ function Tabs({ value, onChange }: { value: Reading; onChange: (v: Reading) => v
     </View>
   );
 }
-
-// The browser glides it; elsewhere it moves at once.
-const glide = { transitionProperty: 'transform', transitionDuration: '200ms', transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' } as object;
 
 /** Which sections are open. */
 function useOpened(first?: string) {
@@ -139,10 +151,11 @@ function List({ rows, view, hidden }: { rows: Transaction[]; view: Reading; hidd
       </>
     );
   };
-  const transactions = (list: Transaction[], dated: boolean) => list.map((t, i) => <Reveal key={t.id} index={i}><Row item={t} dated={dated} hidden={hidden} /></Reveal>);
+  const transactions = (list: Transaction[], dated: boolean) => list.map((t, i) => <Reveal key={t.id} index={i}><PanelRow item={t} dated={dated} hidden={hidden} /></Reveal>);
   const section = (key: string, level: number, mark: Section | null, title: ReactNode, count: number, right: ReactNode, body: () => ReactNode, first = false) => (
     <View key={key} style={!first && styles.divided}>
-      <Pressable
+      <Press
+        feel="row"
         accessibilityRole="button"
         accessibilityState={{ expanded: opened.isOpen(key) }}
         onPress={() => opened.toggle(key)}
@@ -156,11 +169,11 @@ function List({ rows, view, hidden }: { rows: Transaction[]; view: Reading; hidd
           <ThemedText variant="rowDetail">{count === 1 ? '1 transaction' : `${count} transactions`}</ThemedText>
         </View>
         <View style={styles.right}>{right}</View>
-        <View style={opened.isOpen(key) ? styles.turned : null}>
+        <Turn open={opened.isOpen(key)}>
           <ChevronIcon direction="down" size={18} color={palette.textHint} />
-        </View>
-      </Pressable>
-      {opened.isOpen(key) ? <View style={styles.body}>{body()}</View> : null}
+        </Turn>
+      </Press>
+      <Collapse open={opened.isOpen(key)}>{() => <View style={styles.body}>{body()}</View>}</Collapse>
     </View>
   );
 
@@ -222,15 +235,15 @@ function DayTitle({ date }: { date: string }) {
   );
 }
 
-/** One transaction. Tapping it opens it. */
-function Row({ item: t, dated, hidden }: { item: Transaction; dated: boolean; hidden: boolean }) {
+/** One transaction as a row inside a card. Tapping it opens it. */
+export function PanelRow({ item: t, dated, hidden = false, style }: { item: Transaction; dated: boolean; hidden?: boolean; style?: StyleProp<ViewStyle> }) {
   const open = useOpenTransaction();
   const transfer = isTransfer(t);
   const sign = transfer ? '' : moneyIn(t) ? '+' : '-';
   const amount = Math.trunc(t.amount);
   const tone = transfer ? styles.moved : moneyIn(t) ? styles.in : styles.out;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${t.name}`} onPress={() => open(t)} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Press feel="row" accessibilityRole="button" accessibilityLabel={`Open ${t.name}`} onPress={() => open(t)} style={({ pressed }) => [styles.row, style, pressed && styles.pressed]}>
       <Mark icon={transfer ? null : t.category_icon} color={transfer ? null : t.group_color} />
       <View style={styles.grow}>
         <ThemedText style={styles.category} numberOfLines={1}>
@@ -249,7 +262,7 @@ function Row({ item: t, dated, hidden }: { item: Transaction; dated: boolean; hi
           {mask(hidden, amount >= LONG ? `${sign}Rp ${shortNumber(t.amount)}` : `${sign}${wholeRupiah(t.amount)}`)}
         </ThemedText>
       </View>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -276,12 +289,11 @@ const styles = StyleSheet.create({
   sectionHead: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingRight: 14 },
   inset: { backgroundColor: '#FBF8F5' },
   deeper: { backgroundColor: palette.surface },
-  pressed: { backgroundColor: palette.surfacePressed },
+  pressed: { backgroundColor: colors.latte100 },
   grow: { flex: 1, minWidth: 0 },
   sectionTitle: { fontFamily: fontFamily.bodySemiBold, fontSize: 13, lineHeight: 18, color: palette.textHeading },
   right: { alignItems: 'flex-end' },
   sums: { fontFamily: fontFamily.headingSemiBold, fontSize: 12.5, lineHeight: 18, fontVariant: ['tabular-nums'] },
-  turned: { transform: [{ rotate: '180deg' }] },
   body: { borderTopWidth: 1, borderTopColor: colors.latte100, backgroundColor: colors.latte50 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: colors.latte100, backgroundColor: '#FBF8F5' },
   category: { fontFamily: fontFamily.bodySemiBold, fontSize: 13, lineHeight: 18, color: palette.textHeading },

@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { fontFamily, palette, radius, spacing } from '@/theme';
+import { Press } from './motion';
 import { ThemedText } from './themed-text';
 
 type Props<T extends string> = {
@@ -22,7 +23,8 @@ export function ChoicePills<T extends string>({ label, options, value, onChange,
         {options.map((o) => {
           const selected = o.value === value;
           return (
-            <Pressable
+            <Press
+              feel="row"
               key={o.value}
               accessibilityRole="tab"
               accessibilityLabel={o.label}
@@ -31,7 +33,7 @@ export function ChoicePills<T extends string>({ label, options, value, onChange,
               style={[styles.pill, equal && styles.equal, selected && styles.pillOn]}
             >
               <ThemedText style={[styles.text, selected && styles.textOn]}>{o.label}</ThemedText>
-            </Pressable>
+            </Press>
           );
         })}
       </View>

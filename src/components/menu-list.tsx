@@ -1,9 +1,10 @@
 import { type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { floatingRow, palette, radius, spacing } from '@/theme';
 import { ChevronIcon } from './icons';
+import { Press } from './motion';
 import { ThemedText } from './themed-text';
 import { useRouter } from '@/lib/useRouter';
 
@@ -14,7 +15,8 @@ export function MenuList<K extends string>({ items, icon }: { items: readonly { 
   return (
     <View style={styles.menu}>
       {items.map((item, index) => (
-        <Pressable
+        <Press
+          feel="row"
           key={item.key}
           accessibilityRole="button"
           accessibilityLabel={item.label}
@@ -26,7 +28,7 @@ export function MenuList<K extends string>({ items, icon }: { items: readonly { 
             <ThemedText variant="rowTitle">{item.label}</ThemedText>
           </View>
           <ChevronIcon color={palette.textHint} direction="right" />
-        </Pressable>
+        </Press>
       ))}
     </View>
   );

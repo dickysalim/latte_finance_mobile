@@ -1,22 +1,20 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
-import { ActivityIndicator } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { budgetHistory, getSetting, listBudgets, listTransactionsBetween, onAccountsChanged, onPlanningChanged, type Transaction } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { BudgetCard, type BudgetRow } from '@/components/plans/budget-card';
-import { Button } from '@/components/button';
-import { CategoryList } from '@/components/history-list';
-import { Notice } from '@/components/notice';
+import { CycleList, CycleSkeleton } from '@/components/plans/cycle-list';
 import { PanelHeader } from '@/components/panel-header';
-import { TransactionRow } from '@/components/transaction-row';
 import { Screen } from '@/components/screen';
 import { useRouter } from '@/lib/useRouter';
+import { StateCard } from '@/components/state-card';
 import { ThemedText } from '@/components/themed-text';
 import { longDate } from '@/lib/calendar';
 import { useLoaded } from '@/lib/useLoaded';
-import { palette } from '@/theme';
+import { spacing, stickyBottom } from '@/theme';
 
-type Data = { item: BudgetRow; rows: Transaction[]; from: string; to: string };
+type Data = { item: BudgetRow; rows: Transaction[]; from: string; to: string; past: boolean };
 
 function subscribe(listener: () => void) {
   const stops = [onPlanningChanged(listener), onAccountsChanged(listener)];
@@ -36,34 +34,37 @@ export default function BudgetTransactionsScreen() {
     const rows = (await listTransactionsBetween(month.start, month.end)).filter(
       (t) => t.type === 'expense' && !t.exclude_from_pnl && (item.category_id ? t.category_id === item.category_id : t.group_id === item.group_id),
     );
-    return { item: { ...item, startDay }, rows, from: month.start, to: month.end };
+    return { item: { ...item, startDay }, rows, from: month.start, to: month.end, past: !month.current };
   };
   const { data, failed, retry } = useLoaded(load, subscribe);
 
   return (
     <Screen align="top">
-      <PanelHeader title="Budget" left={<BackButton />} />
-      {failed ? (
-        <>
-          <Notice tone="error">Could not load this budget. Please try again.</Notice>
-          <Button title="Try again" variant="secondary" onPress={retry} />
-        </>
-      ) : !data ? (
-        <ActivityIndicator color={palette.brand} />
-      ) : (
-        <>
-          <BudgetCard item={data.item} onPress={() => router.push(`/manage/budget-detail?id=${data.item.id}` as Href)} />
-          <ThemedText variant="caption">{`${longDate(data.from)} to ${longDate(data.to)}`}</ThemedText>
-          {!data.rows.length ? (
-            <ThemedText variant="caption">No transactions in this cycle.</ThemedText>
-          ) : data.item.group_id ? (
-            // A budget on a group spans categories: those first.
-            <CategoryList key={data.from} rows={data.rows} />
-          ) : (
-            data.rows.map((t) => <TransactionRow key={t.id} item={t} />)
-          )}
-        </>
-      )}
+      <View style={styles.page}>
+        <PanelHeader title="Budget" left={<BackButton />} />
+        {failed ? (
+          <StateCard title="Could not load this budget" text="Check the connection and try again." onRetry={retry} />
+        ) : !data ? (
+          <CycleSkeleton />
+        ) : (
+          <>
+            <BudgetCard item={data.item} past={data.past} onPress={() => router.push(`/manage/budget-detail?id=${data.item.id}` as Href)} />
+            <ThemedText variant="caption" style={styles.dates}>{`${longDate(data.from)} to ${longDate(data.to)}`}</ThemedText>
+            {data.rows.length ? (
+              // A budget on a group spans categories: those first.
+              <CycleList key={data.from} rows={data.rows} grouped={!!data.item.group_id} />
+            ) : (
+              <StateCard title="No transactions in this cycle." />
+            )}
+          </>
+        )}
+      </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  // 18 from the sides, and 46 clear under the last item.
+  page: { gap: 12, paddingHorizontal: 2, marginBottom: stickyBottom - spacing.xl },
+  dates: { textAlign: 'center' },
+});

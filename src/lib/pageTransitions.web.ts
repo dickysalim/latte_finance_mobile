@@ -14,7 +14,8 @@ type Router = ReturnType<typeof useRouter>;
  * picture out and the live new page in on the compositor, so the slide stays smooth however busy JS is.
  *
  * Calls made before the browser has taken the old picture run together in one transition. Reading navigation state
- * (canGoBack, canDismiss) while a call is waiting runs it at once, without a slide.
+ * (canGoBack, canDismiss) while a call is waiting runs it at once, without a slide. A move made while a slide is still
+ * running waits for it to end: starting a new one would cut the running slide short, which shows as a jump.
  *
  * Browsers without the API keep React Navigation's own slide: see `pageTransitionsOn`.
  */
@@ -27,7 +28,7 @@ const doc = typeof document !== 'undefined' ? (document as ViewTransitionDocumen
 export const pageTransitionsOn = !!doc?.startViewTransition;
 
 type Kind = 'forward' | 'back' | 'navigate';
-type Batch = { calls: (() => void)[]; vt?: Transition };
+type Batch = { calls: (() => void)[]; classes: string[]; vt?: Transition };
 
 const skip = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || doc!.visibilityState !== 'visible';
 
@@ -106,20 +107,31 @@ function start(classes: string[], update: () => Promise<void>) {
 /** A hidden or throttled page may not render for a long time: after this long the navigation runs without a slide. */
 const MAX_WAIT_MS = 1000;
 
+/** Runs `go` once the running slide, if any, has ended. */
+function afterCurrent(go: () => void) {
+  if (!current) return go();
+  current.finished.catch(() => {}).finally(go);
+}
+
 function run(kind: Kind, to: string | null, call: () => void) {
   if (!pageTransitionsOn || skip()) return call();
   const classes = classesFor(kind, location.pathname, to);
   if (batch) {
     // Not pictured yet: join the waiting transition; the last call decides the slide.
     batch.calls.push(call);
-    setClasses(classes);
+    batch.classes = classes;
+    // Classes change a running slide too: only once this one has begun.
+    if (batch.vt) setClasses(classes);
     return;
   }
-  const b: Batch = { calls: [call] };
+  const b: Batch = { calls: [call], classes };
   batch = b;
-  b.vt = start(classes, async () => {
-    flush(b);
-    await settled();
+  afterCurrent(() => {
+    if (batch !== b) return;
+    b.vt = start(b.classes, async () => {
+      flush(b);
+      await settled();
+    });
   });
   setTimeout(() => batch === b && runWaiting(), MAX_WAIT_MS);
 }
@@ -214,14 +226,19 @@ export function installPageTransitions() {
         ours.add(again);
         window.dispatchEvent(again);
       };
-      const vt = start(classesFor('back', from, location.pathname), async () => {
-        handOver();
-        await settled();
+      const to = location.pathname;
+      let vt: Transition | undefined;
+      afterCurrent(() => {
+        if (handed) return;
+        vt = start(classesFor('back', from, to), async () => {
+          handOver();
+          await settled();
+        });
       });
       setTimeout(() => {
         if (handed) return;
         handOver();
-        vt.skipTransition();
+        vt?.skipTransition();
       }, MAX_WAIT_MS);
     },
     true,

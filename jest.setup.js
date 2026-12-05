@@ -2,10 +2,16 @@
 // Animated.View and the FadeInDown entering animation, so a plain View stands in.
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
-  const chain = { duration: () => chain };
+  const chain = { duration: () => chain, easing: () => chain, delay: () => chain };
+  class Keyframe {
+    duration() {
+      return this;
+    }
+  }
   return {
     __esModule: true,
-    default: { View },
+    default: { View, createAnimatedComponent: (component) => component },
+    Keyframe,
     FadeInDown: chain,
     FadeOut: chain,
     LinearTransition: chain,
@@ -14,7 +20,7 @@ jest.mock('react-native-reanimated', () => {
     withRepeat: (value) => value,
     withTiming: (value) => value,
     cancelAnimation: () => {},
-    Easing: { quad: undefined, inOut: () => undefined },
+    Easing: { quad: undefined, inOut: () => undefined, in: () => undefined, bezier: () => undefined },
   };
 });
 

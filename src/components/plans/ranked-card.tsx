@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import Reanimated from 'react-native-reanimated';
 
+import { transition } from '@/lib/motion';
 import { colors, floatingRow, fontFamily, palette, radius } from '@/theme';
 import { Button } from '../button';
 import { ThemedText } from '../themed-text';
@@ -48,11 +50,16 @@ export type RankedProps = {
 /** One thing being paid off: who it is, then how far along, then what to pay. Tapping it opens its page. */
 export function RankedCard({ icon, title, caption, pill, paid, of, ratio, barColor, mark, ends, amount, amountBad, status, statusBad, action, stamp, look, openLabel, onPress }: RankedProps) {
   const faded = look === 'settled' || look === 'gone' || look === 'faded';
+  // As the stamp lands the card turns and what is on it fades; a card drawn already settled does not move.
+  const after = stamp?.delay ? stamp.delay + 50 : 220;
+  const turning = stamp?.landing ? transition(['backgroundColor', 'borderColor'], 300, 'quiet', after) : null;
+  const dimming = stamp?.landing ? transition(['opacity'], 300, 'quiet', after) : null;
   return (
-    <View style={[styles.card, look === 'late' && styles.late, look === 'settled' && styles.settled, look === 'gone' && styles.gone]}>
+    <Reanimated.View style={[styles.card, turning, look === 'late' && styles.late, look === 'settled' && styles.settled, look === 'gone' && styles.gone]}>
       <View style={styles.clip}>
         {/* The button below is a sibling, not a child: a button inside a button does not work on the web. */}
-        <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={openLabel} disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.body, faded && styles.faded, pressed && styles.pressed]}>
+        <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={openLabel} disabled={!onPress} onPress={onPress} style={({ pressed }) => pressed && styles.pressed}>
+          <Reanimated.View style={[styles.body, dimming, faded && styles.faded]}>
           <View style={styles.row}>
             {icon}
             <View style={styles.grow}>
@@ -75,16 +82,17 @@ export function RankedCard({ icon, title, caption, pill, paid, of, ratio, barCol
               <ThemedText style={styles.small}>{ends[1]}</ThemedText>
             </View>
           ) : null}
+          </Reanimated.View>
         </Pressable>
         <View style={styles.foot}>
-          <View style={[styles.grow, faded && styles.faded]}>
+          <Reanimated.View style={[styles.grow, dimming, faded && styles.faded]}>
             <ThemedText style={[styles.amount, amountBad && styles.bad]}>{amount}</ThemedText>
             <ThemedText style={[styles.small, statusBad && styles.bad]}>{status}</ThemedText>
-          </View>
+          </Reanimated.View>
           {stamp ? <Stamp {...stamp} /> : action ? <Button title={action.title} accessibilityLabel={action.label} variant="secondary" compact onPress={action.onPress} style={styles.action} /> : null}
         </View>
       </View>
-    </View>
+    </Reanimated.View>
   );
 }
 

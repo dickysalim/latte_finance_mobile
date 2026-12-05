@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, View } from 'react-native';
 
+import { easing, timed } from '@/lib/motion';
 import { nativeDriver } from '@/lib/nativeDriver';
 import { cssTransition, web } from '@/lib/webMotion';
 import { motion, palette } from '@/theme';
@@ -24,7 +25,7 @@ export function Collapse({ open, children }: { open: boolean; children: () => Re
       height.setValue(full);
       return;
     }
-    const run = Animated.timing(height, { toValue: open ? full : 0, duration: motion.quick, useNativeDriver: false });
+    const run = Animated.timing(height, { toValue: open ? full : 0, duration: timed(open ? 200 : 180), easing: easing('quiet'), useNativeDriver: false });
     run.start(({ finished }) => {
       if (!finished) return;
       if (open) setSettled(true);
@@ -38,7 +39,8 @@ export function Collapse({ open, children }: { open: boolean; children: () => Re
 
   if (!mounted) return null;
   return (
-    <Animated.View style={{ overflow: 'hidden', height: open && settled ? undefined : height }}>
+    // Closing, it also fades away.
+    <Animated.View style={{ overflow: 'hidden', height: open && settled ? undefined : height, opacity: open || !full ? 1 : height.interpolate({ inputRange: [0, full], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
       <View onLayout={(e) => setFull(e.nativeEvent.layout.height)}>{children()}</View>
     </Animated.View>
   );

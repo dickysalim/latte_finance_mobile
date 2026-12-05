@@ -11,6 +11,8 @@ import { useLoaded } from '@/lib/useLoaded';
 import { useRouter } from '@/lib/useRouter';
 import { colors, fontFamily, palette, radius, spacing } from '@/theme';
 import { ChevronIcon } from '../icons';
+import { Collapse } from '../collapse';
+import { Enter, Press, Turn, useLeaving } from '../motion';
 import { ThemedText } from '../themed-text';
 import { EmptyCard, homeCard, Mark } from './pieces';
 import { Reveal } from './reveal';
@@ -38,11 +40,13 @@ async function load(span?: { from: string; to: string }) {
  * past cycle (`span`) the cards turn grey and show what is still unpaid from it.
  */
 export function DueCards({ span, hidden }: { span?: { from: string; to: string }; hidden: boolean }) {
-  const { data, failed, retry } = useLoaded(() => load(span), subscribe, span?.from ?? '');
+  const { data, failed, retry } = useLoaded(() => load(span), subscribe, span?.from ?? '', 'home-dues');
   if (!data) return failed ? <EmptyCard title="Could not load what is due" action={{ title: 'Try again', onPress: retry }} /> : null;
   return (
     <>
-      {KINDS.map(({ kind, label, route }) => (data.dues[kind].length ? <DueCard key={kind} kind={kind} label={label} route={route} list={data.dues[kind]} today={data.today} passed={data.passed} hidden={hidden} /> : null))}
+      {KINDS.map(({ kind, label, route }) => (
+        <DueCard key={kind} kind={kind} label={label} route={route} list={data.dues[kind]} today={data.today} passed={data.passed} hidden={hidden} />
+      ))}
     </>
   );
 }
@@ -51,13 +55,21 @@ function DueCard({ kind, label, route, list, today, passed, hidden }: { kind: Du
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(STEP);
+  const [more, setMore] = useState(false);
+  // A row just paid folds away; the whole card with it when it was the last.
+  const rows = useLeaving(list, 220);
   const { sum, varies } = dueTotal(list);
   const money = (amount: number) => (hidden ? 'Rp ••••••' : wholeRupiah(amount));
   const ink = passed ? styles.passedText : null;
   const mark = passed ? styles.passedMark : null;
+  if (!rows.length) return null;
+  const head = list.length ? list : rows.map((r) => r.item);
   return (
+    <Collapse open={!!list.length}>
+      {() => (
     <View style={[homeCard, passed && styles.passed]}>
-      <Pressable
+      <Press
+        feel="row"
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${list.length}`}
         accessibilityState={{ expanded: open }}
@@ -68,7 +80,7 @@ function DueCard({ kind, label, route, list, today, passed, hidden }: { kind: Du
         style={({ pressed }) => [styles.closed, pressed && styles.pressed]}
       >
         <View style={styles.stack}>
-          {list.slice(0, 3).map((d, i) => (
+          {head.slice(0, 3).map((d, i) => (
             <Mark key={d.id} icon={d.icon} color={d.color} size={30} style={[styles.stacked, i > 0 && styles.overlap, mark]} />
           ))}
         </View>
@@ -77,24 +89,29 @@ function DueCard({ kind, label, route, list, today, passed, hidden }: { kind: Du
             {label} <ThemedText style={[styles.count, ink]}>{list.length}</ThemedText>
           </ThemedText>
           <ThemedText style={[styles.status, ink]} numberOfLines={1}>
-            {passed ? 'Cycle has passed' : firstDueLine(list[0]!, today)}
+            {passed ? 'Cycle has passed' : firstDueLine(head[0]!, today)}
           </ThemedText>
         </View>
         <View style={styles.sum}>
-          <ThemedText style={[styles.amount, ink]}>{money(sum)}</ThemedText>
+          <Enter on={String(hidden)} from={{ y: 3 }} ms={180}>
+            <ThemedText style={[styles.amount, ink]}>{money(sum)}</ThemedText>
+          </Enter>
           {varies ? <ThemedText style={[styles.varies, ink]}>+ {varies} varies</ThemedText> : null}
         </View>
-        <View style={open ? styles.turned : null}>
+        <Turn open={open}>
           <ChevronIcon direction="down" size={18} color={passed ? colors.passedText : palette.textHint} />
-        </View>
-      </Pressable>
-      {open ? (
+        </Turn>
+      </Press>
+      <Collapse open={open}>
+        {() => (
         <View style={styles.rows}>
-          {list.slice(0, shown).map((d, i) => {
+          {rows.slice(0, shown).map(({ item: d, leaving }, i) => {
             const late = !passed && d.date < today;
             const verb = d.income ? 'Receive' : 'Pay';
             return (
-              <Reveal key={d.id} index={i % STEP}>
+              <Collapse key={d.id} open={!leaving}>
+                {() => (
+              <Reveal index={i % STEP} more={more && i >= STEP}>
                 <View style={styles.row}>
                   <Mark icon={d.icon} color={d.color} style={mark} />
                   <View style={styles.grow}>
@@ -106,7 +123,7 @@ function DueCard({ kind, label, route, list, today, passed, hidden }: { kind: Du
                     </ThemedText>
                     <ThemedText style={[styles.rowAmount, ink]}>{d.amount ? money(d.amount) : 'Varies'}</ThemedText>
                   </View>
-                  <Pressable
+                  <Press
                     accessibilityRole="button"
                     accessibilityLabel={`${verb} ${d.name}`}
                     onPress={() => {
@@ -116,9 +133,11 @@ function DueCard({ kind, label, route, list, today, passed, hidden }: { kind: Du
                     style={({ pressed }) => [styles.pay, passed && styles.passedPay, pressed && styles.pressed]}
                   >
                     <ThemedText style={[styles.payText, ink]}>{verb}</ThemedText>
-                  </Pressable>
+                  </Press>
                 </View>
               </Reveal>
+                )}
+              </Collapse>
             );
           })}
           {list.length > shown ? (
@@ -126,6 +145,7 @@ function DueCard({ kind, label, route, list, today, passed, hidden }: { kind: Du
               accessibilityRole="button"
               onPress={() => {
                 lightFeel();
+                setMore(true);
                 setShown(shown + STEP);
               }}
               style={styles.foot}
@@ -138,8 +158,11 @@ function DueCard({ kind, label, route, list, today, passed, hidden }: { kind: Du
             <ChevronIcon direction="right" size={16} color={passed ? colors.passedText : palette.textMuted} />
           </Pressable>
         </View>
-      ) : null}
+        )}
+      </Collapse>
     </View>
+      )}
+    </Collapse>
   );
 }
 
@@ -149,7 +172,7 @@ const styles = StyleSheet.create({
   passedMark: { opacity: 0.65, filter: [{ grayscale: 1 }], borderColor: colors.passed },
   passedPay: { borderColor: '#BDB3AA' },
   closed: { height: 60, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-  pressed: { backgroundColor: palette.surfacePressed },
+  pressed: { backgroundColor: colors.latte100 },
   stack: { flexDirection: 'row', width: 66 },
   stacked: { borderWidth: 2, borderColor: palette.surface },
   overlap: { marginLeft: -12 },
@@ -160,7 +183,6 @@ const styles = StyleSheet.create({
   sum: { alignItems: 'flex-end' },
   amount: { fontFamily: fontFamily.bodySemiBold, fontSize: 12, lineHeight: 16, color: palette.textHeading, fontVariant: ['tabular-nums'] },
   varies: { fontFamily: fontFamily.bodyMedium, fontSize: 11, lineHeight: 15, color: palette.textHint },
-  turned: { transform: [{ rotate: '180deg' }] },
   rows: { borderTopWidth: 1, borderTopColor: colors.latte100 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: colors.latte100 },
   when: { fontFamily: fontFamily.body, fontSize: 11, lineHeight: 16, color: palette.textHint },

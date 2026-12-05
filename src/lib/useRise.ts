@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, type LayoutChangeEvent, type ViewInstance } from 'react-native';
 
 import { motion } from '@/theme';
+import { reducedMotion } from './motion';
 import { nativeDriver } from './nativeDriver';
 import { web } from './webMotion';
 
@@ -26,7 +27,7 @@ export function useRise(count: number) {
     const grown = Math.max(0, node.offsetHeight - seen.current.height);
     seen.current = { count, height: node.offsetHeight };
     const newest = node.lastElementChild as HTMLElement | null;
-    if (!added || !newest) return;
+    if (!added || !newest || reducedMotion()) return;
     const scroller = node.parentElement?.parentElement;
     if (scroller) scroller.scrollTop = scroller.scrollHeight;
     const slide = (item: HTMLElement, from: number) =>
@@ -42,7 +43,7 @@ export function useRise(count: number) {
     const added = count > seen.current.count;
     const grown = height - seen.current.height;
     seen.current = { count, height };
-    if (!added || grown <= 0) return;
+    if (!added || grown <= 0 || reducedMotion()) return;
     offset.setValue(Math.min(grown, FARTHEST));
     Animated.timing(offset, { toValue: 0, duration: motion.base, easing: Easing.out(Easing.cubic), useNativeDriver: nativeDriver }).start();
   };

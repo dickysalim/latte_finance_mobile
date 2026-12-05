@@ -1,5 +1,5 @@
 import { type Href } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
 import { listBudgets, onAccountsChanged, onPlanningChanged, type Budget } from '@/api';
@@ -7,6 +7,7 @@ import { shortNumber } from '@/lib/money';
 import { useLoaded } from '@/lib/useLoaded';
 import { useRouter } from '@/lib/useRouter';
 import { colors, fontFamily, palette, spacing } from '@/theme';
+import { Press } from '../motion';
 import { ThemedText } from '../themed-text';
 import { EmptyCard, homeCard, SectionHead } from './pieces';
 
@@ -23,7 +24,7 @@ function subscribe(listener: () => void) {
 /** Monthly budgets of the cycle holding `date` (the current one when left out), two to a row. */
 export function BudgetGrid({ date, hidden }: { date?: string; hidden: boolean }) {
   const router = useRouter();
-  const { data, failed, retry } = useLoaded(() => listBudgets(date), subscribe, date ?? '');
+  const { data, failed, retry } = useLoaded(() => listBudgets(date), subscribe, date ?? '', 'home-budgets');
   const budgets = data?.filter((b) => b.state === 'active' && b.period_type === 'monthly_cycle').slice(0, MOST);
   // On Home a budget opens what was spent on it that cycle.
   const open = (id: string) => router.push(`/manage/budget-transactions?id=${id}${date ? `&date=${date}` : ''}` as Href);
@@ -55,7 +56,7 @@ function BudgetTile({ budget: b, hidden, onPress }: { budget: Budget; hidden: bo
   const left = b.cycle_amount - b.spent;
   const money = (v: number) => (hidden ? '••••' : shortNumber(v));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open budget ${b.target_name}`} onPress={onPress} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
+    <Press feel="card" accessibilityRole="button" accessibilityLabel={`Open budget ${b.target_name}`} onPress={onPress} style={styles.tile}>
       <View style={styles.top}>
         <View style={styles.ring}>
           <Svg width={RING} height={RING} style={styles.turn}>
@@ -77,7 +78,7 @@ function BudgetTile({ budget: b, hidden, onPress }: { budget: Budget; hidden: bo
       <ThemedText variant="rowDetail" style={left < 0 && styles.over}>
         {money(Math.abs(left))} {left < 0 ? 'over' : 'left'}
       </ThemedText>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -86,7 +87,6 @@ const styles = StyleSheet.create({
   waiting: { height: 114 },
   // Two to a row: grows to half, never to the whole when alone.
   tile: { ...homeCard, width: '48%', flexGrow: 1, maxWidth: '48.7%', padding: 14 },
-  pressed: { transform: [{ scale: 0.99 }] },
   top: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: spacing.sm + 2 },
   ring: { width: RING, height: RING, alignItems: 'center', justifyContent: 'center' },
   turn: { position: 'absolute', transform: [{ rotate: '-90deg' }] },

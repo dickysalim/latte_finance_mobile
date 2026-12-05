@@ -10,6 +10,7 @@ import { colors, floatingRow, palette, radius, spacing } from '@/theme';
 import { AccountIcon } from '../account-icon';
 import { ChoicePills } from '../choice-pills';
 import { GroupIcon } from '../group-icon';
+import { Enter, Turn } from '../motion';
 import { ChevronIcon } from '../icons';
 import { PickerModal } from '../picker-modal';
 import { SearchBar } from '../search-bar';
@@ -171,9 +172,15 @@ export function CategoryPanel({ open, groups, value, onPick, onClose, none }: Ca
                         <ThemedText variant="rowTitle">{g.name}</ThemedText>
                         <ThemedText variant="caption">{mine ? `✓ ${mine.name}` : `${g.categories.length} ${g.categories.length === 1 ? 'category' : 'categories'}`}</ThemedText>
                       </View>
-                      <ChevronIcon color={palette.textHint} direction={opened ? 'down' : 'right'} size={16} />
+                      <Turn open={opened} by={90} ms={180}>
+                        <ChevronIcon color={palette.textHint} direction="right" size={16} />
+                      </Turn>
                     </Pressable>
-                    {opened ? <View style={styles.inside}>{g.categories.map((c) => category(c, g, { inside: true, line: true }))}</View> : null}
+                    {opened ? (
+                      <Enter first from={{ y: -6 }} ms={200}>
+                        <View style={styles.inside}>{g.categories.map((c) => category(c, g, { inside: true, line: true }))}</View>
+                      </Enter>
+                    ) : null}
                   </View>
                 );
               })}

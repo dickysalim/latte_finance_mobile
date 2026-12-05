@@ -1,16 +1,17 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { palette, radius, spacing, type } from '@/theme';
 import { PlusIcon } from './icons';
+import { Press } from './motion';
 import { ThemedText } from './themed-text';
 
 /** The brown pill at the top right of a page header. */
 export function AddButton({ label, title = 'Add', onPress }: { label: string; title?: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+    <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.add}>
       <PlusIcon color={palette.onBrand} size={16} />
       <ThemedText style={styles.text}>{title}</ThemedText>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -25,6 +26,5 @@ const styles = StyleSheet.create({
     backgroundColor: palette.brand,
     boxShadow: '0 3px 8px rgba(55, 31, 26, 0.3)',
   },
-  pressed: { opacity: 0.8 },
   text: { ...type.button, color: palette.onBrand },
 });

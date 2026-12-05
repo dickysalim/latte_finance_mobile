@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { AccountIconKey } from '@/lib/accountIcons';
 import { colors, floatingRow, palette, radius, spacing } from '@/theme';
 import { ChevronIcon, SwapIcon } from '../icons';
+import { Enter } from '../motion';
 import { ThemedText } from '../themed-text';
 import { AccountMark } from './pickers';
 
@@ -19,19 +21,29 @@ export type End = {
 
 /** The two ends of a transfer on one card, with a round button that turns them around. */
 export function AccountRoute({ from, to, onSwap }: { from: End; to: End; onSwap?: () => void }) {
+  const [swaps, setSwaps] = useState(0);
   return (
     <View style={styles.card}>
-      <Side label="From Account" {...from} />
+      <Enter on={swaps} from={{ y: 70 }} ms={300}>
+        <Side label="From Account" {...from} />
+      </Enter>
       <View style={styles.cut}>
         {onSwap ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Swap accounts" onPress={onSwap} hitSlop={8} style={styles.swap}>
-            <View style={styles.turned}>
-              <SwapIcon color={palette.brand} size={20} />
-            </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Swap accounts" onPress={() => {
+            setSwaps(swaps + 1);
+            onSwap();
+          }} hitSlop={8} style={styles.swap}>
+            <Enter on={swaps} from={{ turn: -180, fade: false }} ms={300}>
+              <View style={styles.turned}>
+                <SwapIcon color={palette.brand} size={20} />
+              </View>
+            </Enter>
           </Pressable>
         ) : null}
       </View>
-      <Side label="To Account" {...to} />
+      <Enter on={swaps} from={{ y: -70 }} ms={300}>
+        <Side label="To Account" {...to} />
+      </Enter>
     </View>
   );
 }

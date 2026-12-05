@@ -10,7 +10,7 @@ export function ListCard({ children }: { children: ReactNode }) {
     <View style={styles.card}>
       <View style={styles.clip}>
         {Children.toArray(children).map((row, i) => (
-          <Moving key={(row as { key: string }).key} style={i > 0 && styles.divided}>
+          <Moving key={(row as { key: string }).key} style={i > 0 && styles.divided} landed={(row as { props?: { settled?: { stamping?: boolean } } }).props?.settled?.stamping}>
             {row}
           </Moving>
         ))}

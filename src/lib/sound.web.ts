@@ -28,18 +28,24 @@ function load(audio: AudioContext, name: SoundName) {
   return found;
 }
 
+/** The thinking beat now asked for or sounding; stopping moves it on, so a late load plays nothing. */
+let turn = 0;
+let thinking: AudioBufferSourceNode | null = null;
+
 function play(name: SoundName, volume: number) {
+  const mine = turn;
   const audio = engine();
   if (muted || !audio) return;
   void load(audio, name)
     .then((buffer) => {
-      if (audio.state !== 'running') return;
+      if (audio.state !== 'running' || (name === 'think' && mine !== turn)) return;
       const source = audio.createBufferSource();
       const gain = audio.createGain();
       source.buffer = buffer;
       gain.gain.value = volume;
       source.connect(gain).connect(audio.destination);
       source.start();
+      if (name === 'think') thinking = source;
     })
     .catch(() => {});
 }
@@ -71,6 +77,16 @@ export function playTick() {
 
 const VOLUME = { send: 0.6, received: 0.6, approved: 0.7, write_off: 0.7 };
 export const playSound = (name: keyof typeof VOLUME) => play(name, VOLUME[name]);
+
+/** One beat of King Sol's thinking taps, `share` of its usual loudness. */
+export const playThinking = (share: number) => play('think', 0.5 * share);
+
+/** Cuts the taps off, for when the reply is here. */
+export function stopThinking() {
+  turn += 1;
+  thinking?.stop();
+  thinking = null;
+}
 
 export function setMuted(value: boolean) {
   muted = value;

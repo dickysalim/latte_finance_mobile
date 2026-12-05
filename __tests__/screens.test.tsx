@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react-native';
 
 import { resetCycle } from '@/lib/cycleStore';
 import { accountsChanged, ApiError } from '@/api';
@@ -10,6 +10,9 @@ import NewAccountScreen from '@/app/account-new';
 import EditAccountScreen from '@/app/account-edit';
 import AdjustBalanceScreen from '@/app/account-adjust';
 import SolmsChatScreen from '@/app/solms-chat';
+import { Dialogue } from '@/components/king-sol/dialogue';
+import * as sound from '@/lib/sound';
+import { useKingSol, type KingSolState } from '@/lib/useKingSol';
 import PasswordScreen from '@/app/manage/password';
 import DeleteAccountScreen from '@/app/manage/delete-account';
 import ProfileScreen from '@/app/manage/profile';
@@ -53,14 +56,14 @@ let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn(), solmsHistory: jest.fn(), uploadSolmsPhoto: jest.fn(), confirmProposal: jest.fn(), cancelProposal: jest.fn(), swapProposal: jest.fn() };
+  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn(), greetSolms: jest.fn(), solmsHistory: jest.fn(), solmsPhoto: jest.fn(), uploadSolmsPhoto: jest.fn(), confirmProposal: jest.fn(), cancelProposal: jest.fn(), swapProposal: jest.fn() };
 });
 let mockPhoto: string | null = null;
 let mockNight = false;
 jest.mock('@/lib/night', () => ({ isNight: () => mockNight }));
 jest.mock('@/lib/pickPhoto', () => ({ pickPhoto: async () => mockPhoto }));
 
-const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock; solmsHistory: jest.Mock; uploadSolmsPhoto: jest.Mock; confirmProposal: jest.Mock; cancelProposal: jest.Mock; swapProposal: jest.Mock };
+const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock; greetSolms: jest.Mock; solmsHistory: jest.Mock; solmsPhoto: jest.Mock; uploadSolmsPhoto: jest.Mock; confirmProposal: jest.Mock; cancelProposal: jest.Mock; swapProposal: jest.Mock };
 
 beforeEach(() => resetCycle());
 
@@ -70,6 +73,7 @@ beforeEach(() => {
   mockParams = {};
   mockKeyboard = false;
   api.loadHomeMetric.mockResolvedValue('net_balance');
+  api.greetSolms.mockRejectedValue(new Error('no greeting'));
   api.listAccounts.mockResolvedValue([]);
   api.listRecurring.mockResolvedValue([]);
   api.listLoans.mockResolvedValue([]);
@@ -299,6 +303,19 @@ describe('Budget transactions', () => {
     expect(api.listTransactionsBetween).toHaveBeenCalledWith('2026-11-01', '2026-11-30');
     await fireEvent.press(screen.getByRole('button', { name: 'Open Counted' }));
     expect(mockPush).toHaveBeenCalledWith('/transaction-detail?id=Counted');
+  });
+
+  it('lists a category budget at once, and looks back at a past cycle without a warning', async () => {
+    mockParams = { id: 'b2', date: '2026-10-05' };
+    api.listBudgets.mockResolvedValue([
+      { id: 'b2', category_id: 'c1', group_id: null, period_type: 'monthly_cycle', start_date: '2026-01-01', end_date: null, amount: 100, paid_offset: 0, state: 'active', target_name: 'Lunch', target_icon: '🍜', color: '#888888', cycle_amount: 100, adjusted: false, spent: 90, remaining: 10 },
+    ]);
+    api.budgetHistory.mockResolvedValue([{ cycle_month: '2026-10-01', start: '2026-10-01', end: '2026-10-31', current: false, amount: 100, adjusted: false, spent: 90 }]);
+    api.listTransactionsBetween.mockResolvedValue([{ id: 't1', date: '2026-10-02', name: 'Noodles', amount: 90, type: 'expense', group_id: 'g1', category_id: 'c1', category_name: 'Lunch', account_name: 'Cash', exclude_from_pnl: false }]);
+    await render(<BudgetTransactionsScreen />);
+    expect(await screen.findByRole('button', { name: 'Open Noodles' })).toBeTruthy();
+    expect(screen.getByText('left unspent')).toBeTruthy();
+    expect(screen.queryByText('Near limit')).toBeNull();
   });
 });
 
@@ -611,6 +628,15 @@ describe('Solms chat', () => {
     expect(screen.getByLabelText('Photo you sent')).toBeTruthy();
   });
 
+  it('shows a photo from the past chat again, with its words', async () => {
+    api.solmsHistory.mockResolvedValue({ messages: [{ id: 5, from: 'me', text: '[photo] lunch', image_id: 'img-9' }], more: false });
+    api.solmsPhoto.mockResolvedValue('data:image/jpeg;base64,AAAA');
+    await render(<SolmsChatScreen />);
+    expect(await screen.findByLabelText('Photo you sent')).toBeTruthy();
+    expect(screen.getByText('lunch')).toBeTruthy();
+    expect(api.solmsPhoto).toHaveBeenCalledWith('img-9');
+  });
+
   it('shows the past chat and loads older messages at the top', async () => {
     api.solmsHistory.mockResolvedValueOnce({ messages: [{ id: 21, from: 'me', text: 'newer one' }], more: true });
     api.solmsHistory.mockResolvedValueOnce({ messages: [{ id: 2, from: 'solms', text: 'older one' }], more: false });
@@ -742,6 +768,16 @@ describe('Solms moods', () => {
   });
 });
 
+describe('Solms greeting', () => {
+  it('opens with a fresh hello', async () => {
+    api.solmsHistory.mockResolvedValue({ messages: [], more: false });
+    api.greetSolms.mockResolvedValue({ reply: 'Hey, what did we buy?' });
+    await render(<SolmsChatScreen />);
+    expect(await screen.findByText('Hey, what did we buy?')).toBeTruthy();
+    expect(screen.queryByText(/aku King Sol/)).toBeNull();
+  });
+});
+
 describe('Solms speaking', () => {
   beforeEach(() => api.solmsHistory.mockResolvedValue({ messages: [], more: false }));
   afterEach(() => (mockNight = false));
@@ -765,6 +801,48 @@ describe('Solms speaking', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Siap, kucatat.')).toBeTruthy();
     expect(screen.queryByText('Zzzz... zz...')).toBeNull();
+  });
+
+  it('dozes off after 15 to 20 seconds left alone, counted from the last letter typed', async () => {
+    jest.useFakeTimers();
+    const { result } = await renderHook(() => useKingSol());
+    const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+    await act(async () => result.current.watch('H'));
+    await act(async () => result.current.speak('Halo', 'greeting'));
+    await pass(7000);
+    expect(result.current.mood).toBe('idle');
+    await pass(10_000);
+    await act(async () => result.current.watch('Ha'));
+    await pass(14_000);
+    expect(result.current.mood).toBe('idle');
+    await pass(7000);
+    expect(result.current.mood).toBe('sleepy');
+    jest.useRealTimers();
+  });
+
+  it('taps while thinking: silent first beat, two beats, then every second one, and cut off by the reply', async () => {
+    jest.useFakeTimers();
+    const taps = jest.spyOn(sound, 'playThinking').mockImplementation(() => {});
+    const stop = jest.spyOn(sound, 'stopThinking').mockImplementation(() => {});
+    const sol = { mood: 'ponder', talk: { id: 0, seconds: 0 }, look: null, thinking: true } as unknown as KingSolState;
+    const view = await render(<Dialogue sol={sol} />);
+    const pass = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+    await pass(899);
+    expect(taps).not.toHaveBeenCalled();
+    await pass(901);
+    expect(taps).toHaveBeenCalledTimes(2);
+    await pass(900);
+    expect(taps).toHaveBeenCalledTimes(2);
+    await pass(900 * 20);
+    expect(taps).toHaveBeenCalledTimes(12);
+    expect(taps).toHaveBeenLastCalledWith(0.5);
+    await view.unmount();
+    expect(stop).toHaveBeenCalled();
+    await pass(5000);
+    expect(taps).toHaveBeenCalledTimes(12);
+    taps.mockRestore();
+    stop.mockRestore();
+    jest.useRealTimers();
   });
 });
 

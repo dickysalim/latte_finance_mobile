@@ -29,7 +29,7 @@ export const countOf = (n: number) => (n === 0 ? 'No categories yet' : `${n} ${n
 export default function CategoriesScreen() {
   const router = useRouter();
   const lit = useSpot();
-  const { data: groups, failed, retry } = useLoaded(listCategories, onCategoriesChanged);
+  const { data: groups, failed, retry } = useLoaded(listCategories, onCategoriesChanged, '', 'categories');
   const [picked, setPicked] = useState<CategoryGroup['type'] | null>(null);
   // Back from saving one, its type is on show.
   const spotted = groups?.find((g) => g.categories.some((c) => c.id === lit))?.type;

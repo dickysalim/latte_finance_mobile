@@ -32,6 +32,8 @@ export type SolmsProposal = {
   icon?: string;
   color?: string;
   installment_term?: number;
+  /** Set by the app only: what differs from the card this one replaced, to be pointed out as it arrives. */
+  flagged?: ('title' | 'amount' | 'category' | 'account')[];
   items?: { name: string; amount: number; category: string; group?: string; description?: string; icon?: string; color?: string }[];
 };
 
@@ -71,6 +73,9 @@ export async function askSolms(message: string, imageId?: string): Promise<Solms
   return authedPost('/solms-chat', imageId ? { message, image_id: imageId } : { message });
 }
 
+/** King Sol's hello when the chat opens, in the way this person talks. */
+export const greetSolms = () => authedPost<SolmsAnswer>('/solms-greet', {});
+
 /** `reply` is what Solms says now that it is saved. `said` is what was typed, when that confirmed it. */
 export async function confirmProposal(id: string, said?: string): Promise<{ reply?: string; receipt_id?: string }> {
   try {
@@ -87,12 +92,15 @@ export const cancelProposal = (id: string, said?: string) => authedPost<{ reply:
 /** Turns a waiting transfer around and gives the card as it now is. */
 export const swapProposal = (id: string) => authedPost<{ proposal: SolmsProposal }>('/solms-swap', { id }).then((r) => r.proposal);
 
-export type SolmsMessage = { id: number; from: 'me' | 'solms'; text: string; proposals?: SolmsProposal[] };
+export type SolmsMessage = { id: number; from: 'me' | 'solms'; text: string; image_id?: string; proposals?: SolmsProposal[] };
 
 /** One page of the person's past chat, oldest first. `before` is the oldest id already shown. */
 export function solmsHistory(before?: number): Promise<{ messages: SolmsMessage[]; more: boolean }> {
   return authedPost('/solms-history', before === undefined ? {} : { before });
 }
+
+/** A photo sent before, as an address an Image can show. Only the person's own. */
+export const solmsPhoto = (imageId: string) => authedPost<{ photo: string }>('/solms-photo', { image_id: imageId }).then((r) => r.photo);
 
 /** Sends a JPEG on this device (a file or blob address) and returns the id to give with the message. */
 export async function uploadSolmsPhoto(uri: string): Promise<string> {

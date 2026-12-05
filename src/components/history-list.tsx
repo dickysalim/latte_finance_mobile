@@ -53,26 +53,6 @@ function Money({ side, total, share }: { side: 'expense' | 'income'; total: numb
   );
 }
 
-/** One group's spending by category, the biggest first; each opens to its transactions. */
-export function CategoryList({ rows }: { rows: Transaction[] }) {
-  const section = useSections();
-  return breakdown(rows, 'expense')
-    .flatMap((g) => g.categories)
-    .map((c) => (
-      <View key={c.key} style={styles.card}>
-        {section(
-          c.key,
-          0,
-          `${c.name}, category`,
-          <Head icon={<Mark icon={c.icon} color={c.color} size={32} />} title={c.name} count={c.rows.length}>
-            <Money side="expense" total={c.total} share={c.share} />
-          </Head>,
-          () => c.rows.map((t) => <Row key={t.id} item={t} dated />),
-        )}
-      </View>
-    ));
-}
-
 /** The cycle's transactions: by day, or one side of profit and loss by group and category. */
 export function HistoryList({ rows, view }: { rows: Transaction[]; view: HistoryView }) {
   const section = useSections();

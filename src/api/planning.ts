@@ -1,4 +1,5 @@
 import { accountsChanged } from './accounts';
+import { invalidate, shared, type Tag } from './cache';
 import { authedPost } from './session';
 
 /** Recurring bills and income, loans, credit card bills and budgets. */
@@ -159,7 +160,13 @@ export type LendBorrow = {
 export type LendBorrowInput = Pick<LendBorrow, 'name' | 'person_name' | 'description' | 'amount' | 'date' | 'due_date' | 'paid_offset' | 'account_id' | 'exclude_from_pnl'>;
 
 const listeners = new Set<() => void>();
-const changed = () => listeners.forEach((l) => l());
+const changed = () => {
+  invalidate('planning');
+  listeners.forEach((l) => l());
+};
+
+/** Planned things change with their own edits, with money moving (payments, transactions) and with categories. */
+const PLAN: Tag[] = ['planning', 'accounts', 'categories'];
 
 /** The planning pages call this to read again after a change. Returns the way to stop listening. */
 export function onPlanningChanged(listener: () => void): () => void {
@@ -179,20 +186,21 @@ async function pay(path: string, body: Record<string, unknown>): Promise<void> {
 }
 
 /** With `date`, `paid`, `due_date` and `state` are those of the cycle holding it. */
-export const listRecurring = (date?: string) => authedPost<{ recurring: Recurring[] }>('/recurring-list', date ? { date } : undefined).then((r) => r.recurring);
+export const listRecurring = (date?: string) =>
+  shared(`recurring:${date ?? ''}`, PLAN, () => authedPost<{ recurring: Recurring[] }>('/recurring-list', date ? { date } : undefined).then((r) => r.recurring));
 export const createRecurring = (input: RecurringInput) => change('/recurring-create', input);
 export const updateRecurring = (id: string, input: RecurringInput) => change('/recurring-update', { id, ...input });
 export const deleteRecurring = (id: string) => change('/recurring-delete', { id });
 export const payRecurring = (id: string, input: { amount: number; date: string; account_id: string }) => pay('/recurring-pay', { id, ...input });
 
 /** With `date`, `paid` and `cycle_due` are those of the cycle holding it. */
-export const listLoans = (date?: string) => authedPost<{ loans: Loan[] }>('/loan-list', date ? { date } : undefined).then((r) => r.loans);
+export const listLoans = (date?: string) => shared(`loans:${date ?? ''}`, PLAN, () => authedPost<{ loans: Loan[] }>('/loan-list', date ? { date } : undefined).then((r) => r.loans));
 export const createLoan = (input: LoanInput) => change('/loan-create', input);
 export const updateLoan = (id: string, input: LoanInput) => change('/loan-update', { id, ...input });
 export const deleteLoan = (id: string) => change('/loan-delete', { id });
 export const payLoan = (loan_id: string, input: { amount: number; date: string; account_id: string }) => pay('/loan-pay', { loan_id, ...input });
 
-export const listCardBills = () => authedPost<{ bills: CardBill[] }>('/cc-bill-list').then((r) => r.bills);
+export const listCardBills = () => shared('cc-bills', PLAN, () => authedPost<{ bills: CardBill[] }>('/cc-bill-list').then((r) => r.bills));
 export const createCardBill = (input: CardBillInput) => change('/cc-bill-create', input);
 export const updateCardBill = (id: string, input: CardBillInput) => change('/cc-bill-update', { id, ...input });
 export const deleteCardBill = (id: string) => change('/cc-bill-delete', { id });
@@ -200,7 +208,7 @@ export const payCardBill = (bill_id: string, input: { from_account_id: string; a
   pay('/cc-bill-pay', { bill_id, ...input });
 
 /** As of `date`: monthly budgets count the cycle holding it. Today when left out. */
-export const listBudgets = (date?: string) => authedPost<{ budgets: Budget[] }>('/budget-list', date ? { date } : undefined).then((r) => r.budgets);
+export const listBudgets = (date?: string) => shared(`budgets:${date ?? ''}`, PLAN, () => authedPost<{ budgets: Budget[] }>('/budget-list', date ? { date } : undefined).then((r) => r.budgets));
 export const createBudget = (input: BudgetInput) => change('/budget-create', input);
 export const updateBudget = (id: string, input: Partial<BudgetInput>) => change('/budget-update', { id, ...input });
 export const deleteBudget = (id: string) => change('/budget-delete', { id });
@@ -209,7 +217,7 @@ export const budgetHistory = (id: string) => authedPost<{ months: BudgetMonth[] 
 /** Sets the current cycle's amount only; null goes back to the budget's own. */
 export const adjustBudget = (id: string, amount: number | null) => change('/budget-adjust', { id, amount });
 
-export const listLendBorrow = () => authedPost<{ records: LendBorrow[] }>('/lend-borrow-list').then((r) => r.records);
+export const listLendBorrow = () => shared('lend-borrow', PLAN, () => authedPost<{ records: LendBorrow[] }>('/lend-borrow-list').then((r) => r.records));
 export const createLendBorrow = (input: LendBorrowInput & { direction: LendBorrow['direction']; record_transaction: boolean }) =>
   pay('/lend-borrow-create', input);
 export const updateLendBorrow = (id: string, input: LendBorrowInput) => pay('/lend-borrow-update', { id, ...input });

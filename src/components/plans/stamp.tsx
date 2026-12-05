@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 
 import { lightFeel } from '@/lib/haptics';
+import { easing, reducedMotion } from '@/lib/motion';
 import { nativeDriver } from '@/lib/nativeDriver';
 import { playSound } from '@/lib/sound';
 import { colors, fontFamily, palette, radius } from '@/theme';
@@ -9,14 +10,17 @@ import { ThemedText } from '../themed-text';
 
 const TONES = { good: palette.success, bad: palette.error, grey: colors.passedText };
 const DROP = 320;
+/** A beat before it starts to fall. */
+const BEAT = 80;
 
 /** A word stamped on something finished. With `landing` it comes down on it, heard and felt, after `delay`. */
 export function Stamp({ label, tone = 'good', landing, delay = 0 }: { label: string; tone?: keyof typeof TONES; landing?: boolean; delay?: number }) {
-  const [drop] = useState(() => new Animated.Value(landing ? 0 : 1));
+  const [drop] = useState(() => new Animated.Value(landing && !reducedMotion() ? 0 : 1));
   useEffect(() => {
     if (!landing) return;
-    drop.setValue(0);
-    const run = Animated.timing(drop, { toValue: 1, delay, duration: DROP, useNativeDriver: nativeDriver });
+    const still = reducedMotion();
+    drop.setValue(still ? 1 : 0);
+    const run = Animated.timing(drop, { toValue: 1, delay: still ? 0 : delay + BEAT, duration: still ? 0 : DROP, easing: easing('quiet'), useNativeDriver: nativeDriver });
     const heard = setTimeout(() => {
       playSound(label === 'WRITTEN OFF' ? 'write_off' : 'approved');
       lightFeel();
@@ -32,8 +36,8 @@ export function Stamp({ label, tone = 'good', landing, delay = 0 }: { label: str
     <Animated.View
       style={[
         styles.stamp,
-        { borderColor: ink, opacity: drop.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 1] }) },
-        { transform: [{ scale: drop.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }, { rotate: '-8deg' }] },
+        { borderColor: ink, opacity: drop },
+        { transform: [{ scale: drop.interpolate({ inputRange: [0, 1], outputRange: [2.4, 1] }) }, { rotate: drop.interpolate({ inputRange: [0, 1], outputRange: ['-18deg', '-8deg'] }) }] },
       ]}
     >
       <ThemedText style={[styles.text, { color: ink }]}>{label}</ThemedText>

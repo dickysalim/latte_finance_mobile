@@ -5,12 +5,14 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { readHome } from '@/api';
 import { AuthProvider, useAuth, type AuthStatus } from '@/auth/provider';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { installPageTransitions, pageTransitionsOn } from '@/lib/pageTransitions';
 import { installPhoneKeyboard } from '@/lib/phoneKeyboard';
+import { readSolms } from '@/lib/solmsRecent';
 import { pageSpec } from '@/lib/transitions';
 import { fontAssets, palette } from '@/theme';
 import { useRouter } from '@/lib/useRouter';
@@ -20,6 +22,10 @@ void SplashScreen.preventAutoHideAsync();
 installPageTransitions();
 // Before any field appears.
 installPhoneKeyboard();
+// Before Home's pieces ask one by one: they wait for this one answer instead. It waits for the stored session itself.
+readHome();
+// The chat opens with its last messages already there. Signed out or offline, it reads them when opened.
+readSolms().catch(() => {});
 
 /** Pages anyone may open, signed in or not: the emailed links. */
 const PUBLIC_ROUTES = new Set(['verify', 'invite']);

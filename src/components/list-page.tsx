@@ -34,7 +34,7 @@ type Props<T> = {
 
 /** A household page that lists planned things, with a round button to add one. */
 export function ListPage<T>({ title, add, load, empty, problem, children, tabs, filter, totals, settle }: Props<T>) {
-  const { data, failed, retry } = useLoaded(load, onPlanningChanged);
+  const { data, failed, retry } = useLoaded(load, onPlanningChanged, '', `list:${title}`);
   const settled = useSettling(data, settle);
   const [picked, setPicked] = useState('');
   const tab = tabs?.find((t) => t.value === picked) ?? tabs?.[0];

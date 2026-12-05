@@ -19,18 +19,20 @@ export const budgetColor = (ratio: number) => (ratio > 1 ? palette.error : ratio
 type Props = {
   item: BudgetRow;
   settled?: Settled;
+  /** A cycle already over, being looked back at: nothing is near its limit any more, and what stayed was not spent. */
+  past?: boolean;
   onPress?: () => void;
   /** The button of the cycle running now, and its words. */
   adjust?: { title: string; onPress: () => void };
 };
 
 /** One budget: what it is on, how much of it is spent, and what is left or over. */
-export function BudgetCard({ item: b, settled, onPress, adjust }: Props) {
+export function BudgetCard({ item: b, settled, past, onPress, adjust }: Props) {
   const ratio = settled?.ratio ?? b.spent / b.cycle_amount;
   const over = b.remaining < 0;
   const ended = b.state === 'ended';
   const upcoming = b.state === 'upcoming';
-  const pill = ended ? undefined : upcoming ? { label: 'Not started', tone: 'warn' as const } : over ? { label: 'Over', tone: 'bad' as const } : ratio >= 0.8 ? { label: 'Near limit', tone: 'warn' as const } : b.adjusted ? { label: 'Adjusted', tone: 'grey' as const } : undefined;
+  const pill = ended ? undefined : upcoming ? { label: 'Not started', tone: 'warn' as const } : over && !past ? { label: 'Over', tone: 'bad' as const } : ratio >= 0.8 && !past ? { label: 'Near limit', tone: 'warn' as const } : b.adjusted ? { label: 'Adjusted', tone: 'grey' as const } : undefined;
   const starts = b.period_type === 'date_range' ? longDate(b.start_date) : cycleName(cycleMonth(b.start_date, b.startDay), b.startDay);
   return (
     <RankedCard
@@ -44,7 +46,7 @@ export function BudgetCard({ item: b, settled, onPress, adjust }: Props) {
       barColor={budgetColor(ratio)}
       amount={formatRupiah(Math.abs(b.remaining))}
       amountBad={over && !ended}
-      status={upcoming ? `Starts ${starts}` : over ? 'over' : ended ? 'left unspent' : b.period_type === 'date_range' ? 'left' : 'left this cycle'}
+      status={upcoming ? `Starts ${starts}` : over ? 'over' : ended || past ? 'left unspent' : b.period_type === 'date_range' ? 'left' : 'left this cycle'}
       statusBad={over && !ended}
       look={ended ? 'faded' : over ? 'late' : undefined}
       stamp={ended ? { label: over ? 'OVER' : 'KEPT', tone: over ? 'bad' : 'good' } : undefined}

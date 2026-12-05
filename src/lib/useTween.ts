@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { reducedMotion } from './motion';
+
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /** The numbers of `target`, travelling there from where they were over `ms`. A list of another length lands at once. */
@@ -14,7 +16,7 @@ export function useTween(target: number[], ms: number, delay = 0): number[] {
   useEffect(() => {
     const from = shown.current;
     const to = goal.current;
-    if (from.length !== to.length) {
+    if (from.length !== to.length || reducedMotion()) {
       shown.current = to;
       setNow(to);
       return;

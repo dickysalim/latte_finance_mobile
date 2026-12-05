@@ -1,3 +1,4 @@
+import { clearCache } from './cache';
 import { ApiError, apiPost } from './client';
 import { clearRefreshToken, loadRefreshToken, saveRefreshToken } from './storage';
 
@@ -15,6 +16,7 @@ export function setSessionEndedListener(listener: (() => void) | null): void {
 
 /** Called after /login or /google-login. Keeps the access token in memory and the refresh token on the device. */
 export async function startSession(tokens: TokenPair): Promise<void> {
+  clearCache();
   accessToken = tokens.access_token;
   refreshToken = tokens.refresh_token;
   await saveRefreshToken(tokens.refresh_token);
@@ -22,6 +24,8 @@ export async function startSession(tokens: TokenPair): Promise<void> {
 
 /** Called after the household changes: the new access token names it. The refresh token stays. */
 export function replaceAccessToken(token: string): void {
+  // Another household: nothing read for the last one applies.
+  clearCache();
   accessToken = token;
 }
 
@@ -33,6 +37,7 @@ export async function restoreSession(): Promise<boolean> {
 
 /** Forget both tokens, here and on the device. */
 export async function clearSession(): Promise<void> {
+  clearCache();
   accessToken = null;
   refreshToken = null;
   await clearRefreshToken();
@@ -48,6 +53,11 @@ export function refreshSession(): Promise<void> {
     inFlightRefresh = null;
   });
   return inFlightRefresh;
+}
+
+/** A refresh only when there is no access token yet: the app's first read may already have made one. */
+export async function ensureAccess(): Promise<void> {
+  if (!accessToken) await refreshSession();
 }
 
 async function doRefresh(): Promise<void> {

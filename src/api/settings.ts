@@ -1,4 +1,5 @@
 import type { Gender } from './auth';
+import { invalidate, shared } from './cache';
 import { authedPost } from './session';
 
 export type SavingsMetric = 'net_balance' | 'net_worth';
@@ -11,9 +12,13 @@ export type HouseholdSetting = {
   timezone: string;
 };
 
-export const getSetting = () => authedPost<HouseholdSetting>('/setting-get');
+export const getSetting = () => shared('setting', ['setting'], () => authedPost<HouseholdSetting>('/setting-get'));
 
-export const updateSetting = (input: Partial<HouseholdSetting>) => authedPost<Record<string, never>>('/setting-update', input);
+export async function updateSetting(input: Partial<HouseholdSetting>): Promise<Record<string, never>> {
+  const reply = await authedPost<Record<string, never>>('/setting-update', input);
+  invalidate('setting');
+  return reply;
+}
 
 export type ProfileInput = {
   name?: string;

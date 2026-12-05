@@ -1,4 +1,7 @@
 import { StyleSheet, View } from 'react-native';
+import Reanimated from 'react-native-reanimated';
+
+import { reducedMotion } from '@/lib/motion';
 
 import { floatingRow, palette, radius } from '@/theme';
 import { Button } from './button';
@@ -20,7 +23,7 @@ export function StateCard({ title, text, onRetry }: { title: string; text?: stri
 /** Quiet blocks where rows will be, so nothing jumps when they come. */
 export function SkeletonRows({ count = 3, height = 52 }: { count?: number; height?: number }) {
   return (
-    <View style={styles.rows} accessibilityLabel="Loading">
+    <Reanimated.View style={[styles.rows, !reducedMotion() && pulse]} accessibilityLabel="Loading">
       {Array.from({ length: count }, (_, i) => (
         <View key={i} style={[styles.row, { height }, i > 0 && styles.divided]}>
           <View style={styles.dot} />
@@ -28,9 +31,18 @@ export function SkeletonRows({ count = 3, height = 52 }: { count?: number; heigh
           <View style={styles.short} />
         </View>
       ))}
-    </View>
+    </Reanimated.View>
   );
 }
+
+/** Waiting rows breathe. */
+const pulse = {
+  animationName: { from: { opacity: 1 }, to: { opacity: 0.45 } },
+  animationDuration: '1200ms',
+  animationTimingFunction: 'ease-in-out',
+  animationIterationCount: 'infinite',
+  animationDirection: 'alternate',
+} as object;
 
 const styles = StyleSheet.create({
   card: { ...floatingRow, borderRadius: radius.card, alignItems: 'center', gap: 6, paddingVertical: 32, paddingHorizontal: 20 },

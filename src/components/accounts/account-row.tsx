@@ -1,10 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { Account } from '@/api';
 import { owed } from '@/lib/cardLimit';
 import { compactRupiah } from '@/lib/money';
 import { palette } from '@/theme';
 import { AccountMark } from '../form/pickers';
+import { Press } from '../motion';
 import { ThemedText } from '../themed-text';
 import { AccountFacts } from './facts';
 
@@ -12,7 +13,7 @@ import { AccountFacts } from './facts';
 export function AccountRow({ account, onPress }: { account: Account; onPress: () => void }) {
   const figure = account.type === 'credit_card' ? owed(account) : account.balance;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Account ${account.name}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+    <Press feel="row" accessibilityRole="button" accessibilityLabel={`Account ${account.name}`} onPress={onPress} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <AccountMark icon={account.icon} />
       <View style={styles.words}>
         <View style={styles.top}>
@@ -23,7 +24,7 @@ export function AccountRow({ account, onPress }: { account: Account; onPress: ()
         </View>
         <AccountFacts account={account} />
       </View>
-    </Pressable>
+    </Press>
   );
 }
 

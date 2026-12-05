@@ -33,6 +33,18 @@ export const playSound = (name: keyof typeof VOLUME) => play(name, VOLUME[name])
 /** Key clicks belong to the web app's keyboard; phones click their own. */
 export function playTick() {}
 
+/** One beat of King Sol's thinking taps, `share` of its usual loudness. */
+export const playThinking = (share: number) => play('think', 0.5 * share);
+
+/** Cuts the taps off, for when the reply is here. */
+export function stopThinking() {
+  try {
+    players.get('think')?.pause();
+  } catch {
+    // Nothing to cut off.
+  }
+}
+
 export function setMuted(value: boolean) {
   muted = value;
 }

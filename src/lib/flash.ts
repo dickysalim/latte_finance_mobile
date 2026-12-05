@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const listeners = new Set<(words: string) => void>();
 /** How long a passing message stays. */
-const STAY = 2500;
+export const STAY = 2000;
 
 /** Says something short on whichever page is listening, such as the one a form returns to. */
 export const flash = (words: string) => listeners.forEach((l) => l(words));

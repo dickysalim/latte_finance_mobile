@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { ApiError, getMe, logout as apiLogout, refreshSession, restoreSession, setSessionEndedListener, type Me } from '@/api';
+import { ApiError, ensureAccess, getMe, logout as apiLogout, readHome, restoreSession, setSessionEndedListener, type Me } from '@/api';
 import { resetCycle } from '@/lib/cycleStore';
 
 /**
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
-      await refreshSession();
+      await ensureAccess();
       await reload();
     } catch (error) {
       // 401 already ended the session through the listener. 429 and network errors keep the tokens.
@@ -75,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const retry = useCallback(async () => {
     setStatus('loading');
+    readHome();
     await start();
   }, [start]);
 

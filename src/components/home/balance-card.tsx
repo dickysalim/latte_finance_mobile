@@ -1,13 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MONTHS } from '@/lib/calendar';
 import { lightFeel, selectionFeel } from '@/lib/haptics';
 import { formatRupiah, LONG_FIGURE, shortNumber, wholeRupiah } from '@/lib/money';
-import { nativeDriver } from '@/lib/nativeDriver';
-import { web } from '@/lib/webMotion';
 import { colors, fontFamily, palette, radius } from '@/theme';
 import { ChevronIcon, EyeIcon, SwapIcon } from '../icons';
+import { Enter, Glide, Swap } from '../motion';
 import { ThemedText } from '../themed-text';
 import { FlipFigure } from './flip-figure';
 import { homeCard } from './pieces';
@@ -41,9 +40,6 @@ const LEAST_SIZE = 18;
 /** The width of a digit of the headline font against its size. */
 const DIGIT = 0.58;
 
-const SLIDE_MS = 220;
-const SLIDE_FAR = 14;
-
 const signed = (v: number) => `${v < 0 ? '-' : '+'}${wholeRupiah(Math.abs(v))}`;
 const monthName = (named: string) => `${MONTHS[Number(named.slice(5, 7)) - 1]} ${named.slice(0, 4)}`;
 
@@ -58,8 +54,19 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
   const figure = hidden ? 'Rp ••••••' : amount === null ? 'Rp …' : long && !shownFull ? `${amount < 0 ? '-' : ''}Rp ${shortNumber(Math.abs(amount))}` : formatRupiah(Math.trunc(amount));
   const size = width ? Math.max(LEAST_SIZE, Math.min(FULL_SIZE, Math.floor((width - 44) / (figure.length * DIGIT)))) : FULL_SIZE;
   const years = new Set(months.map((m) => m.named.slice(0, 4))).size > 1;
-  const monthSlide = useSlide(selectedKey);
-  const figureSlide = useSlide(selectedKey);
+  // Taps on the figure: each flips it between short and whole.
+  const [flips, setFlips] = useState(0);
+  // A later month comes from the right, an earlier one from the left.
+  const keys = months.map((m) => m.key);
+  const [moved, setMoved] = useState({ key: selectedKey, side: 1 as 1 | -1, places: 0, keys });
+  if (moved.key !== selectedKey || moved.keys[0] !== keys[0]) {
+    const side = dateOfKey(selectedKey) < dateOfKey(moved.key) ? -1 : 1;
+    // How many places the strip itself moved along: forward is positive.
+    const places = Math.max(0, moved.keys.indexOf(keys[0] ?? '')) - Math.max(0, keys.indexOf(moved.keys[0] ?? ''));
+    setMoved({ key: selectedKey, side, places, keys });
+  }
+  const [strip, setStrip] = useState(0);
+  const each = Math.max(0, (strip - 36) / Math.max(1, months.length));
   const pick = (key: string) => {
     if (key === selectedKey) return;
     selectionFeel();
@@ -70,9 +77,9 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
     <View style={styles.card} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.cycle}>
         <Step label="Previous month" direction="left" to={previous} onPress={pick} />
-        <Animated.View {...monthSlide}>
+        <Swap id={selectedKey} side={moved.side} far={14} out={130} in={220} delay={60}>
           <ThemedText style={styles.month}>{months[at] ? monthName(months[at].named) : ' '}</ThemedText>
-        </Animated.View>
+        </Swap>
         <Step label="Next month" direction="right" to={next} onPress={pick} />
       </View>
 
@@ -89,7 +96,9 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
             style={styles.switch}
           >
             <ThemedText style={styles.title}>{title}</ThemedText>
-            <SwapIcon color={palette.textMuted} size={16} />
+            <Enter on={title} from={{ turn: -180, fade: false }} ms={200}>
+              <SwapIcon color={palette.textMuted} size={16} />
+            </Enter>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -103,16 +112,21 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
             <EyeIcon color={palette.textHint} off={hidden} />
           </Pressable>
         </View>
-        <Animated.View {...figureSlide}>
+        <Enter on={String(hidden)} from={{ y: 3 }} ms={180}>
+        <Swap id={selectedKey} side={moved.side} far={28} out={130} in={220} delay={60}>
           <Pressable
             disabled={!long}
             accessibilityRole={long ? 'button' : undefined}
             accessibilityLabel={hidden ? 'Balance hidden' : long ? `${formatRupiah(Math.trunc(amount!))}, tap to ${shownFull ? 'shorten' : 'see in full'}` : undefined}
-            onPress={() => setFull(shownFull ? '' : `${title}${selectedKey}`)}
+            onPress={() => {
+              setFlips(flips + 1);
+              setFull(shownFull ? '' : `${title}${selectedKey}`);
+            }}
             style={styles.figureLine}
           >
-            <FlipFigure text={figure} turn={title} style={[styles.figure, { fontSize: size }, !hidden && (amount ?? 0) < 0 && styles.down]} />
+            <FlipFigure text={figure} turn={`${title}:${flips}`} style={[styles.figure, { fontSize: size }, !hidden && (amount ?? 0) < 0 && styles.down]} />
           </Pressable>
+          <Swap id={title} side={0} out={150} in={200} delay={50}>
           <View style={styles.changeLine}>
             {hidden || change === 0 ? (
               <ThemedText style={styles.note}>{hidden ? 'Change hidden' : 'No change from last month'}</ThemedText>
@@ -123,13 +137,18 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
               </>
             )}
           </View>
-        </Animated.View>
+          </Swap>
+        </Swap>
+        </Enter>
       </View>
 
       <View style={styles.chart}>
         <WaveChart values={months.map((m) => m.change ?? 0)} picked={at} muted={hidden} width={width} />
       </View>
-      <View style={styles.months}>
+      <Enter on={String(hidden)} from={{ y: 3 }} ms={180}>
+      <Enter on={moved.keys[0]} from={{ x: moved.places * each, fade: false }} ms={200}>
+      <View style={styles.months} onLayout={(e) => setStrip(e.nativeEvent.layout.width)}>
+        {each ? <Glide x={at * each} ms={140} style={[styles.pillGlide, { width: each }]} /> : null}
         {months.map((m) => {
           const selected = m.key === selectedKey;
           const value = m.change;
@@ -140,7 +159,7 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
               accessibilityLabel={`Month ${monthName(m.named)}`}
               accessibilityState={{ selected }}
               onPress={() => pick(m.key)}
-              style={[styles.pill, selected && styles.pillOn]}
+              style={[styles.pill, !each && selected && styles.pillOn]}
             >
               <ThemedText style={[styles.pillName, !selected && styles.pillIdle]}>
                 {MONTHS[Number(m.named.slice(5, 7)) - 1]!.slice(0, 3)}
@@ -153,34 +172,10 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
           );
         })}
       </View>
+      </Enter>
+      </Enter>
     </View>
   );
-}
-
-/** Slides a little and fades when the picked month changes, from the side it came from. */
-function useSlide(key: string) {
-  const [progress] = useState(() => new Animated.Value(1));
-  const [last, setLast] = useState({ key, from: 1 });
-  if (last.key !== key) setLast({ key, from: dateOfKey(key) > dateOfKey(last.key) ? 1 : -1 });
-  const entered = useRef(key);
-  const moved = useRef<ViewInstance>(null);
-  // Before the paint, so the new content is never seen in place first.
-  useLayoutEffect(() => {
-    if (entered.current === key) return;
-    entered.current = key;
-    // Web: the browser moves it, as picking a month also redraws the page below.
-    if (web) {
-      (moved.current as unknown as HTMLElement | null)?.animate?.(
-        [{ opacity: 0, transform: `translateX(${SLIDE_FAR * last.from}px)` }, { opacity: 1, transform: 'translateX(0)' }],
-        { duration: SLIDE_MS, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' },
-      );
-      return;
-    }
-    progress.setValue(0);
-    Animated.timing(progress, { toValue: 1, duration: SLIDE_MS, easing: Easing.out(Easing.cubic), useNativeDriver: nativeDriver }).start();
-  }, [key, last.from, progress]);
-  const style = web ? undefined : { opacity: progress, transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [SLIDE_FAR * last.from, 0] }) }] };
-  return { ref: moved as never, style };
 }
 
 const dateOfKey = (key: string) => {
@@ -224,6 +219,7 @@ const styles = StyleSheet.create({
   chart: { marginTop: 6 },
   months: { flexDirection: 'row', paddingHorizontal: 18 },
   pill: { flex: 1, alignItems: 'center', gap: 1, paddingVertical: 5, borderRadius: 14 },
+  pillGlide: { position: 'absolute', left: 18, top: 0, bottom: 0, borderRadius: 14, backgroundColor: colors.latte100 },
   pillOn: { backgroundColor: colors.latte100 },
   pillName: { fontFamily: fontFamily.bodySemiBold, fontSize: 13, lineHeight: 18, color: palette.textHeading },
   pillIdle: { color: palette.textHint },

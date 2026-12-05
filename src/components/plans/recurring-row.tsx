@@ -1,8 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import Reanimated from 'react-native-reanimated';
 
 import type { Recurring } from '@/api';
 import { longDate } from '@/lib/calendar';
 import { formatRupiah } from '@/lib/money';
+import { transition } from '@/lib/motion';
 import type { Settled } from '@/lib/useSettling';
 import { palette, radius } from '@/theme';
 import { Button } from '../button';
@@ -34,8 +36,9 @@ export function RecurringRow({ item: r, settled, onOpen, onPay }: { item: Recurr
   const faded = paid || r.state === 'ended';
   const late = r.overdue && !paid;
   return (
-    <View style={[styles.row, paid && styles.paid]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Edit recurring ${r.name}`} onPress={onOpen} style={({ pressed }) => [styles.body, faded && styles.faded, pressed && styles.pressed]}>
+    <Reanimated.View style={[styles.row, settled.stamping && transition(['backgroundColor'], 300, 'quiet', 220), paid && styles.paid]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Edit recurring ${r.name}`} onPress={onOpen} style={({ pressed }) => [styles.hit, pressed && styles.pressed]}>
+        <Reanimated.View style={[styles.body, settled.stamping && transition(['opacity'], 300, 'quiet', 220), faded && styles.faded]}>
         <GroupIcon icon={r.category_icon} color={r.color} size={38} />
         <View style={styles.words}>
           <Pill {...pillOf(r)} />
@@ -46,20 +49,22 @@ export function RecurringRow({ item: r, settled, onOpen, onPay }: { item: Recurr
             {!r.amount && likely(r) ? <ThemedText style={styles.small}> est.</ThemedText> : null}
           </ThemedText>
         </View>
+        </Reanimated.View>
       </Pressable>
       {paid ? (
         <Stamp label="SETTLED" landing={settled.stamping} />
       ) : r.state === 'active' ? (
         <Button title={verb} accessibilityLabel={`${verb} ${r.name}`} variant="secondary" compact onPress={onPay} style={styles.pay} />
       ) : null}
-    </View>
+    </Reanimated.View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 14 },
   paid: { backgroundColor: palette.successSurface },
-  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingRight: 0 },
+  body: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, paddingRight: 0 },
+  hit: { flex: 1, minWidth: 0 },
   pressed: { opacity: 0.7 },
   faded: { opacity: 0.5 },
   words: { flex: 1, minWidth: 0, gap: 1 },

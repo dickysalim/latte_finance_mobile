@@ -1,8 +1,10 @@
 import { type Href } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { Platform, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
+import Reanimated from 'react-native-reanimated';
 
 import type { CategoryGroup } from '@/api';
+import { reducedMotion } from '@/lib/motion';
 import { useRouter } from '@/lib/useRouter';
 import { colors, palette, radius, spacing } from '@/theme';
 import { GroupIcon } from './group-icon';
@@ -62,17 +64,26 @@ function Row({ lit, line, label, onPress, children }: { lit: boolean; line: bool
     (ref.current as unknown as HTMLElement | null)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [lit]);
   return (
-    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.row, line && styles.divided, line && styles.inset, (lit || pressed) && styles.lit]}>
+    <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.row, line && styles.divided, line && styles.inset, (pressed || (lit && reducedMotion())) && styles.lit]}>
+      {lit && !reducedMotion() ? <Reanimated.View style={[styles.flash, flash]} /> : null}
       {children}
     </Pressable>
   );
 }
+
+/** The row just saved lights up, holds, and fades. */
+const flash = {
+  animationName: { '0%': { opacity: 1 }, '40%': { opacity: 1 }, '100%': { opacity: 0 } },
+  animationDuration: '1400ms',
+  animationFillMode: 'both',
+} as object;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: ROW, gap: spacing.sm, borderRadius: radius.md },
   inset: { minHeight: 52, paddingHorizontal: spacing.md, borderRadius: 0 },
   divided: { borderTopWidth: 1, borderTopColor: palette.surfacePressed },
   lit: { backgroundColor: palette.surfacePressed },
+  flash: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius.md, backgroundColor: '#E9DCCB', pointerEvents: 'none' },
   name: { flex: 1 },
   add: { color: palette.textMuted },
   plus: { width: CHILD, height: CHILD, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.latte400 },

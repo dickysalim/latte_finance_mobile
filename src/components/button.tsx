@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { controlHeight, palette, radius, spacing, type } from '@/theme';
+import { Press } from './motion';
 import { ThemedText } from './themed-text';
 
 const variants = {
@@ -33,7 +34,7 @@ export function Button({ title, accessibilityLabel, onPress, variant = 'primary'
   const v = variants[variant];
   const inactive = !!(disabled || loading);
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: inactive, busy: !!loading }}
@@ -46,7 +47,6 @@ export function Button({ title, accessibilityLabel, onPress, variant = 'primary'
           backgroundColor: pressed ? v.pressed : v.background,
           borderColor: v.border,
           opacity: disabled ? 0.45 : 1,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
         },
         small && styles.small,
         compact && styles.compact,
@@ -61,7 +61,7 @@ export function Button({ title, accessibilityLabel, onPress, variant = 'primary'
           <ThemedText style={[type.button, compact && styles.compactText, { color: v.text }]}>{title}</ThemedText>
         </View>
       )}
-    </Pressable>
+    </Press>
   );
 }
 
