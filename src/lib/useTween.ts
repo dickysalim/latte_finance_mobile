@@ -24,7 +24,12 @@ export function useTween(target: number[], ms: number, delay = 0): number[] {
     if (from.every((v, i) => v === to[i])) return;
     const started = Date.now() + delay;
     let frame = requestAnimationFrame(function step() {
-      const t = Math.max(0, Math.min(1, (Date.now() - started) / ms));
+      // Nothing moves, and nothing is drawn again, until the delay is over.
+      if (Date.now() < started) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
+      const t = Math.min(1, (Date.now() - started) / ms);
       shown.current = to.map((v, i) => from[i]! + (v - from[i]!) * easeOut(t));
       setNow(shown.current);
       if (t < 1) frame = requestAnimationFrame(step);

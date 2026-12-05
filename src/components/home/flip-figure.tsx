@@ -1,63 +1,78 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
+import { Animated, Easing, type StyleProp, type TextStyle, type ViewInstance } from 'react-native';
 
 import { reducedMotion } from '@/lib/motion';
 import { nativeDriver } from '@/lib/nativeDriver';
+import { web } from '@/lib/webMotion';
 import { ThemedText } from '../themed-text';
 
-const OUT = 120;
-const IN = 200;
-const GAP = 90;
+const OUT = 110;
+const IN = 220;
+/** The whole flip, with a moment for the page to draw before it starts. */
+export const FLIP_MS = OUT + IN + 60;
+
+const tipped = (degrees: number) => ({ transform: `perspective(500px) rotateX(${degrees}deg)` });
 
 /**
- * A figure whose characters flip over one by one when `turn` changes, Balance to Worth and back. Any other change of
- * the text shows at once. Read out as one piece.
+ * A figure that flips over in one piece when `turn` changes, Balance to Worth and back. Any other change of the text
+ * shows at once. One view turns, moved by the browser or the native driver, so a busy JS thread does not stall it.
  */
-export function FlipFigure({ text, turn, style }: { text: string; turn: string; style: StyleProp<TextStyle> }) {
-  const [held, setHeld] = useState({ text, turn });
-  if ((held.turn === turn || reducedMotion()) && (held.text !== text || held.turn !== turn)) setHeld({ text, turn });
-  const [phase] = useState(() => new Animated.Value(1));
-  const [coming, setComing] = useState(false);
-  const latest = useRef(text);
+export function FlipFigure({ text, size, turn, style }: { text: string; size: number; turn: string; style: StyleProp<TextStyle> }) {
+  // The size is held with the text, so the old face does not change size as it turns away.
+  const [held, setHeld] = useState({ text, size, turn });
+  if ((held.turn === turn || reducedMotion()) && (held.text !== text || held.size !== size || held.turn !== turn)) setHeld({ text, size, turn });
+  // -1 and 1 are edge-on, 0 faces front.
+  const [angle] = useState(() => new Animated.Value(0));
+  const view = useRef<ViewInstance>(null);
+  const latest = useRef({ text, size });
   useLayoutEffect(() => {
-    latest.current = text;
+    latest.current = { text, size };
   });
+  // The old face has turned away, and the new one is due to come round.
+  const due = useRef(false);
 
-  // Until the old characters are edge-on, they are the ones on show.
+  // Until the old face is edge-on, it is the one on show.
   const flipping = held.turn !== turn;
   useLayoutEffect(() => {
-    if (!flipping) return;
-    phase.setValue(0);
-    const out = Animated.timing(phase, { toValue: 1, duration: OUT, easing: Easing.out(Easing.quad), useNativeDriver: nativeDriver });
-    out.start(({ finished }) => {
-      if (!finished) return;
-      phase.setValue(0);
-      setHeld({ text: latest.current, turn });
-      setComing(true);
-      Animated.timing(phase, { toValue: 1, duration: IN + GAP, easing: Easing.out(Easing.cubic), useNativeDriver: nativeDriver }).start(() => setComing(false));
+    const coming = !flipping && due.current;
+    due.current = false;
+    const turned = () => {
+      due.current = true;
+      setHeld({ ...latest.current, turn });
+    };
+    if (web) {
+      if (!flipping && !coming) return;
+      const run = (view.current as unknown as HTMLElement | null)?.animate?.(
+        flipping ? [tipped(0), tipped(90)] : [tipped(-90), tipped(0)],
+        flipping ? { duration: OUT, easing: 'ease-in', fill: 'forwards' } : { duration: IN, easing: 'ease-out' },
+      );
+      if (flipping) {
+        if (run) run.onfinish = turned;
+        else turned();
+      }
+      return () => run?.cancel();
+    }
+    if (!flipping && !coming) {
+      angle.setValue(0);
+      return;
+    }
+    if (coming) angle.setValue(-1);
+    const run = Animated.timing(angle, {
+      toValue: flipping ? 1 : 0,
+      duration: flipping ? OUT : IN,
+      easing: flipping ? Easing.in(Easing.quad) : Easing.out(Easing.cubic),
+      useNativeDriver: nativeDriver,
     });
-    return () => out.stop();
-  }, [flipping, turn, phase]);
+    run.start(({ finished }) => {
+      if (finished && flipping) turned();
+    });
+    return () => run.stop();
+  }, [flipping, turn, angle]);
 
-  // At rest it is one piece of text; it only comes apart to flip.
-  if (!flipping && !coming) return <ThemedText style={style}>{held.text}</ThemedText>;
-  const letters = [...held.text];
-  // Each character starts a little after the one before it, all within the same time.
-  const lag = Math.min(18, 180 / Math.max(1, letters.length)) / (IN + GAP);
+  const moving = web ? null : { transform: [{ perspective: 500 }, { rotateX: angle.interpolate({ inputRange: [-1, 1], outputRange: ['-90deg', '90deg'] }) }] };
   return (
-    <View style={styles.row} accessible accessibilityLabel={held.text}>
-      {letters.map((letter, i) => {
-        const from = Math.min(0.6, i * lag);
-        const at = phase.interpolate({ inputRange: [0, from, Math.min(1, from + 0.4), 1], outputRange: [0, 0, 1, 1] });
-        const rotateX = at.interpolate({ inputRange: [0, 1], outputRange: flipping ? ['0deg', '85deg'] : ['-85deg', '0deg'] });
-        return (
-          <Animated.View key={i} style={{ transform: [{ perspective: 500 }, { rotateX }] }}>
-            <ThemedText style={style}>{letter === ' ' ? ' ' : letter}</ThemedText>
-          </Animated.View>
-        );
-      })}
-    </View>
+    <Animated.View ref={view as never} style={moving}>
+      <ThemedText style={[style, { fontSize: held.size }]}>{held.text}</ThemedText>
+    </Animated.View>
   );
 }
-
-const styles = StyleSheet.create({ row: { flexDirection: 'row' } });

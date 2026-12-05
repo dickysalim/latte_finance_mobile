@@ -8,7 +8,7 @@ import { colors, fontFamily, palette, radius } from '@/theme';
 import { ChevronIcon, EyeIcon, SwapIcon } from '../icons';
 import { Enter, Glide, Swap } from '../motion';
 import { ThemedText } from '../themed-text';
-import { FlipFigure } from './flip-figure';
+import { FLIP_MS, FlipFigure } from './flip-figure';
 import { homeCard } from './pieces';
 import { WaveChart } from './wave-chart';
 
@@ -56,6 +56,9 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
   const years = new Set(months.map((m) => m.named.slice(0, 4))).size > 1;
   // Taps on the figure: each flips it between short and whole.
   const [flips, setFlips] = useState(0);
+  // After a switch the wave holds still until the figure has flipped: drawing both at once drops the flip's frames.
+  const [wave, setWave] = useState({ title, month: selectedKey, wait: 0 });
+  if (wave.title !== title || wave.month !== selectedKey) setWave({ title, month: selectedKey, wait: wave.title === title ? 0 : FLIP_MS });
   // A later month comes from the right, an earlier one from the left.
   const keys = months.map((m) => m.key);
   const [moved, setMoved] = useState({ key: selectedKey, side: 1 as 1 | -1, places: 0, keys });
@@ -116,7 +119,8 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
         <Swap id={selectedKey} side={moved.side} far={28} out={130} in={220} delay={60}>
           <Pressable
             disabled={!long}
-            accessibilityRole={long ? 'button' : undefined}
+            // Always a button, if only a disabled one: on web a changing role swaps the element, and the figure inside is drawn anew without its flip.
+            accessibilityRole="button"
             accessibilityLabel={hidden ? 'Balance hidden' : long ? `${formatRupiah(Math.trunc(amount!))}, tap to ${shownFull ? 'shorten' : 'see in full'}` : undefined}
             onPress={() => {
               setFlips(flips + 1);
@@ -124,7 +128,7 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
             }}
             style={styles.figureLine}
           >
-            <FlipFigure text={figure} turn={`${title}:${flips}`} style={[styles.figure, { fontSize: size }, !hidden && (amount ?? 0) < 0 && styles.down]} />
+            <FlipFigure text={figure} size={size} turn={`${title}:${flips}`} style={[styles.figure, !hidden && (amount ?? 0) < 0 && styles.down]} />
           </Pressable>
           <Swap id={title} side={0} out={150} in={200} delay={50}>
           <View style={styles.changeLine}>
@@ -143,7 +147,7 @@ export function BalanceCard({ title, onSwitch, months, selectedKey, onSelect, pr
       </View>
 
       <View style={styles.chart}>
-        <WaveChart values={months.map((m) => m.change ?? 0)} picked={at} muted={hidden} width={width} />
+        <WaveChart values={months.map((m) => m.change ?? 0)} picked={at} muted={hidden} width={width} wait={wave.wait} />
       </View>
       <Enter on={String(hidden)} from={{ y: 3 }} ms={180}>
       <Enter on={moved.keys[0]} from={{ x: moved.places * each, fade: false }} ms={200}>
