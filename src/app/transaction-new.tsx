@@ -1,29 +1,27 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import {
-  createTransaction,
-  createTransfer,
-  listAccounts,
-  listCategories,
-  type Account,
-  type CategoryGroup,
-} from '@/api';
+import { createTransaction, createTransfer, listAccounts, listCategories, type Account, type CategoryGroup } from '@/api';
 import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
-import { Checkbox } from '@/components/checkbox';
 import { ChoicePills } from '@/components/choice-pills';
-import { DateField } from '@/components/date-field';
-import { AccountSelect, CategorySelect } from '@/components/entity-selects';
+import { AccountRoute, type End } from '@/components/form/account-route';
+import { AccountLine, CategoryLine } from '@/components/form/choose';
+import { DateLine } from '@/components/form/date-line';
+import { CheckLine, LineCard, NumberLine, TypedLine } from '@/components/form/lines';
+import { AccountPanel, findCategory } from '@/components/form/pickers';
 import { LimitWarning } from '@/components/limit-warning';
 import { LoadGate } from '@/components/load-gate';
-import { MoneyField } from '@/components/money-field';
+import { CalculatorPanel, shownNumber } from '@/components/money-field';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
 import { Screen } from '@/components/screen';
-import { TextField } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
+import { accountFigure } from '@/lib/accountFigure';
 import { spendWarning } from '@/lib/cardLimit';
 import { householdToday } from '@/lib/dates';
 import { useSubmit } from '@/lib/useSubmit';
+import { spacing } from '@/theme';
 
 type Data = { accounts: Account[]; groups: CategoryGroup[]; today: string };
 
@@ -57,19 +55,23 @@ function Form({ accounts, groups, today }: Data) {
   const [toId, setToId] = useState<string | null>(null);
   const [date, setDate] = useState(today);
   const [description, setDescription] = useState('');
+  const [receipt, setReceipt] = useState('');
   const [flagged, setFlagged] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [term, setTerm] = useState('');
+  const [picking, setPicking] = useState<'account' | 'to' | null>(null);
   const { errors, notice, busy, submit, clear } = useSubmit('Could not save. Please try again.');
 
   const transfer = type === 'transfer';
+  const expense = type === 'expense';
   const account = accounts.find((a) => a.id === accountId);
-  const installments = type === 'expense' && account?.type === 'credit_card';
+  const to = accounts.find((a) => a.id === toId);
+  const installments = expense && account?.type === 'credit_card';
   // Spending or moving money out of a card may take it over its limit, which warns and does not stop.
   const warning = type === 'income' ? null : spendWarning(account, Number(amount));
+  const typeGroups = groups.filter((g) => g.type === type);
   // A category only counts while it fits the type picked.
-  const fits = !transfer && groups.some((g) => g.type === type && g.categories.some((c) => c.id === categoryId));
-  const category = fits ? categoryId : null;
+  const category = transfer ? null : findCategory(typeGroups, categoryId);
 
   const save = () =>
     submit(
@@ -86,14 +88,27 @@ function Form({ accounts, groups, today }: Data) {
         await createTransaction({
           ...entry,
           type,
-          category_id: category!,
+          category_id: categoryId!,
           account_id: accountId!,
           installment_term: installments ? Number(term || 0) : 0,
           flagged,
           exclude_from_pnl: hidden,
+          ...(expense && receipt.trim() && { receipt_id: receipt.trim() }),
         });
       },
     );
+
+  const amountLine = (
+    <CalculatorPanel key="amount" value={amount} onChange={clear('amount', setAmount)}>
+      {({ show }) => <NumberLine label="Amount (Rp)" empty={amount === ''} shown={shownNumber(amount)} error={errors.amount} onPress={show} />}
+    </CalculatorPanel>
+  );
+  const nameLine = <TypedLine key="name" label="Name" value={name} onChangeText={clear('name', setName)} error={errors.name} maxLength={100} autoCapitalize="sentences" />;
+  const dateLine = <DateLine key="date" value={date} onChange={clear('date', setDate)} error={errors.date} />;
+  const descriptionLine = (
+    <TypedLine key="description" label="Description" value={description} onChangeText={clear('description', setDescription)} error={errors.description} maxLength={500} placeholder="Optional" paragraphs height={96} />
+  );
+  const end = (a: Account | undefined, error: string | undefined, open: () => void): End => ({ name: a?.name, icon: a?.icon, figure: a && accountFigure(a), error, onPress: open });
 
   return (
     <Screen
@@ -107,28 +122,75 @@ function Form({ accounts, groups, today }: Data) {
       }
     >
       <PanelHeader title="Add Transaction" left={<BackButton />} />
-      <ChoicePills options={TYPES} value={type} onChange={setType} />
-      <MoneyField label="Amount (Rp)" value={amount} onChange={clear('amount', setAmount)} error={errors.amount} />
-      <TextField label="Name" value={name} onChangeText={clear('name', setName)} error={errors.name} maxLength={100} counter autoCapitalize="sentences" />
-      {type === 'transfer' ? null : (
-        <CategorySelect groups={groups} type={type} value={category} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
-      )}
-      <AccountSelect label={transfer ? 'From Account' : 'Account'} accounts={accounts} value={accountId} onChange={clear('account_id', setAccountId)} error={errors.account_id} />
-      {transfer ? (
-        <AccountSelect label="To Account" accounts={accounts} value={toId} onChange={clear('to_account_id', setToId)} error={errors.to_account_id} />
-      ) : null}
-      <DateField label="Date" value={date} onChange={clear('date', setDate)} error={errors.date} />
-      <TextField label="Description (optional)" value={description} onChangeText={setDescription} error={errors.description} maxLength={500} counter multiline />
-      {transfer ? null : (
-        <>
-          <Checkbox label="Flag it" checked={flagged} onToggle={() => setFlagged((f) => !f)} />
-          <Checkbox label="Hide from calculations" checked={hidden} onToggle={() => setHidden((h) => !h)} />
-        </>
-      )}
-      {/* Last in the form, so nothing moves when it comes or goes. */}
-      {installments ? (
-        <MoneyField label="Installments (months)" value={term} onChange={clear('installment_term', setTerm)} error={errors.installment_term} hint="Optional. 0 for paid in full." whole />
-      ) : null}
+      <View style={styles.form}>
+        <ChoicePills options={TYPES} value={type} onChange={setType} />
+        {transfer ? (
+          <>
+            <AccountRoute
+              from={end(account, errors.account_id, () => setPicking('account'))}
+              to={end(to, errors.to_account_id, () => setPicking('to'))}
+              onSwap={() => {
+                clear('account_id', setAccountId)(toId);
+                clear('to_account_id', setToId)(accountId);
+              }}
+            />
+            <LineCard>
+              {amountLine}
+              {nameLine}
+              {dateLine}
+              {descriptionLine}
+            </LineCard>
+          </>
+        ) : (
+          <>
+            <LineCard>
+              {amountLine}
+              {nameLine}
+              <CategoryLine key="category" label="Category" groups={typeGroups} value={categoryId} onChange={clear('category_id', setCategoryId)} error={errors.category_id} />
+              <AccountLine key="account" label="Account" accounts={accounts} value={accountId} onChange={clear('account_id', setAccountId)} error={errors.account_id} />
+              {dateLine}
+              {descriptionLine}
+              {expense ? (
+                <TypedLine key="receipt" label="Receipt ID" value={receipt} onChangeText={clear('receipt_id', setReceipt)} error={errors.receipt_id} maxLength={100} placeholder="Optional" autoCapitalize="none" autoCorrect={false} />
+              ) : null}
+            </LineCard>
+            {expense ? (
+              <ThemedText variant="caption" style={styles.hint}>
+                Transactions with the same ID are one receipt.
+              </ThemedText>
+            ) : null}
+            <LineCard>
+              <CheckLine key="hidden" label="Hide from calculations" checked={hidden} onToggle={() => setHidden((h) => !h)} />
+              <CheckLine key="flag" label="Flag it" checked={flagged} onToggle={() => setFlagged((f) => !f)} />
+            </LineCard>
+            {/* Last in the form, so nothing moves when it comes or goes. */}
+            {installments ? (
+              <>
+                <LineCard>
+                  <CalculatorPanel key="term" value={term} onChange={clear('installment_term', setTerm)} whole>
+                    {({ show }) => <NumberLine label="Installments (months)" empty={term === ''} shown={shownNumber(term)} error={errors.installment_term} onPress={show} />}
+                  </CalculatorPanel>
+                </LineCard>
+                <ThemedText variant="caption" style={styles.hint}>
+                  Optional. 0 for paid in full.
+                </ThemedText>
+              </>
+            ) : null}
+          </>
+        )}
+      </View>
+      <AccountPanel
+        open={picking === 'account' || picking === 'to'}
+        accounts={accounts}
+        value={picking === 'to' ? toId : accountId}
+        onPick={picking === 'to' ? clear('to_account_id', setToId) : clear('account_id', setAccountId)}
+        onClose={() => setPicking(null)}
+      />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  form: { gap: 12 },
+  hint: { marginTop: -6, marginHorizontal: spacing.md },
+});

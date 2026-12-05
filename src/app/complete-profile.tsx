@@ -4,6 +4,7 @@ import { completeProfile } from '@/api';
 import { useAuth } from '@/auth/provider';
 import { AuthHeader } from '@/components/auth-header';
 import { Button } from '@/components/button';
+import { LogOutSheet } from '@/components/log-out-sheet';
 import { Card } from '@/components/card';
 import { Notice } from '@/components/notice';
 import { ProfileFields } from '@/components/profile-fields';
@@ -15,7 +16,8 @@ import { useFields } from '@/lib/useFields';
 
 /** First login of a Google user: pick a username, confirm the name, add a password. */
 export default function CompleteProfileScreen() {
-  const { me, reload, signOut } = useAuth();
+  const { me, reload } = useAuth();
+  const [leaving, setLeaving] = useState(false);
   const { values, errors, setErrors, set } = useFields<ProfileField>({ username: '', name: displayName(me?.name), password: '', repeat: '' });
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,8 @@ export default function CompleteProfileScreen() {
         {notice ? <Notice tone="error">{notice}</Notice> : null}
         <Button title="Continue" loading={busy} onPress={() => void onSubmit()} />
       </Card>
-      <Button variant="ghost" title="Log out" onPress={() => void signOut()} />
+      <Button variant="ghost" title="Log out" onPress={() => setLeaving(true)} />
+      {leaving ? <LogOutSheet onClose={() => setLeaving(false)} /> : null}
     </Screen>
   );
 }

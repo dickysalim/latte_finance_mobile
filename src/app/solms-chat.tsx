@@ -1,14 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { askSolms, confirmProposal, solmsHistory, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsMessage, type SolmsProposal } from '@/api';
-import { ChevronIcon, PlusIcon, SendIcon } from '@/components/icons';
+import { askSolms, cancelProposal, confirmProposal, listAccounts, onAccountsChanged, solmsHistory, swapProposal, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsAnswer, type SolmsMessage, type SolmsProposal } from '@/api';
+import { ChevronIcon, PlusIcon, SendIcon, SoundIcon } from '@/components/icons';
+import { MOODS, type Mood } from '@/components/king-sol/art';
+import { Dialogue } from '@/components/king-sol/dialogue';
 import { ProposalCard } from '@/components/proposal-card';
-import { SolmsStage, STAGE_OVERLAP } from '@/components/solms-stage';
 import { ThemedText } from '@/components/themed-text';
+import { Emphasis, parts } from '@/lib/emphasis';
 import { pickPhoto } from '@/lib/pickPhoto';
-import { solmsMood, type SolmsMood } from '@/lib/solmsMock';
+import { useAutoGrow } from '@/lib/useAutoGrow';
+import { useLoaded } from '@/lib/useLoaded';
+import { useKingSol } from '@/lib/useKingSol';
+import { playSound } from '@/lib/sound';
+import { useMute } from '@/lib/useMute';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useRise } from '@/lib/useRise';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
@@ -17,31 +23,36 @@ import { useGoBack } from '@/lib/useGoBack';
 
 type Message = { id: string; from: 'solms' | 'me'; text: string; photo?: string; proposals?: SolmsProposal[] };
 
-const GREETING: Message = { id: 'greeting', from: 'solms', text: 'Hi, I am Solms. Tell me what you spent, received or moved between accounts.' };
+const GREETING = 'Halo, aku King Sol. Ceritakan saja: habis belanja, dapat uang, atau pindah saldo.';
+const WELCOME_BACK = 'Selamat datang kembali. Mau catat apa kali ini?';
+const FAILED = 'Ada yang salah. Coba lagi ya.';
 /** Within this many points of the top, the next older page loads. */
 const NEAR_TOP = 40;
 // Past photos are not loaded again: the stored mark becomes a word.
 const fromHistory = (m: SolmsMessage): Message => ({ id: `h${m.id}`, from: m.from, proposals: m.proposals, text: m.from === 'me' ? m.text.replace(/^\[photo\]/, '📷 Photo') : m.text });
 /** The stamp lands before Solms speaks. */
 const AFTER_STAMP_MS = 600;
-/** How long Solms keeps acting before he goes back to listening. */
-const ACT_MS = 4000;
+/** History kept clear under him, so the newest message rests above his head. */
+const CLEAR = { open: 102, raised: 80 };
+/** A question about plans makes him search, anything else makes him think. */
+const workingFace = (text: string): Mood => (/budget|bill|due|how much|anggaran|tagihan|jatuh tempo|berapa/i.test(text) ? 'search' : 'ponder');
+/** A bare yes or no answers the one waiting card without asking the model. */
+const YES = /^(yes|ok|okay|sure|save|save it|confirm|iya|ya|simpan)[.! ]*$/i;
+const NO = /^(no|never ?mind|cancel|cancel it|drop it|batal|ga jadi|gak jadi)[.! ]*$/i;
+const faceOf = (answer: SolmsAnswer): Mood => MOODS.find((m) => m === answer.mood) ?? (answer.proposals?.length ? 'notes' : 'idle');
 /** The chat field grows with its text up to this height, then scrolls. */
 const FIELD_MAX = 132;
 /** Bubbles and the field share one text size. */
 const CHAT_FONT = 13;
 
-/** Full page chat with Solms, with his stage on top. Messages go to the agent through the API. */
+/** Full page chat with King Sol, who stands over the message field. Messages go to the agent through the API. */
 export default function SolmsChatScreen() {
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const thread = useRef<ScrollViewInstance>(null);
-  const input = useRef<TextInputInstance>(null);
-  const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
   // What was said now, and the pages of the past chat above it.
   const [messages, setMessages] = useState<Message[]>([]);
   const [past, setPast] = useState<Message[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const oldest = useRef<number | undefined>(undefined);
   const more = useRef(false);
   const loading = useRef(false);
@@ -50,61 +61,95 @@ export default function SolmsChatScreen() {
   const prepended = useRef(false);
   const nextId = useRef(0);
   const [draft, setDraft] = useState('');
-  const [mood, setMood] = useState<SolmsMood>('greeting');
+  // The field has a 1px border above and below.
+  const input = useAutoGrow(draft, controlHeight, FIELD_MAX, 2);
+  const sol = useKingSol();
+  const [muted, toggleMute] = useMute();
+  // What each account holds, for the cards.
+  const { data: accounts } = useLoaded(listAccounts, onAccountsChanged);
+  // The line in his box. It joins the chat once the person says something.
+  const [spoken, setSpoken] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const keyboard = useKeyboardOpen(focused);
   const covered = useWebKeyboardInset();
   const [waiting, setWaiting] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const blocked = waiting || (draft.trim() === '' && !photo);
-  const { ref: stack, onLayout: onStack, style: rising } = useRise(messages.length);
+  // While it is in his box, a line's words are not repeated in the chat.
+  const inChat = (m: Message) => !!(m.id !== spoken && m.text) || !!m.photo || !!m.proposals?.length;
+  // Only what is really added rises: a line still in his box adds nothing, and would send the card above it jumping.
+  const { ref: stack, onLayout: onStack, style: rising } = useRise(messages.filter(inChat).length);
 
   async function attach() {
     if (photo) return setPhoto(null);
     try {
       setPhoto(await pickPhoto());
     } catch {
-      setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: 'I could not open that photo.' }]);
+      say({ reply: 'Foto itu tidak bisa kubuka.' }, 'sad');
     }
+  }
+
+  /** Rewrites one card, wherever it is. */
+  function change(id: string, to: (p: SolmsProposal) => SolmsProposal) {
+    const apply = (list: Message[]) => list.map((m) => (m.proposals?.some((p) => p.id === id) ? { ...m, proposals: m.proposals.map((p) => (p.id === id ? to(p) : p)) } : m));
+    setPast(apply);
+    setMessages(apply);
   }
 
   /** Gives the cards named in `ids` that are still `from` another status. */
   function move(ids: string[], from: SolmsProposal['status'], to: SolmsProposal['status']) {
-    const change = (list: Message[]) =>
-      list.map((m) => (m.proposals ? { ...m, proposals: m.proposals.map((p) => (ids.includes(p.id) && p.status === from ? { ...p, status: to } : p)) } : m));
-    setPast(change);
-    setMessages(change);
+    ids.forEach((id) => change(id, (p) => (p.status === from ? { ...p, status: to } : p)));
   }
 
-  async function confirm(id: string) {
-    const { reply } = await confirmProposal(id);
-    if (reply) setTimeout(() => setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: reply }]), AFTER_STAMP_MS);
+  /** King Sol says it from his box; any cards with it go straight into the chat. */
+  function say(answer: SolmsAnswer, face = faceOf(answer)) {
+    const id = `n${nextId.current++}`;
+    setMessages((list) => [...list, { id, from: 'solms', text: answer.reply, proposals: answer.proposals }]);
+    setSpoken(id);
+    playSound('received');
+    sol.speak(answer.reply, face);
+  }
+
+  async function confirm(id: string, said?: string) {
+    const { reply, receipt_id } = await confirmProposal(id, said);
+    if (reply) setTimeout(() => say({ reply }, 'happy'), AFTER_STAMP_MS);
+    if (receipt_id) change(id, (p) => ({ ...p, receipt_id }));
     // A reply sent while this was saving may have greyed the card already.
     move([id], 'pending', 'confirmed');
     move([id], 'cancelled', 'confirmed');
-    act('writing');
   }
 
-  function act(next: SolmsMood) {
-    if (rest.current) clearTimeout(rest.current);
-    setMood(next);
-    rest.current = next === 'idle' ? null : setTimeout(() => setMood('idle'), ACT_MS);
+  async function swap(id: string) {
+    const turned = await swapProposal(id);
+    change(id, () => turned);
   }
 
-  useEffect(() => {
-    rest.current = setTimeout(() => setMood('idle'), ACT_MS);
-    return () => {
-      if (rest.current) clearTimeout(rest.current);
-    };
-  }, []);
+  /** A typed yes or no on the one waiting card. */
+  async function answerCard(id: string, text: string, yes: boolean) {
+    setWaiting(true);
+    try {
+      if (yes) await confirm(id, text);
+      else {
+        const { reply } = await cancelProposal(id, text);
+        move([id], 'pending', 'cancelled');
+        say({ reply }, 'sad');
+      }
+    } catch (error) {
+      say({ reply: error instanceof Error ? error.message : FAILED }, 'panic');
+    }
+    setWaiting(false);
+  }
 
+  /** Reads the next older page. True when it brought anything. */
   async function loadPast() {
-    if (loading.current) return;
+    if (loading.current) return false;
+    let found = false;
     loading.current = true;
     try {
       const page = await solmsHistory(oldest.current);
       more.current = page.more;
-      if (page.messages.length > 0) {
+      found = page.messages.length > 0;
+      if (found) {
         prepended.current = oldest.current !== undefined;
         oldest.current = page.messages[0].id;
         setPast((list) => [...page.messages.map(fromHistory), ...list]);
@@ -113,70 +158,76 @@ export default function SolmsChatScreen() {
       // The chat still works without its past; scrolling up again retries.
     }
     loading.current = false;
-    setLoaded(true);
+    return found;
   }
 
   useEffect(() => {
-    loadPast();
-    // The first page only, once.
+    // A first meeting gets an introduction.
+    loadPast().then((found) => sol.greet(found ? WELCOME_BACK : GREETING));
+    // Once, on opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Native multiline fields grow by themselves; a web textarea has to be sized to its text.
-  useLayoutEffect(() => {
-    const node = input.current as unknown as HTMLTextAreaElement | null;
-    if (Platform.OS !== 'web' || !node?.style) return;
-    node.style.height = '0px';
-    // scrollHeight leaves out the 1px border on each side.
-    node.style.height = `${Math.min(FIELD_MAX, Math.max(controlHeight, node.scrollHeight + 2))}px`;
-  }, [draft]);
+  // A line leaving his box can land above a card: the thread is back at its end before that is painted, so the card
+  // does not drop and come back.
+  useLayoutEffect(() => thread.current?.scrollToEnd({ animated: false }), [spoken]);
 
   async function send() {
     const text = draft.trim();
     if (blocked) return;
     const sending = photo;
+    playSound('send');
+    const waitingCards = [...past, ...messages].flatMap((m) => m.proposals ?? []).filter((p) => p.status === 'pending').map((p) => p.id);
     setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'me', text, photo: sending ?? undefined }]);
     setDraft('');
     setPhoto(null);
     setWaiting(true);
-    act(sending ? 'searching' : solmsMood(text));
-    // Replying instead of confirming closes the cards still waiting.
-    const waitingCards = [...past, ...messages].flatMap((m) => m.proposals ?? []).filter((p) => p.status === 'pending').map((p) => p.id);
-    move(waitingCards, 'pending', 'cancelled');
+    setSpoken(null);
+    const typed = !sending && waitingCards.length === 1 && (YES.test(text) || NO.test(text));
+    sol.think(sending ? 'search' : workingFace(text));
     // Keep the keyboard up for the next message: the web drops focus on Return and on the Send button.
     setTimeout(() => input.current?.focus(), 0);
-    let answer: { reply: string; proposals?: SolmsProposal[] };
+    if (typed) return answerCard(waitingCards[0]!, text, YES.test(text));
+    let answer: SolmsAnswer;
+    let face: Mood | undefined;
     try {
       answer = sending ? await askSolms(text, await uploadSolmsPhoto(sending)) : await askSolms(text);
-      if (answer.proposals?.length) move(waitingCards, 'cancelled', 'revised');
+      // A question leaves the cards waiting; a new one, or dropping them, closes them.
+      if (answer.closed) move(waitingCards, 'pending', answer.closed);
     } catch (error) {
-      answer = { reply: error instanceof Error ? error.message : 'Something went wrong' };
-      // Solms did not get the message, so nothing is closed.
-      move(waitingCards, 'cancelled', 'pending');
+      answer = { reply: error instanceof Error ? error.message : FAILED };
+      face = 'panic';
     }
-    setMessages((list) => [...list, { id: `n${nextId.current++}`, from: 'solms', text: answer.reply, proposals: answer.proposals }]);
+    say(answer, face);
     setWaiting(false);
+    // A card wants reading: the keyboard goes.
+    if (answer.proposals?.length) setTimeout(() => input.current?.blur(), 0);
   }
 
   // The chat box sits 46px above the bottom; with the keyboard up it keeps 8px from the keyboard.
   const paddingBottom = keyboard ? spacing.sm : Math.max(0, stickyBottom - insets.bottom);
 
   return (
-    <SafeAreaView edges={keyboard ? ['left', 'right'] : ['bottom', 'left', 'right']} style={styles.safe}>
+    <SafeAreaView edges={keyboard ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']} style={styles.safe}>
       <KeyboardAvoidingView style={[styles.flex, covered > 0 && { paddingBottom: covered }]} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
-        <View>
-          <SolmsStage mood={mood} topInset={insets.top} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={[styles.back, { top: insets.top + spacing.sm }]}>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={styles.back}>
             <ChevronIcon color={palette.textHeading} direction="left" />
+          </Pressable>
+          <ThemedText variant="headline" accessibilityRole="header">
+            Solms
+          </ThemedText>
+          <Pressable accessibilityRole="button" accessibilityLabel={muted ? 'Turn sound on' : 'Turn sound off'} onPress={toggleMute} hitSlop={8} style={styles.back}>
+            <SoundIcon color={palette.textHeading} off={muted} />
           </Pressable>
         </View>
 
-        {/* The chat is a sheet with rounded top corners, lying over the bottom of Solms' window. */}
-        <View style={styles.sheet}>
+        <View style={styles.flex}>
           <ScrollView
             ref={thread}
             testID="thread"
             style={styles.flex}
-            contentContainerStyle={styles.thread}
+            contentContainerStyle={[styles.thread, { paddingBottom: keyboard ? CLEAR.raised : CLEAR.open }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
@@ -201,23 +252,31 @@ export default function SolmsChatScreen() {
             }}
           >
             <Animated.View ref={stack} onLayout={onStack} style={[styles.stack, rising]}>
-              {(loaded && past.length === 0 ? [GREETING, ...messages] : [...past, ...messages]).map((m) => (
-                <View key={m.id} style={styles.stack}>
-                  <View style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
-                    {m.photo ? <Image accessibilityLabel="Photo you sent" source={{ uri: m.photo }} style={styles.sent} /> : null}
-                    {m.text ? <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>{m.text}</ThemedText> : null}
+              {[...past, ...messages].map((m) => {
+                if (!inChat(m)) return null;
+                const words = m.id === spoken ? '' : m.text;
+                return (
+                  <View key={m.id} style={styles.stack}>
+                    {words || m.photo ? (
+                      <View style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
+                        {m.from === 'solms' ? <ThemedText style={styles.who}>King Sol</ThemedText> : null}
+                        {m.photo ? <Image accessibilityLabel="Photo you sent" source={{ uri: m.photo }} style={styles.sent} /> : null}
+                        {words ? (
+                          <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>
+                            {m.from === 'me' ? words : <Emphasis of={parts(words)} style={styles.bubbleText} />}
+                          </ThemedText>
+                        ) : null}
+                      </View>
+                    ) : null}
+                    {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} accounts={accounts} onConfirm={(id) => confirm(id)} onSwap={swap} />)}
                   </View>
-                  {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} onConfirm={confirm} />)}
-                </View>
-              ))}
-              {waiting ? (
-                <View accessibilityLabel="Solms is replying" style={[styles.bubble, styles.theirs]}>
-                  <ThemedText style={styles.bubbleText}>…</ThemedText>
-                </View>
-              ) : null}
+                );
+              })}
             </Animated.View>
           </ScrollView>
         </View>
+
+        <Dialogue sol={sol} raised={keyboard} />
 
         <View style={[styles.footer, { paddingBottom }]}>
           <View style={styles.composer}>
@@ -234,9 +293,15 @@ export default function SolmsChatScreen() {
               selectionColor={palette.primary}
               value={draft}
               maxLength={SOLMS_MESSAGE_MAX}
-              onChangeText={setDraft}
+              onChangeText={(value) => {
+                setDraft(value);
+                sol.watch(value);
+              }}
               onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
+              onBlur={() => {
+                setFocused(false);
+                sol.lookAway();
+              }}
               multiline
               rows={1}
               onSubmitEditing={send}
@@ -273,17 +338,8 @@ export default function SolmsChatScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.background },
   flex: { flex: 1 },
-  sheet: {
-    flex: 1,
-    marginTop: -STAGE_OVERLAP,
-    paddingTop: spacing.sm,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderCurve: 'continuous',
-    backgroundColor: palette.background,
-    boxShadow: '0 -6px 16px rgba(0, 0, 0, 0.08)',
-  },
-  back: { ...roundButton, position: 'absolute', left: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  back: { ...roundButton },
   // A few messages sit at the bottom, by the field. Clipped, so a bubble on its way in adds nothing to scroll to.
   thread: { flexGrow: 1, justifyContent: 'flex-end', width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: spacing.sm, overflow: 'hidden' },
   stack: { gap: 6 },
@@ -292,8 +348,8 @@ const styles = StyleSheet.create({
   theirs: { alignSelf: 'flex-start', backgroundColor: palette.surfacePressed },
   mine: { alignSelf: 'flex-end', backgroundColor: palette.brand },
   mineText: { color: palette.onBrand },
-  // Its own background, so the sheet's shadow does not show as a line above the field.
-  footer: { alignItems: 'center', paddingHorizontal: spacing.md, backgroundColor: palette.background },
+  who: { fontFamily: fontFamily.bodySemiBold, fontSize: 10, lineHeight: 14, color: palette.textHint },
+  footer: { alignItems: 'center', paddingHorizontal: spacing.md, paddingTop: spacing.sm, backgroundColor: palette.background },
   composer: { width: '100%', maxWidth: maxContentWidth, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   input: {
     flex: 1,

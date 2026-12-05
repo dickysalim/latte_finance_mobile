@@ -12,5 +12,5 @@ export function lendBorrowStatus(r: LendBorrow): string {
   if (r.state === 'written_off') return `Written off ${longDate(r.closed_date!)}`;
   if (r.state === 'settled') return 'Settled';
   if (!r.due_date) return 'No due date';
-  return r.overdue ? `⚠ Overdue since ${longDate(r.due_date)}` : `Due ${longDate(r.due_date)}`;
+  return r.overdue ? `Overdue since ${longDate(r.due_date)}` : `Due ${longDate(r.due_date)}`;
 }

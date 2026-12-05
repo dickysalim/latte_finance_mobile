@@ -17,12 +17,17 @@ export const colors = {
   milk: '#DFBF9F',
   amber50: '#FFFBEB',
   amber700: '#B45309',
+  /** Marks what a change touches. */
+  amber200: '#FDE68A',
   red50: '#FEF2F2',
   red500: '#EF4444',
   red600: '#DC2626',
   green50: '#F0FDF4',
   green600: '#16A34A',
   blue600: '#2563EB',
+  /** A card whose cycle has passed. */
+  passed: '#ECE8E4',
+  passedText: '#6B6058',
 } as const;
 
 /** Meaning-based names. Screens and components use these, not the scale. */

@@ -1,15 +1,16 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, type Href } from 'expo-router';
 import { ActivityIndicator } from 'react-native';
 
 import { budgetHistory, getSetting, listBudgets, listTransactionsBetween, onAccountsChanged, onPlanningChanged, type Transaction } from '@/api';
 import { BackButton } from '@/components/back-button';
-import { BudgetCard, type BudgetRow } from '@/components/budget-card';
+import { BudgetCard, type BudgetRow } from '@/components/plans/budget-card';
 import { Button } from '@/components/button';
 import { CategoryList } from '@/components/history-list';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
-import { TransactionRow } from '@/components/recent-transactions';
+import { TransactionRow } from '@/components/transaction-row';
 import { Screen } from '@/components/screen';
+import { useRouter } from '@/lib/useRouter';
 import { ThemedText } from '@/components/themed-text';
 import { longDate } from '@/lib/calendar';
 import { useLoaded } from '@/lib/useLoaded';
@@ -24,6 +25,7 @@ function subscribe(listener: () => void) {
 
 /** The transactions counted on one budget in one cycle: the one holding `date`, or the current one. */
 export default function BudgetTransactionsScreen() {
+  const router = useRouter();
   const { id, date } = useLocalSearchParams<{ id?: string; date?: string }>();
   const load = async (): Promise<Data> => {
     const [items, months, { cycle_start_day: startDay }] = await Promise.all([listBudgets(date), budgetHistory(id!), getSetting()]);
@@ -50,7 +52,7 @@ export default function BudgetTransactionsScreen() {
         <ActivityIndicator color={palette.brand} />
       ) : (
         <>
-          <BudgetCard item={data.item} />
+          <BudgetCard item={data.item} onPress={() => router.push(`/manage/budget-detail?id=${data.item.id}` as Href)} />
           <ThemedText variant="caption">{`${longDate(data.from)} to ${longDate(data.to)}`}</ThemedText>
           {!data.rows.length ? (
             <ThemedText variant="caption">No transactions in this cycle.</ThemedText>

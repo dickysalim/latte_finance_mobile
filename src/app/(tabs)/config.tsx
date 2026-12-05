@@ -1,9 +1,11 @@
 import { type Href } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/provider';
 import { AppScreen } from '@/components/app-screen';
 import { Button } from '@/components/button';
+import { LogOutSheet } from '@/components/log-out-sheet';
 import { MenuIcon } from '@/components/menu-icon';
 import { MenuList } from '@/components/menu-list';
 import { PanelHeader } from '@/components/panel-header';
@@ -15,7 +17,8 @@ import { useRouter } from '@/lib/useRouter';
 
 /** Config (story 57): who is signed in, what the household manages, editing your profile and the household settings, and Log out. */
 export default function ConfigScreen() {
-  const { me, signOut } = useAuth();
+  const { me } = useAuth();
+  const [leaving, setLeaving] = useState(false);
   const router = useRouter();
   const name = displayName(me?.name);
   const household = me?.household_name || householdLabel(me?.household_owner_name) || 'Household';
@@ -41,7 +44,8 @@ export default function ConfigScreen() {
 
       <MenuList items={EDIT_MENU} />
 
-      <Button variant="secondary" title="Log out" onPress={() => void signOut()} />
+      <Button variant="secondary" title="Log out" onPress={() => setLeaving(true)} />
+      {leaving ? <LogOutSheet onClose={() => setLeaving(false)} /> : null}
       <Pressable accessibilityRole="link" accessibilityLabel="Delete account" onPress={() => router.push('/manage/delete-account' as Href)} hitSlop={8} style={styles.deleteLink}>
         <ThemedText variant="bodyStrong" style={styles.deleteText}>Delete account</ThemedText>
       </Pressable>

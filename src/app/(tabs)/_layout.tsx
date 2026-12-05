@@ -6,7 +6,7 @@ import { tabSlide, tabSpec } from '@/lib/transitions';
 import { palette } from '@/theme';
 import { useRouter } from '@/lib/useRouter';
 
-/** The signed-in app. The order here is the order of the bar: Home, Transactions, Solms (centre), Accounts, Config. */
+/** The signed-in app. The order here is the order of the bar: Home, Accounts, Solms (centre), Report, Config. */
 export default function TabsLayout() {
   const router = useRouter();
 
@@ -20,7 +20,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="transactions" options={{ title: 'Transactions' }} />
+      <Tabs.Screen name="accounts" options={{ title: 'Accounts' }} />
       {/* Solms is not a tab page: pressing it opens the chat over the whole screen, without the bar. */}
       <Tabs.Screen
         name="solms"
@@ -32,7 +32,7 @@ export default function TabsLayout() {
           },
         }}
       />
-      <Tabs.Screen name="accounts" options={{ title: 'Accounts' }} />
+      <Tabs.Screen name="report" options={{ title: 'Report' }} />
       <Tabs.Screen name="config" options={{ title: 'Config' }} />
     </Tabs>
   );

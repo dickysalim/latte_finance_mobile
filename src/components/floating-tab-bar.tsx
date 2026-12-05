@@ -2,22 +2,23 @@ import type { Tabs } from 'expo-router';
 import { useEffect, useState, type ComponentProps, type ReactElement } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import { selectionFeel } from '@/lib/haptics';
 import { nativeDriver } from '@/lib/nativeDriver';
 import { slideToTab } from '@/lib/pageTransitions';
 import { useTyping } from '@/lib/useTyping';
 import { cssTransition, web } from '@/lib/webMotion';
 import { fontFamily, maxContentWidth, motion, palette, spacing, stickyBottom } from '@/theme';
-import { ChatIcon, GearIcon, HomeIcon, ReceiptIcon, WalletIcon } from './icons';
+import { ChatIcon, GearIcon, HomeIcon, ReportIcon, WalletIcon } from './icons';
 import { ThemedText } from './themed-text';
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 const items: Record<string, { label: string; icon: (color: string) => ReactElement; featured?: boolean }> = {
-  index: { label: 'Home', icon: (c) => <HomeIcon color={c} /> },
-  transactions: { label: 'Txns', icon: (c) => <ReceiptIcon color={c} /> },
-  solms: { label: 'Solms', icon: (c) => <ChatIcon color={c} />, featured: true },
-  accounts: { label: 'Accounts', icon: (c) => <WalletIcon color={c} /> },
-  config: { label: 'Config', icon: (c) => <GearIcon color={c} /> },
+  index: { label: 'Home', icon: (c) => <HomeIcon color={c} size={22} /> },
+  accounts: { label: 'Accounts', icon: (c) => <WalletIcon color={c} size={22} /> },
+  solms: { label: 'Solms', icon: (c) => <ChatIcon color={c} size={22} />, featured: true },
+  report: { label: 'Report', icon: (c) => <ReportIcon color={c} size={22} /> },
+  config: { label: 'Config', icon: (c) => <GearIcon color={c} size={22} /> },
 };
 
 /**
@@ -50,11 +51,12 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
   }, [typing, away]);
 
   useEffect(() => {
-    if (!web) Animated.timing(at, { toValue: state.index, duration: motion.quick, useNativeDriver: nativeDriver }).start();
+    if (!web) Animated.timing(at, { toValue: state.index, duration: 220, useNativeDriver: nativeDriver }).start();
   }, [state.index, at]);
 
   function open(key: string, name: string, focused: boolean) {
     const event = emitter.emit({ type: 'tabPress', target: key, canPreventDefault: true });
+    if (!focused) selectionFeel();
     if (!focused && !event.defaultPrevented) slideToTab(name === 'index' ? '/' : `/${name}`, () => navigateToTab(key));
   }
 
@@ -66,7 +68,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
     ? [cssTransition(motion.quick), { transform: [{ translateY: typing ? hidden : 0 }] }]
     : { transform: [{ translateY: away.interpolate({ inputRange: [0, 1], outputRange: [0, hidden] }) }] };
   const tile = web
-    ? [cssTransition(motion.quick), { transform: [{ translateX: first + state.index * slot }] }]
+    ? [cssTransition(220, 'cubic-bezier(0.23, 1, 0.32, 1)'), { transform: [{ translateX: first + state.index * slot }] }]
     : { transform: [{ translateX: Animated.add(first, Animated.multiply(at, slot)) }] };
   return (
     <Animated.View
@@ -117,6 +119,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, insets }: TabBar
 }
 
 const TILE = 62;
+const TILE_HIGH = 50;
 
 /** Space the page leaves under its content so nothing hides behind the bar. */
 export const TAB_BAR_ROOM = 132;
@@ -128,7 +131,8 @@ const styles = StyleSheet.create({
     maxWidth: maxContentWidth,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing.xs,
+    height: 66,
+    paddingHorizontal: spacing.xs,
     borderRadius: 28,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -143,13 +147,14 @@ const styles = StyleSheet.create({
     minWidth: TILE,
     alignItems: 'center',
     gap: 2,
-    paddingVertical: spacing.sm,
+    height: TILE_HIGH,
+    justifyContent: 'center',
     paddingHorizontal: spacing.sm,
-    borderRadius: 26,
+    borderRadius: 22,
     borderCurve: 'continuous',
   },
   tileActive: { backgroundColor: palette.brandTint },
-  slider: { position: 'absolute', left: 0, top: spacing.xs, bottom: spacing.xs, width: TILE, borderRadius: 26, borderCurve: 'continuous', backgroundColor: palette.brandTint },
+  slider: { position: 'absolute', left: 0, top: 7, width: TILE, height: TILE_HIGH, borderRadius: 22, borderCurve: 'continuous', backgroundColor: palette.brandTint },
   sliderOff: { opacity: 0 },
   pressed: { transform: [{ scale: 0.94 }] },
   // The negative margins lift the circle above the bar without making the bar taller.

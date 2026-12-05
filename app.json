@@ -22,7 +22,7 @@
       "name": "Latte Finance",
       "shortName": "Latte",
       "backgroundColor": "#FFFFFF",
-      "themeColor": "#371F1A"
+      "themeColor": "#F5F5F6"
     },
     "plugins": [
       "expo-router",
@@ -36,7 +36,16 @@
       ],
       "expo-font",
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

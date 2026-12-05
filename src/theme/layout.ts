@@ -10,6 +10,10 @@ export const spacing = {
 export const radius = {
   md: 8,
   lg: 12,
+  /** Floating cards of Home and the lists behind it. */
+  card: 20,
+  /** The balance card. */
+  hero: 28,
   full: 9999,
 } as const;
 

@@ -1,76 +1,73 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { onPlanningChanged } from '@/api';
 import { useLoaded } from '@/lib/useLoaded';
-import { palette } from '@/theme';
-import { AddButton } from './add-button';
+import { useSettling, type Settle, type Settled } from '@/lib/useSettling';
 import { BackButton } from './back-button';
-import { Button } from './button';
 import { ChoicePills } from './choice-pills';
-import { Notice } from './notice';
+import { Fab } from './fab';
 import { PanelHeader } from './panel-header';
 import { Screen } from './screen';
-import { ThemedText } from './themed-text';
+import { SlideIn } from './plans/slide-in';
+import { SkeletonRows, StateCard } from './state-card';
 
 type Props<T> = {
   title: string;
-  /** The pill at the top right; `label` is what a screen reader says. */
+  /** The round + at the bottom right; `label` is what a screen reader says. */
   add: { label: string; onPress: () => void };
   load: () => Promise<T[]>;
   /** Shown when the list is empty. */
   empty: string;
   /** Shown when the list cannot be read. */
   problem: string;
-  children: (items: T[]) => ReactNode;
-  /** Shows this many at first, and as many again each time the page is scrolled to its end. */
-  pageSize?: number;
-  /** Pills that split the list; the first is shown at first. */
-  tabs?: readonly { value: string; label: string; empty: string; holds: (item: T) => boolean }[];
+  children: (items: T[], settled: (item: T) => Settled) => ReactNode;
+  /** Pills that split the list; the first is shown at first. `place` is where a settling item is still filed. */
+  tabs?: readonly { value: string; label: string; empty: string; holds: (item: T, place: string) => boolean }[];
   /** A control above the list that narrows it, such as a month cycle picker. */
-  filter?: { control: ReactNode; holds: (item: T) => boolean; empty: string };
+  filter?: { control: ReactNode; holds: (item: T) => boolean; empty: string; /** Where the picked part stands, so what is under it slides in from that side. */ at?: string };
+  /** What the shown items come to, above them. */
+  totals?: (items: T[], tab: string) => ReactNode;
+  /** Items that finish are stamped where they stand, then move below the others. */
+  settle?: Settle<T>;
 };
 
-/** A household page that lists planned things, with a button to add one. */
-export function ListPage<T>({ title, add, load, empty, problem, children, pageSize, tabs, filter }: Props<T>) {
+/** A household page that lists planned things, with a round button to add one. */
+export function ListPage<T>({ title, add, load, empty, problem, children, tabs, filter, totals, settle }: Props<T>) {
   const { data, failed, retry } = useLoaded(load, onPlanningChanged);
-  const [shown, setShown] = useState(pageSize ?? Infinity);
+  const settled = useSettling(data, settle);
   const [picked, setPicked] = useState('');
   const tab = tabs?.find((t) => t.value === picked) ?? tabs?.[0];
-  const tabbed = data && tab ? data.filter(tab.holds) : data;
-  const items = tabbed && filter ? tabbed.filter(filter.holds) : tabbed;
-  // Counted from what is on screen, so several scroll events before the next render add one page, not several.
-  const more = pageSize && items && shown < items.length ? () => setShown(shown + pageSize) : undefined;
+  const tabbed = data && tab ? data.filter((i) => tab.holds(i, settled(i).place)) : data;
+  const narrowed = tabbed && filter ? tabbed.filter(filter.holds) : tabbed;
+  const items = narrowed && settle ? [...narrowed].sort((a, b) => Number(settled(a).place !== 'open') - Number(settled(b).place !== 'open')) : narrowed;
   return (
-    <Screen align="top" onEndReached={more}>
-      <PanelHeader title={title} left={<BackButton />} right={<AddButton {...add} />} />
-      {tabs && tab ? (
-        <ChoicePills
-          options={tabs}
-          value={tab.value}
-          onChange={(next) => {
-            setPicked(next);
-            setShown(pageSize ?? Infinity);
-          }}
-        />
-      ) : null}
-      {filter?.control}
-      {failed ? (
-        <>
-          <Notice tone="error">{problem}</Notice>
-          <Button title="Try again" variant="secondary" onPress={retry} />
-        </>
-      ) : !items ? (
-        <ActivityIndicator color={palette.brand} />
-      ) : items.length === 0 ? (
-        <ThemedText variant="caption" style={styles.empty}>{data?.length && tab ? tab.empty : data?.length && filter ? filter.empty : empty}</ThemedText>
-      ) : (
-        children(items.slice(0, shown))
-      )}
+    <Screen align="top" floating={<Fab {...add} />}>
+      <PanelHeader title={title} left={<BackButton />} />
+      <View style={styles.page}>
+        {tabs && tab ? <ChoicePills options={tabs} value={tab.value} equal onChange={setPicked} /> : null}
+        {filter?.control}
+        {failed ? (
+          <StateCard title={problem} text="Check the connection and try again." onRetry={retry} />
+        ) : !items ? (
+          <SkeletonRows height={72} />
+        ) : (
+          <SlideIn at={filter?.at ?? ''}>
+            {items.length === 0 ? (
+              <StateCard title={data?.length && tab ? tab.empty : data?.length && filter ? filter.empty : empty} />
+            ) : (
+              <>
+                {totals?.(items, tab?.value ?? '')}
+                {children(items, settled)}
+              </>
+            )}
+          </SlideIn>
+        )}
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  empty: { textAlign: 'center' },
+  page: { gap: 10 },
 });

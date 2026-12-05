@@ -56,3 +56,23 @@ export async function clearRefreshToken(): Promise<void> {
     // Nothing to clear.
   }
 }
+
+const MUTE_KEY = 'solms_muted';
+
+/** Whether King Sol was last told to be quiet on this device. */
+export async function loadMuted(): Promise<boolean> {
+  try {
+    return (Platform.OS === 'web' ? globalThis.localStorage?.getItem(MUTE_KEY) : await SecureStore.getItemAsync(MUTE_KEY)) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+export async function saveMuted(muted: boolean): Promise<void> {
+  try {
+    if (Platform.OS === 'web') globalThis.localStorage?.setItem(MUTE_KEY, muted ? 'yes' : 'no');
+    else await SecureStore.setItemAsync(MUTE_KEY, muted ? 'yes' : 'no');
+  } catch {
+    // Not remembered: he talks again next time.
+  }
+}

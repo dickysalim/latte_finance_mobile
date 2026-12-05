@@ -6,7 +6,7 @@ import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { PanelHeader } from '@/components/panel-header';
-import { TransactionRow } from '@/components/recent-transactions';
+import { TransactionRow } from '@/components/transaction-row';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { formatRupiah } from '@/lib/money';

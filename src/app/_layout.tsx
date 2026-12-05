@@ -29,7 +29,7 @@ function targetFor(status: AuthStatus): { home: Href; allowed: Set<string> } | n
     case 'profile':
       return { home: '/complete-profile' as Href, allowed: new Set(['complete-profile', ...PUBLIC_ROUTES]) };
     case 'ready':
-      return { home: '/' as Href, allowed: new Set(['(tabs)', 'account-new', 'account-edit', 'account-adjust', 'transaction-new', 'transaction-detail', 'transaction-edit', 'transaction-filters', 'manage', 'solms-chat', ...PUBLIC_ROUTES]) };
+      return { home: '/' as Href, allowed: new Set(['(tabs)', 'account-new', 'account-edit', 'account-adjust', 'transaction-new', 'transaction-detail', 'transaction-filters', 'transactions', 'manage', 'solms-chat', ...PUBLIC_ROUTES]) };
     default:
       return null;
   }

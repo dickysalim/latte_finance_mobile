@@ -27,6 +27,6 @@ export function AvatarButton({ label, caption, color, onPress, children }: Props
 
 const styles = StyleSheet.create({
   field: { alignItems: 'center', gap: spacing.sm },
-  circle: { width: 104, height: 104, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },
+  circle: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },
   pressed: { opacity: 0.8 },
 });

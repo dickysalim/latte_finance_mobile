@@ -8,7 +8,6 @@ import BudgetDetailScreen from '@/app/manage/budget-detail';
 import BudgetFormScreen from '@/app/manage/budget-form';
 import BudgetsScreen from '@/app/manage/budgets';
 import CardBillsScreen from '@/app/manage/cc-bills';
-import LendBorrowDetailScreen from '@/app/manage/lend-borrow-detail';
 import LendBorrowFormScreen from '@/app/manage/lend-borrow-form';
 import LendBorrowScreen from '@/app/manage/lend-borrow';
 import LoanFormScreen from '@/app/manage/loan-form';
@@ -22,7 +21,11 @@ let mockParams: Record<string, string> = {};
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
-  useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn(), canGoBack: () => true }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn(), dismissTo: jest.fn(), canGoBack: () => true }),
+  usePathname: () => '/',
+  // There is no navigator around a screen drawn on its own.
+  useNavigation: () => ({ dispatch: jest.fn() }),
+  usePreventRemove: () => {},
   useLocalSearchParams: () => mockParams,
   // The month picker asks for focus, which needs a navigator.
   useFocusEffect: () => {},
@@ -76,28 +79,21 @@ describe('Planning lists', () => {
     expect(mockPush).toHaveBeenCalledWith('/manage/pay?kind=recurring&id=r1');
   });
 
-  it('flags automatic ones and warns on an overdue one', async () => {
+  it('marks automatic ones, warns on an overdue one, and adds up what is still open', async () => {
     api.listRecurring.mockResolvedValue([
-      { ...rent, auto_settle: true, overdue: true },
-      { ...rent, id: 'r2', name: 'Salary', kind: 'income', auto_settle: true },
+      { ...rent, auto_settle: true, overdue: true, amount: 300 },
+      { ...rent, id: 'r2', name: 'Salary', kind: 'income', amount: 900 },
+      { ...rent, id: 'r3', name: 'Power', average_amount: 120 },
+      { ...rent, id: 'r4', name: 'Gym', amount: 50, paid: true },
     ]);
     await render(<RecurringScreen />);
-    expect(await screen.findByText('⚠ Overdue since 5 Dec 2026')).toBeTruthy();
-    expect(screen.getByText('Auto debit')).toBeTruthy();
-    expect(screen.getByText('Arrives automatically')).toBeTruthy();
-    expect(screen.getByText('Due 5 Dec 2026')).toBeTruthy();
-  });
-
-  it('shows recurring ten at a time, adding the next ten at the end of the scroll', async () => {
-    api.listRecurring.mockResolvedValue(Array.from({ length: 25 }, (_, i) => ({ ...rent, id: `r${i}`, name: `Bill ${i + 1}` })));
-    await render(<RecurringScreen />);
-    expect(await screen.findByText('Bill 10')).toBeTruthy();
-    expect(screen.queryByText('Bill 11')).toBeNull();
-    await fireEvent.scroll(screen.getByText('Bill 10'), {
-      nativeEvent: { contentOffset: { y: 900 }, contentSize: { height: 1500, width: 400 }, layoutMeasurement: { height: 600, width: 400 } },
-    });
-    expect(screen.getByText('Bill 20')).toBeTruthy();
-    expect(screen.queryByText('Bill 21')).toBeNull();
+    expect(await screen.findByText('⚠ Overdue since 5 Dec 2026 · Auto')).toBeTruthy();
+    expect(screen.getByText('1 overdue')).toBeTruthy();
+    // What was paid is not still to pay; a varying one counts at its average.
+    expect(screen.getByText('Rp 420')).toBeTruthy();
+    expect(screen.getByText(/est\./)).toBeTruthy();
+    expect(screen.getByText('SETTLED')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pay Gym' })).toBeNull();
   });
 
   it('switches the account picker between Balance, Saving and Credit Card', async () => {
@@ -146,28 +142,35 @@ describe('Planning lists', () => {
     expect(await screen.findByText('No active recurring.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Inactive' }));
     expect(screen.getByText('Starts 1 Jan 2027')).toBeTruthy();
-    expect(screen.getAllByText('Expense')).toHaveLength(2);
+    expect(screen.getByText('Not started')).toBeTruthy();
+    expect(screen.getByText('Ended')).toBeTruthy();
     expect(screen.getByText('Ended 31 Oct 2026')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Pay / })).toBeNull();
   });
 
-  it('has no Pay button on a finished loan or a settled bill, and says when a budget is passed', async () => {
+  it('files a finished loan apart, stamps a settled bill, and says when a budget is passed', async () => {
     // The bills page opens on the current cycle: hold today in the bill's own month.
     jest.useFakeTimers({ now: new Date('2026-11-20T05:00:00Z'), advanceTimers: true });
     api.listLoans.mockResolvedValue([loan]);
     await render(<LoansScreen />);
-    expect(await screen.findByText('Fully paid')).toBeTruthy();
+    expect(await screen.findByText('No ongoing loans.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Finished' }));
+    expect(screen.getByText('Fully paid')).toBeTruthy();
+    expect(screen.getByText('FINISHED')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Pay Car' })).toBeNull();
 
     api.listCardBills.mockResolvedValue([{ id: 'b1', account_id: 'a2', account_name: 'Visa', date: '2026-11-15', amount: 100, minimum_payment: 0, paid: 100, remaining: 0, settled: true }]);
     await render(<CardBillsScreen />);
-    expect(await screen.findByText('Settled')).toBeTruthy();
+    expect(await screen.findByText('Paid in full')).toBeTruthy();
+    expect(screen.getByText('SETTLED')).toBeTruthy();
 
     api.listBudgets.mockResolvedValue([{ id: 'u1', category_id: 'c1', group_id: null, period_type: 'monthly_cycle', amount: 100, cycle_amount: 100, adjusted: false, spent: 150, remaining: -50, state: 'active', start_date: '2026-11-01', end_date: null, target_name: 'Rent', target_icon: '🏠', color: '#A5D8FF' }]);
     await render(<BudgetsScreen />);
-    expect(await screen.findByText('Spent Rp 150 / Rp 100')).toBeTruthy();
-    expect(screen.getByText('Over by Rp 50')).toBeTruthy();
+    expect(await screen.findByText('Over')).toBeTruthy();
+    expect(screen.getByText('150%')).toBeTruthy();
     expect(screen.getByText('Every month · from Nov 2026')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Adjust Rent' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/budget-adjust?id=u1');
     jest.useRealTimers();
   });
 
@@ -176,13 +179,15 @@ describe('Planning lists', () => {
     api.listLoans.mockResolvedValue([open, { ...open, id: 'l2', name: 'House', terms_missed: 2 }, { ...open, id: 'l3', name: 'Phone', paid: true }]);
     await render(<LoansScreen />);
     expect(await screen.findByText('Due 10 Dec 2026')).toBeTruthy();
-    expect(screen.getAllByText('3 of 12 terms paid · 25%')).toHaveLength(3);
-    expect(screen.getAllByText('Paid Rp 6.000 / 24.000')).toHaveLength(3);
-    expect(screen.getAllByText('Ends 10 Jan 2027')).toHaveLength(3);
-    expect(screen.getByText('⚠ 2 terms missed since 10 Dec 2026')).toBeTruthy();
-    expect(screen.getByText('Paid this cycle')).toBeTruthy();
-    // Pay stays: more than one term can be paid in a cycle.
-    expect(screen.getByRole('button', { name: 'Pay Phone' })).toBeTruthy();
+    expect(screen.getAllByText('3 of 12 terms paid')).toHaveLength(3);
+    expect(screen.getAllByText('25%')).toHaveLength(3);
+    expect(screen.getByText('Missed since 10 Dec 2026')).toBeTruthy();
+    expect(screen.getByText('2 terms missed')).toBeTruthy();
+    expect(screen.getByText('Paid this cycle · next 10 Dec 2026')).toBeTruthy();
+    // Settled this cycle: stamped, and paying ahead is offered on its own page.
+    expect(screen.queryByRole('button', { name: 'Pay Phone' })).toBeNull();
+    // Two terms missed count twice towards this cycle; the settled one not at all.
+    expect(screen.getByText('Rp 6.000')).toBeTruthy();
   });
 
   it('shows a card bill as due 14 days after its statement', async () => {
@@ -194,6 +199,7 @@ describe('Planning lists', () => {
     expect(await screen.findByText('Due 29 Nov 2026')).toBeTruthy();
     expect(screen.queryByText('Due 8 Jan 2027')).toBeNull();
     expect(screen.getByText('Due 1 Nov 2026 to 30 Nov 2026')).toBeTruthy();
+    expect(screen.getByText('Still to pay')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pay Visa 15 Nov 2026' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Month February 2027' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Month January 2027' }));
@@ -202,20 +208,16 @@ describe('Planning lists', () => {
     jest.useRealTimers();
   });
 
-  it('marks a card bill minimum settled, past due or settled', async () => {
+  it('marks a card bill minimum paid, past due or paid in full', async () => {
     const bill = { id: 'b1', account_id: 'a2', account_name: 'Visa', date: '2026-11-01', amount: 300, minimum_payment: 50, paid: 0, remaining: 300, settled: false };
-    api.listCardBills.mockResolvedValue([
-      bill,
-      { ...bill, id: 'b2', paid: 50, remaining: 250 },
-      { ...bill, id: 'b3', paid: 300, remaining: 0, settled: true },
-    ]);
+    api.listCardBills.mockResolvedValue([bill, { ...bill, id: 'b2', paid: 50, remaining: 250 }, { ...bill, id: 'b3', paid: 300, remaining: 0, settled: true }]);
     jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
     await render(<CardBillsScreen />);
-    expect(await screen.findByText('⚠ Past due since 15 Nov 2026')).toBeTruthy();
-    expect(screen.getByText(/Minimum settled\s+Due 15 Nov 2026/)).toBeTruthy();
-    expect(screen.getByText('Settled')).toBeTruthy();
-    expect(screen.getByText('Paid Rp 50 / 300')).toBeTruthy();
-    expect(screen.getAllByText('Minimum payment Rp 50')).toHaveLength(3);
+    expect(await screen.findByText('Past due since 15 Nov 2026')).toBeTruthy();
+    expect(screen.getByText('Minimum paid')).toBeTruthy();
+    expect(screen.getByText('Paid in full')).toBeTruthy();
+    expect(screen.getByText('1 past due')).toBeTruthy();
+    expect(screen.getAllByText('Minimum Rp 50')).toHaveLength(3);
     expect(screen.getAllByTestId('progress-mark')).toHaveLength(3);
     expect(screen.getAllByRole('button', { name: /^Pay / })).toHaveLength(2);
     jest.useRealTimers();
@@ -247,6 +249,7 @@ describe('Planning forms', () => {
     await render(<BudgetFormScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Add Budget' }));
     expect(screen.getByText('Choose a group')).toBeTruthy();
+    expect(screen.getByText('Enter the budget amount')).toBeTruthy();
     expect(api.createBudget).not.toHaveBeenCalled();
   });
 
@@ -254,31 +257,36 @@ describe('Planning forms', () => {
     jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
     api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta', cycle_start_day: 25 });
     await render(<BudgetFormScreen />);
-    expect(await screen.findByText('Start Cycle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Start cycle' })).toBeTruthy();
     // The cycle of 28 Nov starts on 25 Nov, ends in December and is named after it.
-    expect(screen.getByText('From 25 Nov 2026.')).toBeTruthy();
+    expect(screen.getByText('From 25 Nov 2026. Repeats until you end it.')).toBeTruthy();
     expect(screen.getByText('Dec 2026')).toBeTruthy();
-    expect(screen.getByText('Repeats until you end it.')).toBeTruthy();
-    expect(screen.queryByText('Start date')).toBeNull();
-    await fireEvent.press(screen.getByText('Date range'));
-    expect(screen.getByText('Start date')).toBeTruthy();
-    expect(screen.queryByText('Start Cycle')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start date' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Repeats' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Date range' }));
+    expect(screen.getByRole('button', { name: 'Start date' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Start cycle' })).toBeNull();
     jest.useRealTimers();
   });
 
-  it('shows a budget cycle by cycle and adjusts this one only', async () => {
+  it('shows a budget cycle by cycle on the page that changes it', async () => {
     const budget = { id: 'u1', category_id: null, group_id: 'g1', period_type: 'monthly_cycle', amount: 100, cycle_amount: 150, adjusted: true, paid_offset: 0, spent: 40, remaining: 110, state: 'active', start_date: '2026-10-01', end_date: null, target_name: 'Home', target_icon: '🏠', color: '#A5D8FF' };
     const month = { cycle_month: '2026-11-01', start: '2026-11-01', end: '2026-11-30', current: true, amount: 150, adjusted: true, spent: 40 };
     mockParams = { id: 'u1' };
     api.listBudgets.mockResolvedValue([budget]);
     api.budgetHistory.mockResolvedValue([month, { ...month, cycle_month: '2026-10-01', current: false, amount: 100, adjusted: false, spent: 130 }]);
+    api.updateBudget.mockResolvedValue(undefined);
     await render(<BudgetDetailScreen />);
     expect(await screen.findByText('Nov 2026')).toBeTruthy();
     expect(screen.getByText('Rp 110 left')).toBeTruthy();
     expect(screen.getByText('Over by Rp 30')).toBeTruthy();
-    expect(screen.getByText('Adjusted')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Adjust This Cycle' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Adjust This Cycle Home' }));
     expect(mockPush).toHaveBeenCalledWith('/manage/budget-adjust?id=u1');
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Amount' }));
+    for (const name of ['2', '0', '0', 'Done']) await fireEvent.press(screen.getByRole('button', { name }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(api.updateBudget).toHaveBeenCalledWith('u1', { amount: 200 }));
 
     await render(<BudgetAdjustScreen />);
     expect(await screen.findByText('Normally Rp 100. The next cycle returns to it.')).toBeTruthy();
@@ -286,12 +294,13 @@ describe('Planning forms', () => {
     await waitFor(() => expect(api.adjustBudget).toHaveBeenCalledWith('u1', null));
   });
 
-  it('ends a running budget from Edit, and deletes only one that is not running', async () => {
+  it('ends a running budget, only reads an ended one, and deletes only one that is not running', async () => {
     jest.useFakeTimers({ now: new Date('2026-11-28T05:00:00Z'), doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
     const budget = { id: 'u1', category_id: null, group_id: 'g1', period_type: 'monthly_cycle', amount: 100, cycle_amount: 100, adjusted: false, paid_offset: 0, spent: 40, remaining: 60, state: 'active', start_date: '2026-10-01', end_date: null, target_name: 'Home', target_icon: '🏠', color: '#A5D8FF' };
     mockParams = { id: 'u1' };
     api.listBudgets.mockResolvedValue([budget]);
-    const running = await render(<BudgetFormScreen />);
+    api.budgetHistory.mockResolvedValue([]);
+    const running = await render(<BudgetDetailScreen />);
     expect(screen.queryByRole('button', { name: 'Delete Budget' })).toBeNull();
     await fireEvent.press(await screen.findByRole('button', { name: 'End Budget' }));
     expect(screen.getByText(/Nov 2026 becomes its last cycle, ending 30 Nov 2026/)).toBeTruthy();
@@ -300,9 +309,11 @@ describe('Planning forms', () => {
     await running.unmount();
 
     api.listBudgets.mockResolvedValue([{ ...budget, state: 'ended', end_date: '2026-10-31' }]);
-    await render(<BudgetFormScreen />);
-    expect(await screen.findByRole('button', { name: 'Delete Budget' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'End Budget' })).toBeNull();
+    await render(<BudgetDetailScreen />);
+    expect(await screen.findByText('Ended. It cannot be changed.')).toBeTruthy();
+    expect(screen.getByText('KEPT')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete Budget' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Amount' })).toBeNull();
     jest.useRealTimers();
   });
 
@@ -317,16 +328,16 @@ describe('Planning forms', () => {
       for (const name of digits) await fireEvent.press(screen.getByRole('button', { name }));
       await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     };
-    await type('Monthly Due Date', '9');
-    await type('Total Terms (months)', '60');
-    await type('Terms Already Paid', '23');
+    await type('Due day', '9');
+    await type('Total terms', '60');
+    await type('Already paid', '23');
     // The 9th has gone by, so December is assumed until another month is named.
     const shown = (name: string) => screen.getByRole('button', { name }).props.accessibilityValue.text;
-    expect(shown('First Tracked Payment Starts')).toBe('Dec 2026');
-    expect(shown('Loan Started at')).toBe('9 Jan 2025');
-    await fireEvent.press(screen.getByRole('button', { name: 'First Tracked Payment Starts' }));
+    expect(shown('First tracked payment')).toBe('Dec 2026');
+    expect(screen.getByText('9 Jan 2025')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'First tracked payment' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sep 2026' }));
-    expect(shown('Loan Started at')).toBe('9 Oct 2024');
+    expect(screen.getByText('9 Oct 2024')).toBeTruthy();
     jest.useRealTimers();
   });
 
@@ -338,10 +349,11 @@ describe('Planning forms', () => {
     api.updateLoan.mockResolvedValue(undefined);
     await render(<LoanFormScreen />);
     const shown = (name: string) => screen.getByRole('button', { name }).props.accessibilityValue.text;
-    await screen.findByRole('button', { name: 'Save' });
-    expect(shown('First Tracked Payment Starts')).toBe('Dec 2026');
-    expect(shown('Loan Started at')).toBe('9 Jan 2025');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await screen.findByRole('button', { name: 'First tracked payment' });
+    expect(shown('First tracked payment')).toBe('Dec 2026');
+    expect(screen.getByText('9 Jan 2025')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Loan name'), 'Van');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(api.updateLoan).toHaveBeenCalledWith('l1', expect.objectContaining({ next_due: '2027-02-09' })));
   });
 
@@ -361,37 +373,42 @@ describe('Planning forms', () => {
 const owed = { id: 'd1', direction: 'lend', name: 'Car repair', person_name: 'Bob', description: '', amount: 1000, date: '2026-11-01', due_date: null, paid_offset: 0, account_id: 'a1', account_name: 'Bank', closed_date: null, paid: 0, remaining: 1000, state: 'open', overdue: false, recorded: true, payments: [] as object[] };
 
 describe('Lend & Borrow', () => {
-  it('lists open ones with a button to take a payment, and the rest under Inactive', async () => {
+  it('lists ongoing ones with a button to take a payment, and the rest under Finished', async () => {
     api.listLendBorrow.mockResolvedValue([owed, { ...owed, id: 'd2', name: 'Old', state: 'written_off', closed_date: '2026-10-02' }]);
     await render(<LendBorrowScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Receive Car repair' }));
     expect(mockPush).toHaveBeenCalledWith('/manage/pay?kind=debt&id=d1');
     expect(screen.queryByText('Old')).toBeNull();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Inactive' }));
+    expect(screen.getByText('Still to receive')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Finished' }));
     expect(screen.getByText('Written off 2 Oct 2026')).toBeTruthy();
+    expect(screen.getByText('WRITTEN OFF')).toBeTruthy();
   });
 
-  it('offers only Reopen on a written off one', async () => {
+  it('only reads a written off one, with Reopen', async () => {
     mockParams = { id: 'd1' };
     api.listLendBorrow.mockResolvedValue([{ ...owed, state: 'written_off', closed_date: '2026-11-02' }]);
-    await render(<LendBorrowDetailScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Reopen' }));
+    api.reopenLendBorrow.mockResolvedValue(undefined);
+    await render(<LendBorrowFormScreen />);
+    expect(await screen.findByText('Written off. Reopen it to change it.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Reopen' }));
     expect(api.reopenLendBorrow).toHaveBeenCalledWith('d1');
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Amount' })).toBeNull();
   });
 
-  it('adds one that moves the balance unless unticked', async () => {
+  it('adds one that moves the balance unless switched off', async () => {
     await render(<LendBorrowFormScreen />);
     await fireEvent.press(await screen.findByRole('tab', { name: 'Borrowed' }));
-    expect(screen.queryByText('Already Paid Back (Rp)')).toBeNull();
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Add it to the account balance' }));
-    expect(screen.getByText('Already Paid Back (Rp)')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('Enter who')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Already paid back' })).toBeNull();
+    await fireEvent.press(screen.getByRole('switch', { name: 'Add it to the account balance' }));
+    expect(screen.getByRole('button', { name: 'Already paid back' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Borrow' }));
+    expect(await screen.findByRole('button', { name: 'Amount' })).toBeTruthy();
+    expect(screen.getByText('Enter the amount')).toBeTruthy();
     expect(api.createLendBorrow).not.toHaveBeenCalled();
   });
 
-  it('writes off from Edit, and allows Delete only while nothing is paid back', async () => {
+  it('writes off, and allows Delete only while nothing is paid back', async () => {
     mockParams = { id: 'd1' };
     api.listLendBorrow.mockResolvedValue([{ ...owed, payments: [{ id: 'p1', date: '2026-11-03', amount: 100, account_name: 'Bank' }] }]);
     await render(<LendBorrowFormScreen />);

@@ -10,12 +10,14 @@ type Props = {
   left?: ReactNode;
   /** Button place on the right, for example Add. */
   right?: ReactNode;
+  /** Keeps the title in the middle at full size, for a header whose buttons are small. */
+  balanced?: boolean;
 };
 
 /** The title row of every panel: the title is centred, the sides are free for buttons. */
-export function PanelHeader({ title, left, right }: Props) {
+export function PanelHeader({ title, left, right, balanced }: Props) {
   // With a button on both sides a long title has no room in the exact middle: it takes what is left, a size down.
-  const crowded = !!left && !!right;
+  const crowded = !balanced && !!left && !!right;
   return (
     <View style={styles.row}>
       <View style={[!crowded && styles.side, styles.left]}>{left}</View>

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
+import { palette } from '@/theme';
+import { Button } from './button';
 import { ConfirmSheet } from './confirm-sheet';
+import { Sheet } from './sheet';
 import { ThemedText } from './themed-text';
 
 type Props = {
@@ -16,10 +19,14 @@ type Props = {
   onDone: () => void;
   /** The button in the panel, when what is asked is not a delete. */
   confirm?: string;
+  /** Red words on a row of their own, at the end of a page that is read. */
+  strong?: boolean;
+  /** Why it would be refused: said at once, instead of asking. */
+  refusal?: string;
 };
 
 /** A small link that asks again in a panel before deleting or ending something. */
-export function DeleteLink({ label, title, message, fallback, onDelete, onDone, confirm = 'Delete' }: Props) {
+export function DeleteLink({ label, title, message, fallback, onDelete, onDone, confirm = 'Delete', strong, refusal }: Props) {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -29,18 +36,24 @@ export function DeleteLink({ label, title, message, fallback, onDelete, onDone, 
         accessibilityLabel={label}
         onPress={() => setConfirming(true)}
         hitSlop={8}
-        style={styles.link}
+        style={[styles.link, strong && styles.row]}
       >
-        <ThemedText variant="caption" style={styles.text}>
+        <ThemedText variant={strong ? 'bodyStrong' : 'caption'} style={strong ? styles.red : styles.text}>
           {label}
         </ThemedText>
       </Pressable>
-      {confirming ? (
+      {confirming && refusal ? (
+        <Sheet title="Cannot delete yet" onClose={() => setConfirming(false)}>
+          <ThemedText>{refusal}</ThemedText>
+          <Button title="OK" onPress={() => setConfirming(false)} />
+        </Sheet>
+      ) : confirming ? (
         <ConfirmSheet
           title={title}
           message={message}
           confirm={confirm}
           fallback={fallback}
+          danger={strong}
           onConfirm={async () => {
             await onDelete();
             setConfirming(false);
@@ -56,4 +69,6 @@ export function DeleteLink({ label, title, message, fallback, onDelete, onDone, 
 const styles = StyleSheet.create({
   link: { alignSelf: 'center' },
   text: { textDecorationLine: 'underline' },
+  row: { minHeight: 48, justifyContent: 'center' },
+  red: { color: palette.error },
 });

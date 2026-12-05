@@ -18,6 +18,26 @@ export function formatRupiah(amount: number): string {
   return text.startsWith('-') ? `-Rp ${text.slice(1)}` : `Rp ${text}`;
 }
 
+/** "1,74M", "260K": cut, never rounded up, to at most 2 decimals. Under a thousand it is written in full. */
+export function shortNumber(amount: number): string {
+  const size = Math.abs(amount);
+  const cut = (unit: number) => String(Math.floor((size / unit) * 100 + 1e-6) / 100).replace('.', ',');
+  const text = size >= 1e12 ? `${cut(1e12)}T` : size >= 1e9 ? `${cut(1e9)}B` : size >= 1e6 ? `${cut(1e6)}M` : size >= 1e3 ? `${Math.floor(size / 1e3)}K` : String(Math.trunc(size));
+  return amount < 0 && text !== '0' ? `-${text}` : text;
+}
+
+/** From this much, a headline figure is cut to "Rp 110,45M". */
+export const LONG_FIGURE = 1e8;
+
+/** Every digit below `LONG_FIGURE`, cut to 2 decimals with M, B or T from there. */
+export const compactRupiah = (amount: number) => (Math.abs(amount) < LONG_FIGURE ? formatRupiah(amount) : `${amount < 0 ? '-' : ''}Rp ${shortNumber(Math.abs(amount))}`);
+
+/** As `compactRupiah`, but cut already from a million: for a line holding two amounts. */
+export const cutRupiah = (amount: number) => (Math.abs(amount) < 1e6 ? formatRupiah(amount) : `${amount < 0 ? '-' : ''}Rp ${shortNumber(Math.abs(amount))}`);
+
+/** "Rp 99.999": cents are cut, not rounded. */
+export const wholeRupiah = (amount: number) => formatRupiah(Math.trunc(amount));
+
 /** As formatRupiah, but a billion or more is cut to "Rp 1,25 B" so a line with two amounts fits. Cut, never rounded up. */
 export function formatRupiahShort(amount: number): string {
   if (Math.abs(amount) < 1e9) return formatRupiah(amount);

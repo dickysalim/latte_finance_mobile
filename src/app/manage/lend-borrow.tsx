@@ -1,18 +1,42 @@
 import { type Href } from 'expo-router';
 
 import { listLendBorrow, type LendBorrow } from '@/api';
-import { GroupIcon } from '@/components/group-icon';
 import { ListPage } from '@/components/list-page';
-import { PlanCard } from '@/components/plan-card';
-import { DIRECTION, lendBorrowStatus } from '@/lib/lendBorrow';
-import { formatRupiah } from '@/lib/money';
+import { LEND_SETTLE, LendCard } from '@/components/plans/lend-card';
+import { Moving } from '@/components/plans/moving';
+import { TotalsCard } from '@/components/plans/totals-card';
+import { compactRupiah, roundMoney } from '@/lib/money';
 import { useRouter } from '@/lib/useRouter';
 
-// Inactive: settled or written off.
+// Finished: settled or written off.
 const TABS = [
-  { value: 'active', label: 'Active', empty: 'Nothing open.', holds: (r: LendBorrow) => r.state === 'open' },
-  { value: 'inactive', label: 'Inactive', empty: 'Nothing settled or written off.', holds: (r: LendBorrow) => r.state !== 'open' },
+  { value: 'ongoing', label: 'Ongoing', empty: 'Nothing ongoing.', holds: (_: LendBorrow, place: string) => place === 'open' },
+  { value: 'finished', label: 'Finished', empty: 'Nothing finished yet.', holds: (_: LendBorrow, place: string) => place !== 'open' },
 ] as const;
+
+function totals(records: LendBorrow[], tab: string) {
+  const sum = (holds: (r: LendBorrow) => boolean, of: (r: LendBorrow) => number) => compactRupiah(roundMoney(records.filter(holds).reduce((total, r) => total + of(r), 0)));
+  if (tab === 'finished') {
+    return (
+      <TotalsCard
+        totals={[
+          { label: 'Paid back on finished', value: sum(() => true, (r) => r.paid) },
+          { label: 'Written off', value: sum((r) => r.state === 'written_off', (r) => r.remaining) },
+        ]}
+      />
+    );
+  }
+  const overdue = records.filter((r) => r.state === 'open' && r.overdue).length;
+  return (
+    <TotalsCard
+      totals={[
+        { label: 'Still to receive', value: sum((r) => r.state === 'open' && r.direction === 'lend', (r) => r.remaining), tone: 'good' },
+        { label: 'Still to pay back', value: sum((r) => r.state === 'open' && r.direction === 'borrow', (r) => r.remaining), tone: 'bad' },
+      ]}
+      warning={overdue > 0 && `${overdue} overdue`}
+    />
+  );
+}
 
 /** Lend & Borrow: money lent to or borrowed from someone, and how much is still to be paid back. */
 export default function LendBorrowScreen() {
@@ -23,37 +47,17 @@ export default function LendBorrowScreen() {
       add={{ label: 'Add Lend or Borrow', onPress: () => router.push('/manage/lend-borrow-form' as Href) }}
       load={listLendBorrow}
       tabs={TABS}
+      totals={totals}
+      settle={LEND_SETTLE}
       empty="Nothing yet. Add money you lent or borrowed."
-      problem="Could not load this list. Please try again."
+      problem="Could not load this list"
     >
-      {(records) =>
-        records.map((r) => {
-          const way = DIRECTION[r.direction];
-          return (
-            <PlanCard
-              key={r.id}
-              icon={<GroupIcon icon={way.icon} color={way.color} />}
-              flags={[{ label: way.label, tone: way.tone }]}
-              title={r.name}
-              caption={r.person_name}
-              summary={`Paid back ${formatRupiah(r.paid)} / ${formatRupiah(r.amount)}`}
-              smallSummary
-              ratio={r.paid / r.amount}
-              amount={formatRupiah(r.remaining)}
-              amountBelow
-              narrowAction
-              late={r.overdue}
-              status={lendBorrowStatus(r)}
-              action={
-                r.state === 'open'
-                  ? { title: way.action, label: `${way.action} ${r.name}`, onPress: () => router.push(`/manage/pay?kind=debt&id=${r.id}` as Href) }
-                  : undefined
-              }
-              editLabel={`Open ${r.name}`}
-              onEdit={() => router.push(`/manage/lend-borrow-detail?id=${r.id}` as Href)}
-            />
-          );
-        })
+      {(records, settled) =>
+        records.map((r) => (
+          <Moving key={r.id}>
+            <LendCard item={r} settled={settled(r)} onOpen={() => router.push(`/manage/lend-borrow-form?id=${r.id}` as Href)} onPay={() => router.push(`/manage/pay?kind=debt&id=${r.id}` as Href)} />
+          </Moving>
+        ))
       }
     </ListPage>
   );

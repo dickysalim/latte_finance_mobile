@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { type LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { fontFamily, palette, radius } from '@/theme';
@@ -26,6 +26,8 @@ const PILL_HEIGHT = 42;
 const VISIBLE = 3;
 const ARROW = 30;
 const SETTLE_MS = 140;
+/** Room before the first month and after the last, so either can sit in the middle. */
+const SIDE_PAD = (ITEM * (VISIBLE - 1)) / 2;
 /** Scroll events caused by our own scrollTo must not pick a month. */
 const PROGRAMMATIC_MS = 900;
 /** How bright a month is by its distance from the picked one: the neighbours peek in, the rest fade out. */
@@ -41,9 +43,7 @@ export function MonthSlider({ months, selectedKey, onSelect, light }: Props) {
   const lockedUntil = useRef(0);
   const positioned = useRef(false);
   const focused = useRef(true);
-  const [width, setWidth] = useState(0);
   const index = Math.max(0, months.findIndex((m) => m.key === selectedKey));
-  const sidePad = Math.max(0, (width - ITEM) / 2);
 
   // Keep the track centred on the picked month, whoever picked it (drag, tap or arrow).
   function moveTo(i: number, animated: boolean) {
@@ -51,15 +51,14 @@ export function MonthSlider({ months, selectedKey, onSelect, light }: Props) {
     scroll.current?.scrollTo({ x: i * ITEM, animated });
   }
   useEffect(() => {
-    if (width === 0) return;
-    // The first jump is instant and repeated a few times: the web scroll box can still be sizing itself
-    // after the side padding applies, and a jump made too early is silently dropped.
+    // The first jump is instant and repeated a few times: the web scroll box can still be sizing itself,
+    // and a jump made too early is silently dropped.
     const first = !positioned.current;
     positioned.current = true;
     const delays = first ? [50, 250, 600] : [50];
     const timers = delays.map((ms) => setTimeout(() => moveTo(index, !first), ms));
     return () => timers.forEach(clearTimeout);
-  }, [index, width]);
+  }, [index]);
   useEffect(() => () => void (settle.current && clearTimeout(settle.current)), []);
   // Coming back from a page over this one, the web scroll box can move by itself. That is not a pick:
   // lock, then centre the picked month again.
@@ -105,9 +104,8 @@ export function MonthSlider({ months, selectedKey, onSelect, light }: Props) {
           scrollEventThrottle={16}
           decelerationRate="fast"
           snapToInterval={ITEM}
-          onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
           onScroll={(e) => onScroll(e.nativeEvent.contentOffset.x)}
-          contentContainerStyle={{ paddingHorizontal: sidePad }}
+          contentContainerStyle={styles.months}
         >
           {months.map((m, i) => {
             const selected = i === index;
@@ -198,6 +196,7 @@ const glass = Platform.select({
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', height: PILL_HEIGHT },
   track: { width: ITEM * VISIBLE },
+  months: { paddingHorizontal: SIDE_PAD },
   slot: { width: ITEM, height: PILL_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   pill: {
     width: PILL_WIDTH,

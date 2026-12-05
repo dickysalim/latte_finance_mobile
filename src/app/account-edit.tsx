@@ -1,108 +1,95 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { deleteAccount, listAccounts, onAccountsChanged, updateAccount, type Account, type AccountUpdate } from '@/api';
-import { AccountFields } from '@/components/account-fields';
-import { BackButton } from '@/components/back-button';
-import { BalanceBlock } from '@/components/balance-block';
+import { AccountFacts } from '@/components/accounts/facts';
+import { Figure } from '@/components/accounts/figure';
+import { factLines, IconLine, NameLine } from '@/components/accounts/lines';
 import { Button } from '@/components/button';
 import { DeleteLink } from '@/components/delete-link';
-import { IconPicker } from '@/components/icon-picker';
+import { FixedLine, LineCard } from '@/components/form/lines';
 import { Notice } from '@/components/notice';
-import { PanelHeader } from '@/components/panel-header';
+import { PageHeader } from '@/components/page-header';
 import { Screen } from '@/components/screen';
-import { TextField } from '@/components/text-field';
+import { SkeletonRows, StateCard } from '@/components/state-card';
+import { ThemedText } from '@/components/themed-text';
 import { accountProblems, type AccountField } from '@/lib/accountForm';
 import type { AccountIconKey } from '@/lib/accountIcons';
+import { owed } from '@/lib/cardLimit';
+import { useFlash, flash } from '@/lib/flash';
 import { useFields } from '@/lib/useFields';
-import { toFormProblem } from '@/lib/errors';
-import { palette, spacing } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
+import { useLeaveGuard } from '@/lib/useLeaveGuard';
+import { useLoaded } from '@/lib/useLoaded';
 import { useRouter } from '@/lib/useRouter';
+import { useSubmit } from '@/lib/useSubmit';
+import { floatingRow, fontFamily, palette, radius, spacing } from '@/theme';
 
-/** Edit Account (stories 17 and 36): name, icon and the facts of the type, and deleting. The balance is changed on its own page. */
-export default function EditAccountScreen() {
+const TYPES = { bank_account: 'Balance', credit_card: 'Credit Card', saving_account: 'Saving' };
+
+/** One account (stories 17 and 36): what it holds, its facts edited in place, and deleting. The balance is changed on its own page. */
+export default function AccountScreen() {
+  const goBack = useGoBack();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const [account, setAccount] = useState<Account | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-
-  // Reads again after an adjustment, so the balance shown here is the new one.
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => onAccountsChanged(() => setAttempt((n) => n + 1)), []);
-
-  useEffect(() => {
-    let alive = true;
-    listAccounts()
-      .then((list) => {
-        if (!alive) return;
-        const found = list.find((a) => a.id === id);
-        if (found) setAccount(found);
-        else setProblem('Account not found');
-      })
-      .catch(() => alive && setProblem('Could not load the account. Please try again.'));
-    return () => {
-      alive = false;
-    };
-  }, [id, attempt]);
-
-  // The form mounts only once the account is here, so its fields start from the saved values.
-  if (account) return <EditForm account={account} />;
+  // Reads again after a change, so the balance shown here is the new one.
+  const { data, failed, retry } = useLoaded(listAccounts, onAccountsChanged);
+  const account = data?.find((a) => a.id === id);
+  const said = useFlash();
+  // What was saved starts the lines again from it.
+  if (account) return <Page key={JSON.stringify(account)} account={account} said={said} />;
   return (
     <Screen align="top">
-      <PanelHeader title="Edit Account" left={<BackButton />} />
-      {problem ? <Notice tone="error">{problem}</Notice> : <ActivityIndicator color={palette.brand} />}
+      <PageHeader title="Account" onBack={goBack} />
+      {data ? (
+        <StateCard title="Account not found" />
+      ) : failed ? (
+        <StateCard title="Could not load the account" text="Check the connection and try again." onRetry={retry} />
+      ) : (
+        <SkeletonRows />
+      )}
     </Screen>
   );
 }
 
 type Field = Exclude<AccountField, 'opening_balance'>;
 
-function EditForm({ account }: { account: Account }) {
-  const goBack = useGoBack();
+const fieldsOf = (a: Account): Record<Field, string> => ({
+  name: a.name,
+  target_saving: a.target_saving ? String(a.target_saving) : '',
+  credit_limit: String(a.credit_limit ?? ''),
+  bill_day: a.bill_day ? String(a.bill_day) : '',
+});
+
+function Page({ account, said }: { account: Account; said: string }) {
   const router = useRouter();
   const { type } = account;
   const card = type === 'credit_card';
   // A card shows what is owed; the saved balance of a card is the negative of that.
-  const shown = card ? Math.max(0, -account.balance) : account.balance;
-  const [initial] = useState<Record<Field, string>>(() => ({
-    name: account.name,
-    target_saving: account.target_saving ? String(account.target_saving) : '',
-    credit_limit: String(account.credit_limit ?? ''),
-    bill_day: account.bill_day ? String(account.bill_day) : '',
-  }));
-  const { values, errors, setErrors, set } = useFields<Field>(initial);
+  const holds = card ? owed(account) : account.balance;
+  const saved = fieldsOf(account);
+  const { values, setValues, set } = useFields<Field>(saved);
   const [icon, setIcon] = useState<AccountIconKey>(account.icon);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { errors, notice, busy, submit, clear } = useSubmit('Could not save the account. Please try again.', { account_name_taken: 'name' }, true);
 
-  async function save() {
-    const name = values.name.trim();
-    const found = accountProblems(type, values);
-    setErrors(found);
-    setNotice(null);
-    if (Object.keys(found).length > 0) return;
+  // Only what differs is sent.
+  const changes: AccountUpdate = {
+    ...(values.name.trim() !== account.name && { name: values.name.trim() }),
+    ...(icon !== account.icon && { icon }),
+    ...(type === 'saving_account' && values.target_saving !== saved.target_saving && { target_saving: Number(values.target_saving) }),
+    ...(card && values.credit_limit !== saved.credit_limit && { credit_limit: Number(values.credit_limit) }),
+    ...(card && values.bill_day !== saved.bill_day && { bill_day: Number(values.bill_day) }),
+  };
+  const dirty = Object.keys(changes).length > 0;
+  const leave = useLeaveGuard(dirty);
+  const edit = (field: Field) => clear(field, set(field));
+  const facts = { type, values, errors, set: edit, changed: { name: 'name' in changes, target_saving: 'target_saving' in changes, credit_limit: 'credit_limit' in changes, bill_day: 'bill_day' in changes } };
 
-    const changes: AccountUpdate = {};
-    if (name !== account.name) changes.name = name;
-    if (icon !== account.icon) changes.icon = icon;
-    if (type === 'saving_account' && values.target_saving !== initial.target_saving) changes.target_saving = Number(values.target_saving);
-    if (card && values.credit_limit !== initial.credit_limit) changes.credit_limit = Number(values.credit_limit);
-    if (card && values.bill_day !== initial.bill_day) changes.bill_day = Number(values.bill_day);
-
-    setBusy(true);
-    try {
-      if (Object.keys(changes).length > 0) await updateAccount(account.id, changes);
-      goBack();
-    } catch (error) {
-      const p = toFormProblem(error);
-      if (p.code === 'account_name_taken') setErrors({ name: p.message });
-      else if (Object.keys(p.fields).length > 0) setErrors(p.fields);
-      else setNotice(p.message ?? 'Could not save the account. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const save = () =>
+    submit(accountProblems(type, values), async () => {
+      await updateAccount(account.id, changes);
+      flash('Changes saved.');
+    });
 
   return (
     <Screen
@@ -110,37 +97,70 @@ function EditForm({ account }: { account: Account }) {
       footer={
         <>
           {notice ? <Notice tone="error">{notice}</Notice> : null}
-          <Button title="Save" loading={busy} onPress={() => void save()} />
+          {/* Its room is kept, so nothing moves when the button or a message comes. */}
+          {dirty ? (
+            <Button title="Save changes" loading={busy} onPress={() => void save()} />
+          ) : (
+            <View style={[styles.room, !!said && styles.said]} accessibilityLiveRegion="polite">
+              {said ? <ThemedText style={styles.saidText}>{said}</ThemedText> : null}
+            </View>
+          )}
         </>
       }
     >
-      <PanelHeader title="Edit Account" left={<BackButton />} />
-      <IconPicker value={icon} onChange={setIcon} />
-      <TextField label="Account Name" value={values.name} onChangeText={set('name')} error={errors.name} maxLength={60} autoCapitalize="words" />
-      <AccountFields type={type} values={values} errors={errors} set={set} />
-
-      {/* Last on the page: every field you can change comes first. */}
-      <BalanceBlock card={card} amount={shown}>
-        <Button
-          title="Adjust Balance"
-          variant="secondary"
-          small
-          onPress={() => router.push(`/account-adjust?id=${account.id}` as Href)}
-          style={styles.adjust}
-        />
-      </BalanceBlock>
-      <DeleteLink
-        label="Delete Account"
-        title={`Delete ${account.name}?`}
-        message="It leaves your accounts. What was recorded on it stays in the history. This cannot be undone."
-        fallback="Could not delete the account. Please try again."
-        onDelete={() => deleteAccount(account.id)}
-        onDone={goBack}
+      <PageHeader
+        title="Account"
+        onBack={leave.back}
+        undo={
+          dirty
+            ? {
+                title: 'Undo',
+                onPress: () => {
+                  setValues(saved);
+                  setIcon(account.icon);
+                },
+              }
+            : null
+        }
       />
+      <View style={styles.page}>
+        <View style={styles.balance}>
+          <ThemedText variant="caption">{card ? 'Current amount spent' : 'Current balance'}</ThemedText>
+          <Figure amount={holds} style={[styles.figure, ((card && holds > 0) || holds < 0) && styles.red]} />
+          <AccountFacts account={account} />
+          <Button title="Adjust balance" variant="secondary" compact onPress={() => router.push(`/account-adjust?id=${account.id}` as Href)} style={styles.adjust} />
+        </View>
+        <LineCard>
+          <FixedLine key="type" label="Type" value={TYPES[type]} start />
+          <IconLine key="icon" value={icon} onChange={setIcon} changed={'icon' in changes} />
+          <NameLine key="name" {...facts} />
+          {factLines(facts)}
+        </LineCard>
+        <DeleteLink
+          strong
+          label="Delete Account"
+          title={`Delete ${account.name}?`}
+          message="It leaves your accounts. What was recorded on it stays in the history. This cannot be undone."
+          fallback="Could not delete the account. Please try again."
+          onDelete={async () => {
+            await deleteAccount(account.id);
+            leave.done();
+          }}
+          onDone={leave.back}
+        />
+      </View>
+      {leave.sheet}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  adjust: { marginTop: spacing.md },
+  page: { gap: 12 },
+  balance: { ...floatingRow, borderRadius: radius.card, alignItems: 'center', gap: 2, padding: spacing.md },
+  figure: { fontFamily: fontFamily.headingSemiBold, fontSize: 32, lineHeight: 40, letterSpacing: -0.6, color: palette.textHeading, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  red: { color: palette.error },
+  adjust: { marginTop: 10, borderRadius: radius.full, minHeight: 32, paddingHorizontal: 14 },
+  room: { minHeight: 48, justifyContent: 'center' },
+  said: { paddingHorizontal: spacing.md, borderRadius: radius.lg, backgroundColor: palette.brand },
+  saidText: { fontSize: 13, color: palette.onBrand },
 });

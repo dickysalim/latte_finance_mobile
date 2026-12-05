@@ -30,7 +30,7 @@ type Batch = { calls: (() => void)[]; vt?: Transition };
 const skip = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || doc!.visibilityState !== 'visible';
 
 /** Which tab a path is, or -1 outside the tabs. Same order as the nav bar. */
-const TABS = ['/', '/transactions', '/solms', '/accounts', '/config'];
+const TABS = ['/', '/accounts', '/solms', '/report', '/config'];
 const tabOf = (path: string) => TABS.indexOf(path);
 
 /** Classes on <html> that pick the slide in the CSS below. */

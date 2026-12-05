@@ -7,9 +7,9 @@ type Errors = Record<string, string | undefined>;
 
 /**
  * Saving a form and going back. `check` returns what is wrong by field; `taken` names the field
- * that a refusal belongs to, by the worker's error code.
+ * that a refusal belongs to, by the worker's error code. `stay` keeps the page after saving.
  */
-export function useSubmit(fallback: string, taken: Record<string, string> = {}) {
+export function useSubmit(fallback: string, taken: Record<string, string> = {}, stay = false) {
   const goBack = useGoBack();
   const [errors, setErrors] = useState<Errors>({});
   const [notice, setNotice] = useState<string | null>(null);
@@ -23,7 +23,7 @@ export function useSubmit(fallback: string, taken: Record<string, string> = {}) 
     setBusy(true);
     try {
       await save();
-      goBack();
+      if (!stay) goBack();
     } catch (error) {
       const p = toFormProblem(error);
       const field = taken[p.code];

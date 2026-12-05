@@ -3,6 +3,7 @@ import { Animated, Vibration, type ViewInstance, type ViewStyle } from 'react-na
 
 import { motion } from '@/theme';
 import { nativeDriver } from './nativeDriver';
+import { playSound } from './sound';
 import { cssTransition, web } from './webMotion';
 
 /** How far the card sinks while it is being saved. */
@@ -31,6 +32,8 @@ export function useStamp(confirmed: boolean, saving: boolean) {
     const landed = confirmed && !was.current;
     was.current = confirmed;
     if (!landed) return;
+    // Heard as the stamp comes down.
+    setTimeout(() => playSound('approved'), 90);
     if (!web) {
       drop.setValue(0);
       Animated.timing(drop, { toValue: 1, duration: motion.base, useNativeDriver: nativeDriver }).start();
@@ -46,7 +49,8 @@ export function useStamp(confirmed: boolean, saving: boolean) {
       { duration: motion.slow, easing: 'cubic-bezier(0.5, 0, 0.75, 0)' },
     );
     (card.current as unknown as HTMLElement | null)?.animate?.(
-      [{ transform: 'scale(0.94)' }, { transform: 'scale(1.03)', offset: 0.55 }, { transform: 'scale(1)' }],
+      // From where the card is, so nothing snaps when the blow comes.
+      [{ transform: 'scale(1)' }, { transform: 'scale(0.975)', offset: 0.3 }, { transform: 'scale(1.012)', offset: 0.7 }, { transform: 'scale(1)' }],
       // Begins as the stamp touches the card.
       { duration: motion.slow, delay: motion.slow * 0.7, easing: 'ease-out' },
     );

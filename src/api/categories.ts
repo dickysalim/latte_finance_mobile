@@ -7,8 +7,10 @@ export type CategoryGroup = {
   icon: string;
   /** The circle behind the icon, as #RRGGBB. */
   color: string;
-  /** Each has its own icon; the circle behind it takes the group's colour. */
-  categories: { id: string; name: string; icon: string; is_active: boolean }[];
+  /** A budget is on the group, so it cannot be deleted. */
+  has_budget?: boolean;
+  /** Each has its own icon; the circle behind it takes the group's colour. `used`: a budget, recurring item or loan holds on to it. */
+  categories: { id: string; name: string; icon: string; is_active: boolean; used?: boolean }[];
 };
 
 export const listCategories = () => authedPost<{ groups: CategoryGroup[] }>('/category-list').then((r) => r.groups);

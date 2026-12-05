@@ -16,6 +16,8 @@ export type NewTransaction = Entry & {
   installment_term: number;
   flagged: boolean;
   exclude_from_pnl: boolean;
+  /** Expenses only. Empty: not from a receipt. */
+  receipt_id?: string;
 };
 
 export type NewTransfer = Entry & { from_account_id: string; to_account_id: string };

@@ -16,13 +16,13 @@ export function Screen({
   children,
   align = 'center',
   footer,
-  onEndReached,
+  floating,
 }: {
   children: ReactNode;
   align?: 'center' | 'top';
   footer?: ReactNode;
-  /** Called when the page is scrolled near its end, or is too short to scroll. May be called more than once. */
-  onEndReached?: () => void;
+  /** A round button over the page, at the bottom right. The page can be scrolled clear of it. */
+  floating?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const covered = useWebKeyboardInset();
@@ -35,7 +35,6 @@ export function Screen({
   const [panel, setPanel] = useState(0);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
-  const viewHeight = useRef(0);
   const { height: windowHeight } = useWindowDimensions();
   const makeRoom = useCallback<MakeRoom>(
     (field, panelHeight) => {
@@ -58,18 +57,10 @@ export function Screen({
         <ScrollView
           ref={scroll}
           onScroll={(e) => {
-            const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-            offset.current = contentOffset.y;
-            if (contentOffset.y + layoutMeasurement.height >= contentSize.height - endDistance) onEndReached?.();
-          }}
-          onLayout={(e) => {
-            viewHeight.current = e.nativeEvent.layout.height;
-          }}
-          onContentSizeChange={(_width, height) => {
-            if (viewHeight.current > 0 && height <= viewHeight.current) onEndReached?.();
+            offset.current = e.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={16}
-          contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop, panel > 0 && { paddingBottom: panel + panelGap }]}
+          contentContainerStyle={[styles.scroll, align === 'top' && styles.scrollTop, !!floating && styles.clear, panel > 0 && { paddingBottom: panel + panelGap }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -86,6 +77,13 @@ export function Screen({
             <View style={styles.footerInner}>{footer}</View>
           </View>
         ) : null}
+        {floating && !typing ? (
+          <View pointerEvents="box-none" style={[styles.floating, { bottom: Math.max(0, stickyBottom - insets.bottom) }]}>
+            <View pointerEvents="box-none" style={styles.floatingColumn}>
+              {floating}
+            </View>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -93,9 +91,6 @@ export function Screen({
 
 /** Between a field and the bottom panel it works with. */
 const panelGap = 48;
-
-/** How close to the end of the page counts as reaching it. */
-const endDistance = 120;
 
 /** A group of items with one tight rhythm; use between a heading and its body. */
 export function Stack({ gap = 'md', children }: { gap?: keyof typeof spacing; children: ReactNode }) {
@@ -113,6 +108,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   scrollTop: { justifyContent: 'flex-start' },
+  clear: { paddingBottom: stickyBottom + 70 },
+  floating: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.md },
+  floatingColumn: { width: '100%', maxWidth: maxContentWidth, alignItems: 'flex-end' },
   // Pinned under the scrolling content, so the main button never moves when the form above it grows or shrinks.
   footer: { alignItems: 'center', paddingHorizontal: spacing.md, paddingTop: spacing.md, backgroundColor: palette.background },
   footerInner: { width: '100%', maxWidth: maxContentWidth, gap: spacing.sm },

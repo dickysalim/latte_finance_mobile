@@ -12,5 +12,5 @@ export function useFields<F extends string>(initial: Record<F, string>) {
       setErrors((e) => ({ ...e, [field]: undefined }));
     };
 
-  return { values, errors, setErrors, set };
+  return { values, setValues, errors, setErrors, set };
 }

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { resetCycle } from '@/lib/cycleStore';
-import { ApiError } from '@/api';
+import { accountsChanged, ApiError } from '@/api';
 import HomeScreen from '@/app/(tabs)/index';
 import NewTransactionScreen from '@/app/transaction-new';
 import ConfigScreen from '@/app/(tabs)/config';
@@ -20,8 +20,7 @@ import CategoriesScreen from '@/app/manage/categories';
 import NewCategoryScreen from '@/app/manage/category-new';
 import EditCategoryScreen from '@/app/manage/category-edit';
 import EditGroupScreen from '@/app/manage/group-edit';
-import EditTransactionScreen from '@/app/transaction-edit';
-import TransactionDetailScreen from '@/app/transaction-detail';
+import TransactionScreen from '@/app/transaction-detail';
 import BudgetTransactionsScreen from '@/app/manage/budget-transactions';
 
 const mockReload = jest.fn();
@@ -45,18 +44,23 @@ jest.mock('expo-router', () => ({
   usePathname: () => mockPath,
   useLocalSearchParams: () => mockParams,
   useFocusEffect: () => {},
+  // There is no navigator around a screen drawn on its own.
+  useNavigation: () => ({ dispatch: jest.fn() }),
+  usePreventRemove: () => {},
 }));
 jest.mock('expo-secure-store', () => ({}));
 let mockKeyboard = false;
 jest.mock('@/lib/useKeyboardOpen', () => ({ useKeyboardOpen: () => mockKeyboard }));
 jest.mock('@/api', () => {
   const actual = jest.requireActual('@/api');
-  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn(), solmsHistory: jest.fn(), uploadSolmsPhoto: jest.fn(), confirmProposal: jest.fn() };
+  return { ...actual, listBalanceChanges: jest.fn(), listRecurring: jest.fn(), listLoans: jest.fn(), listCardBills: jest.fn(), listBudgets: jest.fn(), budgetHistory: jest.fn(), listTransactionsBetween: jest.fn(), updateTransaction: jest.fn(), deleteTransaction: jest.fn(), getTransaction: jest.fn(), listMembers: jest.fn(), listTransactions: jest.fn(), createTransaction: jest.fn(), createTransfer: jest.fn(), loadHomeMetric: jest.fn(), saveHomeMetric: jest.fn(), login: jest.fn(), googleLogin: jest.fn(), resendVerification: jest.fn(), signUp: jest.fn(), listAccounts: jest.fn(), createAccount: jest.fn(), updateAccount: jest.fn(), adjustBalance: jest.fn(), deleteAccount: jest.fn(), listCategories: jest.fn(), createGroup: jest.fn(), createCategory: jest.fn(), updateGroup: jest.fn(), updateCategory: jest.fn(), deleteCategory: jest.fn(), deleteGroup: jest.fn(), getSetting: jest.fn(), updateSetting: jest.fn(), updateProfile: jest.fn(), updateHousehold: jest.fn(), changePassword: jest.fn(), deactivateAccount: jest.fn(), askSolms: jest.fn(), solmsHistory: jest.fn(), uploadSolmsPhoto: jest.fn(), confirmProposal: jest.fn(), cancelProposal: jest.fn(), swapProposal: jest.fn() };
 });
 let mockPhoto: string | null = null;
+let mockNight = false;
+jest.mock('@/lib/night', () => ({ isNight: () => mockNight }));
 jest.mock('@/lib/pickPhoto', () => ({ pickPhoto: async () => mockPhoto }));
 
-const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock; solmsHistory: jest.Mock; uploadSolmsPhoto: jest.Mock; confirmProposal: jest.Mock };
+const api = jest.requireMock('@/api') as { listBalanceChanges: jest.Mock; listRecurring: jest.Mock; listLoans: jest.Mock; listCardBills: jest.Mock; listBudgets: jest.Mock; budgetHistory: jest.Mock; listTransactionsBetween: jest.Mock; updateTransaction: jest.Mock; deleteTransaction: jest.Mock; getTransaction: jest.Mock; listMembers: jest.Mock; listTransactions: jest.Mock; createTransaction: jest.Mock; createTransfer: jest.Mock; loadHomeMetric: jest.Mock; saveHomeMetric: jest.Mock; login: jest.Mock; resendVerification: jest.Mock; signUp: jest.Mock; listAccounts: jest.Mock; createAccount: jest.Mock; updateAccount: jest.Mock; adjustBalance: jest.Mock; deleteAccount: jest.Mock; listCategories: jest.Mock; createGroup: jest.Mock; createCategory: jest.Mock; updateGroup: jest.Mock; updateCategory: jest.Mock; deleteCategory: jest.Mock; deleteGroup: jest.Mock; getSetting: jest.Mock; updateSetting: jest.Mock; updateProfile: jest.Mock; updateHousehold: jest.Mock; changePassword: jest.Mock; deactivateAccount: jest.Mock; askSolms: jest.Mock; solmsHistory: jest.Mock; uploadSolmsPhoto: jest.Mock; confirmProposal: jest.Mock; cancelProposal: jest.Mock; swapProposal: jest.Mock };
 
 beforeEach(() => resetCycle());
 
@@ -66,6 +70,12 @@ beforeEach(() => {
   mockParams = {};
   mockKeyboard = false;
   api.loadHomeMetric.mockResolvedValue('net_balance');
+  api.listAccounts.mockResolvedValue([]);
+  api.listRecurring.mockResolvedValue([]);
+  api.listLoans.mockResolvedValue([]);
+  api.listCardBills.mockResolvedValue([]);
+  api.listBudgets.mockResolvedValue([]);
+  api.listTransactionsBetween.mockResolvedValue([]);
   api.listAccounts.mockResolvedValue([]);
   api.listTransactions.mockResolvedValue([]);
   api.listRecurring.mockResolvedValue([]);
@@ -80,15 +90,15 @@ describe('Keyboard', () => {
   it('hides the footer button while the keyboard is up, and keeps the form', async () => {
     mockKeyboard = true;
     await render(<NewAccountScreen />);
-    expect(screen.getByLabelText('Account Name')).toBeTruthy();
+    expect(screen.getByLabelText('Name')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add Account' })).toBeNull();
   });
 
   it('hides the footer button as soon as a field takes focus, before any keyboard event', async () => {
     await render(<NewAccountScreen />);
-    await fireEvent(screen.getByLabelText('Account Name'), 'focus');
+    await fireEvent(screen.getByLabelText('Name'), 'focus');
     expect(screen.queryByRole('button', { name: 'Add Account' })).toBeNull();
-    await fireEvent(screen.getByLabelText('Account Name'), 'blur');
+    await fireEvent(screen.getByLabelText('Name'), 'blur');
     expect(await screen.findByRole('button', { name: 'Add Account' })).toBeTruthy();
   });
 });
@@ -140,8 +150,8 @@ describe('Home', () => {
     expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
     expect(await screen.findByText('▲ +Rp 3.120.000')).toBeTruthy();
     expect(screen.getByText('compared to last month')).toBeTruthy();
-    expect(screen.getByText('Recent Transactions')).toBeTruthy();
-    expect(screen.getByText('No transactions yet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'See all Transactions' })).toBeTruthy();
+    expect(await screen.findByText('No transactions in this cycle.')).toBeTruthy();
   });
 
   it('the eye hides and shows the balance', async () => {
@@ -155,18 +165,31 @@ describe('Home', () => {
 });
 
 describe('Add Transaction', () => {
-  it('is opened by the + on Home, which lists the latest ones', async () => {
+  it('is opened by the + on Home, which lists the cycle by day', async () => {
     mockMe = { name: 'alice', household_owner_name: 'alice' };
-    api.listTransactions.mockResolvedValue([
-      { id: 't1', name: 'Lunch', type: 'expense', amount: 25000, date: '2026-01-15', category_name: 'Food', category_icon: '🍜', group_color: '#FFFFFF', account_name: 'Bank', other_account_name: null },
+    api.listTransactionsBetween.mockResolvedValue([
+      { id: 't1', name: 'Lunch', type: 'expense', amount: 25000, date: '2026-01-15', category_id: 'c1', category_name: 'Meals', category_icon: '🍜', group_id: 'g1', group_name: 'Food', group_icon: '🍽️', group_color: '#FFFFFF', account_name: 'Bank', other_account_name: null, exclude_from_pnl: false },
     ]);
     await render(<HomeScreen />);
-    expect(await screen.findByText('Lunch')).toBeTruthy();
-    expect(screen.getByText('-Rp 25.000')).toBeTruthy();
+    await fireEvent.press(await screen.findByText('Food'));
+    expect(screen.getByText('Lunch')).toBeTruthy();
+    expect(screen.getAllByText('-Rp 25.000').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Lunch' }));
+    expect(mockPush).toHaveBeenCalledWith('/transaction-detail?id=t1');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Transaction' }));
     expect(mockPush).toHaveBeenCalledWith('/transaction-new');
   });
 
+  it('shows what is due, one card a kind, and pays from it', async () => {
+    mockMe = { name: 'alice', household_owner_name: 'alice' };
+    api.getSetting.mockResolvedValue({ cycle_start_day: 1, timezone: 'Asia/Jakarta' });
+    api.listRecurring.mockResolvedValue([{ id: 'r1', name: 'Internet', kind: 'expense', amount: 300000, category_icon: '📶', color: '#FFFFFF', due_date: '2000-01-01', paid: false, state: 'active' }]);
+    await render(<HomeScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Recurrings, 1' }));
+    expect(screen.queryByRole('button', { name: 'CC Bills, 0' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay Internet' }));
+    expect(mockPush).toHaveBeenCalledWith('/manage/pay?kind=recurring&id=r1');
+  });
   it('asks for what is missing before saving, with no category on a transfer', async () => {
     api.listAccounts.mockResolvedValue([account('bank_account', 100)]);
     api.listCategories.mockResolvedValue([]);
@@ -182,6 +205,25 @@ describe('Add Transaction', () => {
     expect(screen.getByText('To Account')).toBeTruthy();
     expect(screen.queryByText('Hide from calculations')).toBeNull();
   });
+
+  it('adds an expense with its category, account and receipt id', async () => {
+    api.listAccounts.mockResolvedValue([{ id: 'a1', name: 'Cash', type: 'bank_account', balance: 100, icon: 'cash', is_active: true }]);
+    api.listCategories.mockResolvedValue([{ id: 'g1', name: 'Daily', icon: '🍜', color: '#888888', type: 'expense', categories: [{ id: 'c1', name: 'Lunch', icon: '🍜' }] }]);
+    api.getSetting.mockResolvedValue({ timezone: 'Asia/Jakarta' });
+    api.createTransaction.mockReset().mockResolvedValue(undefined);
+    await render(<NewTransactionScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Amount (Rp)' }));
+    for (const key of ['5', '000', 'Done']) await fireEvent.press(screen.getByRole('button', { name: key }));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Noodles');
+    await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Daily' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Lunch' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cash' }));
+    await fireEvent.changeText(screen.getByLabelText('Receipt ID'), 'r-7');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(api.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ type: 'expense', amount: 5000, name: 'Noodles', category_id: 'c1', account_id: 'a1', receipt_id: 'r-7' })));
+  });
 });
 
 describe('Home month slider', () => {
@@ -194,13 +236,13 @@ describe('Home month slider', () => {
     api.listBalanceChanges.mockResolvedValue(homeChanges());
     await render(<HomeScreen />);
     expect(await screen.findByText('▲ +Rp 3.120.000')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /^Month / })).toHaveLength(12);
-    expect(selectedMonth()).toBe(11);
+    expect(screen.getAllByRole('button', { name: /^Month / })).toHaveLength(5);
+    expect(selectedMonth()).toBe(4);
     expect(screen.getByText('Rp 48.250.000')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next month' }).props.accessibilityState.disabled).toBe(true);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
-    expect(selectedMonth()).toBe(10);
+    expect(selectedMonth()).toBe(3);
     expect(screen.getByText('Rp 45.130.000')).toBeTruthy();
     expect(screen.getByText('▲ +Rp 2.720.000')).toBeTruthy();
 
@@ -209,12 +251,14 @@ describe('Home month slider', () => {
 
     // The content below follows the picked cycle.
     await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
-    const span = expect.objectContaining({ from: expect.any(String), to: expect.any(String) });
-    await waitFor(() => expect(api.listTransactions).toHaveBeenLastCalledWith(9, span));
-    expect(api.listBudgets).toHaveBeenLastCalledWith(expect.any(String));
-    expect(await screen.findByText('No transactions that month')).toBeTruthy();
+    const day = expect.any(String);
+    await waitFor(() => expect(api.listBudgets).toHaveBeenLastCalledWith(day));
+    await waitFor(() => expect(api.listRecurring).toHaveBeenLastCalledWith(day));
+    expect(api.listTransactionsBetween).toHaveBeenLastCalledWith(day, day);
+    expect(await screen.findByText('No budgets that month')).toBeTruthy();
 
-    await fireEvent.press(screen.getAllByRole('button', { name: /^Month / })[0]);
+    // The chart moves along, as far as a year back.
+    for (let i = 0; i < 12; i++) await fireEvent.press(screen.getByRole('button', { name: 'Previous month' }));
     expect(selectedMonth()).toBe(0);
     expect(screen.getByRole('button', { name: 'Previous month' }).props.accessibilityState.disabled).toBe(true);
   });
@@ -258,44 +302,68 @@ describe('Budget transactions', () => {
   });
 });
 
-describe('Transaction details', () => {
-  it('shows the transaction, with Edit', async () => {
+describe('Transaction page', () => {
+  const lunch = {
+    id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: 'With Bob', amount: 100, category_id: 'c1', category_name: 'Food', group_name: 'Daily', account_id: 'a1',
+    account_name: 'Cash', installment_term: 0, flagged: false, exclude_from_pnl: false, created_via_solms: true, receipt_id: 'r-123', vendor_name: 'Corner Shop', created_by: 'u1',
+  };
+  beforeEach(() => {
     mockParams = { id: 't1' };
     api.listMembers.mockResolvedValue([{ user_id: 'u1', name: 'alice' }]);
-    api.getTransaction.mockResolvedValue(
-      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: 'With Bob', amount: 100, category_name: 'Food', group_name: 'Daily', account_name: 'Cash', created_via_solms: true, receipt_id: 'r-123', vendor_name: 'Corner Shop', created_by: 'u1', installment_term: 0, flagged: false, exclude_from_pnl: false },
-    );
-    await render(<TransactionDetailScreen />);
-    for (const text of ['Lunch', 'With Bob', 'Expense', 'Food', 'Daily', 'Cash', 'Alice', 'Created via Solms', 'Corner Shop', 'Receipt ID', 'r-123']) expect(await screen.findByText(text)).toBeTruthy();
+    api.listAccounts.mockResolvedValue([]);
+    api.listCategories.mockResolvedValue([]);
+    api.getTransaction.mockResolvedValue(lunch);
+    api.updateTransaction.mockReset().mockResolvedValue(undefined);
+    mockBack.mockClear();
+  });
+
+  it('reads like a record, and opens its receipt', async () => {
+    await render(<TransactionScreen />);
+    expect(await screen.findByDisplayValue('Lunch')).toBeTruthy();
+    for (const text of ['Expense', 'Food', 'Daily', 'Cash', 'Alice', 'Created via Solms']) expect(screen.getByText(text)).toBeTruthy();
+    expect(screen.getByDisplayValue('Corner Shop')).toBeTruthy();
+    expect(screen.getByText('-Rp 100')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Undo all' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Open receipt' }));
     expect(mockPush).toHaveBeenCalledWith('/manage/receipt-transactions?id=r-123');
-    await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
-    expect(mockPush).toHaveBeenCalledWith('/transaction-edit?id=t1');
   });
-});
 
-describe('Edit transaction', () => {
-  it('sends only what changed', async () => {
-    mockParams = { id: 't1' };
-    api.listCategories.mockResolvedValue([]);
-    api.getTransaction.mockResolvedValue(
-      { id: 't1', type: 'expense', date: '2026-11-02', name: 'Lunch', description: '', amount: 100, category_id: 'c1', account_id: 'a1', installment_term: 0, flagged: false, exclude_from_pnl: false, receipt_id: '-', vendor_name: '' },
-    );
-    api.updateTransaction.mockResolvedValue(undefined);
-    await render(<EditTransactionScreen />);
+  it('saves only what changed, once Save is pressed', async () => {
+    await render(<TransactionScreen />);
     await fireEvent.changeText(await screen.findByLabelText('Name'), 'Dinner');
-    await fireEvent.changeText(screen.getByLabelText('Vendor (optional)'), 'Corner Shop');
-    await fireEvent.changeText(screen.getByLabelText('Receipt ID (optional)'), 'r-123');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.updateTransaction).toHaveBeenCalledWith('t1', { name: 'Dinner', vendor_name: 'Corner Shop', receipt_id: 'r-123' }));
+    await fireEvent.changeText(screen.getByLabelText('Receipt ID'), 'r-456');
+    await fireEvent.press(screen.getByRole('switch', { name: 'Flagged' }));
+    expect(screen.getAllByTestId('changed')).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: 'Open receipt' })).toBeNull();
+    expect(api.updateTransaction).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(api.updateTransaction).toHaveBeenCalledWith('t1', { name: 'Dinner', receipt_id: 'r-456', flagged: true }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  });
 
-    // Deleting asks again first.
+  it('undoes all, and asks before leaving with changes', async () => {
+    await render(<TransactionScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Dinner');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo all' }));
+    expect(screen.getByDisplayValue('Lunch')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Dinner');
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText('Discard changes?')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Discard' }));
+    expect(mockBack).toHaveBeenCalled();
+    expect(api.updateTransaction).not.toHaveBeenCalled();
+  });
+
+  it('asks again before deleting', async () => {
     api.deleteTransaction.mockResolvedValue(undefined);
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete Transaction' }));
+    await render(<TransactionScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete Transaction' }));
     expect(api.deleteTransaction).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(api.deleteTransaction).toHaveBeenCalledWith('t1'));
-    await waitFor(() => expect(mockDismiss).toHaveBeenCalledWith(2));
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
   });
 });
 
@@ -308,6 +376,9 @@ describe('Config', () => {
     expect(screen.queryByText('anne@example.com')).toBeNull();
     expect(screen.getByText("Alice Smith's household")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Log out' }));
+    expect(screen.getByText('Log out?')).toBeTruthy();
+    expect(mockSignOut).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Log out' }).at(-1)!);
     expect(mockSignOut).toHaveBeenCalled();
   });
 });
@@ -429,7 +500,7 @@ describe('Edit profile and household settings', () => {
     expect(screen.getByRole('button', { name: `Year: ${year}` })).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button', { name: new RegExp(`^1 \\w+ ${year}$`) })[0]!);
     expect(screen.getByText(new RegExp(`^1 \\w+ ${year}$`))).toBeTruthy();
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Prefer not to say my date of birth' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Rather not say my date of birth' }));
     expect(screen.queryByText(new RegExp(`^1 \\w+ ${year}$`))).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
@@ -515,10 +586,11 @@ describe('Password and account', () => {
     mockMe = { has_password: true };
     api.deactivateAccount.mockResolvedValue({});
     await render(<DeleteAccountScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
-    expect(api.deactivateAccount).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Delete my account' })).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Current password'), 'Sturdy-Pass-123');
     await fireEvent.press(screen.getByRole('button', { name: 'Delete my account' }));
+    expect(api.deactivateAccount).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
     await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
   });
 });
@@ -544,7 +616,7 @@ describe('Solms chat', () => {
     api.solmsHistory.mockResolvedValueOnce({ messages: [{ id: 2, from: 'solms', text: 'older one' }], more: false });
     await render(<SolmsChatScreen />);
     expect(await screen.findByText('newer one')).toBeTruthy();
-    expect(screen.queryByText(/I am Solms/)).toBeNull();
+    expect(screen.queryByText(/aku King Sol/)).toBeNull();
     await fireEvent.scroll(screen.getByTestId('thread'), { nativeEvent: { contentOffset: { y: 0 } } });
     expect(await screen.findByText('older one')).toBeTruthy();
     expect(api.solmsHistory).toHaveBeenLastCalledWith(21);
@@ -553,13 +625,11 @@ describe('Solms chat', () => {
   it('sends a message, shows the reply and goes Back', async () => {
     api.askSolms.mockResolvedValue({ reply: 'Good to see you.' });
     await render(<SolmsChatScreen />);
-    expect(screen.queryByRole('header', { name: 'Solms' })).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello there');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(screen.getByText('Hello there')).toBeTruthy();
     expect(await screen.findByText('Good to see you.')).toBeTruthy();
     expect(api.askSolms).toHaveBeenCalledWith('Hello there');
-    expect(screen.getByText('Solms says hello')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
   });
@@ -579,25 +649,67 @@ describe('Solms proposals', () => {
     await render(<SolmsChatScreen />);
     await say('latte 25k');
     await fireEvent.press(await screen.findByRole('button', { name: 'Confirm' }));
-    expect(api.confirmProposal).toHaveBeenCalledWith('p1');
+    expect(api.confirmProposal).toHaveBeenCalledWith('p1', undefined);
     expect(await screen.findByText('CONFIRMED')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
     expect(await screen.findByText('Saved, enjoy your latte')).toBeTruthy();
   });
 
-  it('stamps a card replied to as revised or cancelled', async () => {
+  it('keeps a card through a question, and stamps it revised or cancelled when Solms says so', async () => {
     api.solmsHistory.mockResolvedValue({ messages: [], more: false });
     api.askSolms.mockResolvedValueOnce({ reply: 'Check it', proposals: [card('p1')] });
-    api.askSolms.mockResolvedValueOnce({ reply: 'Changed', proposals: [card('p2')] });
-    api.askSolms.mockResolvedValueOnce({ reply: 'Fine' });
+    api.askSolms.mockResolvedValueOnce({ reply: 'From your bank.' });
+    api.askSolms.mockResolvedValueOnce({ reply: 'Changed', closed: 'revised', proposals: [card('p2')] });
+    api.askSolms.mockResolvedValueOnce({ reply: 'Fine', closed: 'cancelled' });
     await render(<SolmsChatScreen />);
     await say('latte 25k');
     await screen.findByText('Check it');
+    await say('which account?');
+    await screen.findByText('From your bank.');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeTruthy();
     await say('make it 30k');
     expect(await screen.findByText('REVISED')).toBeTruthy();
-    await say('never mind');
+    await say('actually do not record this one');
     expect(await screen.findByText('CANCELLED')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Confirm' })).toBeNull();
+  });
+
+  it('takes a bare yes or no to the waiting card without asking Solms', async () => {
+    api.solmsHistory.mockResolvedValue({ messages: [], more: false });
+    api.askSolms.mockResolvedValue({ reply: 'Check it', proposals: [card('p1')] });
+    api.confirmProposal.mockResolvedValue({ reply: 'Done' });
+    await render(<SolmsChatScreen />);
+    await say('latte 25k');
+    await screen.findByText('Check it');
+    await say('Yes');
+    expect(await screen.findByText('CONFIRMED')).toBeTruthy();
+    expect(api.confirmProposal).toHaveBeenCalledWith('p1', 'Yes');
+    expect(api.askSolms).toHaveBeenCalledTimes(1);
+    api.askSolms.mockResolvedValue({ reply: 'Check again', proposals: [card('p2')] });
+    api.cancelProposal.mockResolvedValue({ reply: 'Nothing saved.' });
+    await say('another latte');
+    await screen.findByText('Check again');
+    await say('never mind');
+    expect(await screen.findByText('CANCELLED')).toBeTruthy();
+    expect(api.cancelProposal).toHaveBeenCalledWith('p2', 'never mind');
+    expect(api.askSolms).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows what the accounts hold, warns near a limit, and turns a transfer around', async () => {
+    api.listAccounts.mockResolvedValue([
+      { id: 'b', name: 'Bank', type: 'bank_account', balance: 400000, is_active: true, icon: 'bank' },
+      { id: 'v', name: 'Visa', type: 'credit_card', balance: -900000, credit_limit: 1000000, is_active: true, icon: 'card' },
+    ]);
+    api.solmsHistory.mockResolvedValue({ messages: [], more: false });
+    const move = { ...card('p1'), kind: 'transfer', type: 'transfer', account: 'Bank', to_account: 'Visa' };
+    api.askSolms.mockResolvedValue({ reply: 'Check it', proposals: [move, { ...card('p2'), kind: 'transaction', account: 'Visa', amount: 200000 }] });
+    api.swapProposal.mockResolvedValue({ ...move, account: 'Visa', to_account: 'Bank' });
+    await render(<SolmsChatScreen />);
+    await say('move it');
+    expect(await screen.findByText('This goes over the limit by Rp 100.000')).toBeTruthy();
+    expect(screen.getByText('Rp 400.000')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Swap accounts' }));
+    expect(api.swapProposal).toHaveBeenCalledWith('p1');
   });
 });
 
@@ -612,19 +724,47 @@ describe('Solms reply', () => {
 });
 
 describe('Solms moods', () => {
-  it('acts out what the message asks for', async () => {
-    api.askSolms.mockResolvedValue({ reply: 'ok' });
+  it('speaks from his box, and the line joins the chat once answered', async () => {
+    api.askSolms.mockResolvedValueOnce({ reply: 'Noted it.', mood: 'happy' }).mockResolvedValueOnce({ reply: 'Again.' });
     await render(<SolmsChatScreen />);
-    for (const [message, caption] of [
-      ['I overspent', 'Solms is panicking'],
-      ['find my receipt', 'Solms is searching documents'],
-      ['remind me tomorrow', 'Solms is taking notes'],
-      ['I bought coffee', 'Solms is writing it into the app'],
-    ]) {
-      await fireEvent.changeText(screen.getByLabelText('Message'), message);
-      await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
-      expect(screen.getByText(caption)).toBeTruthy();
-    }
+    expect(await screen.findByText(/aku King Sol/)).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Noted it.')).toBeTruthy();
+    expect(screen.queryByText(/aku King Sol/)).toBeNull();
+    expect(screen.queryByText('King Sol', { exact: true, includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'More');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    // The earlier line is a bubble now, under his name.
+    expect(await screen.findByText('Again.')).toBeTruthy();
+    expect(screen.getByText('Noted it.')).toBeTruthy();
+    expect(screen.getAllByText('King Sol')).toHaveLength(2);
+  });
+});
+
+describe('Solms speaking', () => {
+  beforeEach(() => api.solmsHistory.mockResolvedValue({ messages: [], more: false }));
+  afterEach(() => (mockNight = false));
+
+  it('shows a figure between ** in bold, without the marks', async () => {
+    api.solmsHistory.mockResolvedValue({ messages: [{ id: 3, from: 'solms', text: 'Sisa **Rp 75.000** saja' }], more: false });
+    await render(<SolmsChatScreen />);
+    const figure = await screen.findByText('Rp 75.000');
+    expect(figure).toHaveStyle({ fontFamily: 'PlusJakartaSans_700Bold' });
+    expect(screen.queryByText(/\*\*/)).toBeNull();
+  });
+
+  it('sleeps when opened at night, and works as usual once a message wakes him', async () => {
+    mockNight = true;
+    api.askSolms.mockResolvedValue({ reply: 'Siap, kucatat.' });
+    await render(<SolmsChatScreen />);
+    expect(screen.getByText('Zzzz... zz...')).toBeTruthy();
+    expect(screen.queryByText(/aku King Sol/)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'Halo');
+    expect(screen.getByText('Zzzz... zz...')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText('Siap, kucatat.')).toBeTruthy();
+    expect(screen.queryByText('Zzzz... zz...')).toBeNull();
   });
 });
 
@@ -663,13 +803,16 @@ describe('Accounts', () => {
     ]);
     await render(<AccountsScreen />);
     expect(await screen.findByText('Main Bank')).toBeTruthy();
-    expect(screen.getByText('Rp 1.500.000')).toBeTruthy();
+    // On its row and as the total of the tab.
+    expect(screen.getAllByText('Rp 1.500.000')).toHaveLength(2);
+    expect(screen.getByText('Total balance')).toBeTruthy();
     expect(screen.queryByText('Card A')).toBeNull();
 
     await fireEvent.press(screen.getByRole('tab', { name: 'Credit Card' }));
     expect(screen.getByText('Card A')).toBeTruthy();
     expect(screen.getByText('Card B')).toBeTruthy();
-    expect(screen.getByText('Rp 1.000.000')).toBeTruthy();
+    expect(screen.getAllByText('Rp 1.000.000')).toHaveLength(2);
+    expect(screen.getByText('Rp 6.000.000 left of Rp 7.000.000')).toBeTruthy();
     expect(screen.getByText('Bill day unknown')).toBeTruthy();
     expect(screen.getByText('Bill day 23')).toBeTruthy();
     expect(screen.queryByText('Main Bank')).toBeNull();
@@ -714,8 +857,8 @@ describe('Add Account', () => {
   it('adds a bank account with an opening balance and goes back', async () => {
     api.createAccount.mockResolvedValue('id-1');
     await render(<NewAccountScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Main Bank');
-    await typeMoney('Initial Balance (Rp)', '1500000');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Main Bank');
+    await typeMoney('Initial balance', '1500000');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Main Bank', type: 'bank_account', opening_balance: 1500000 }));
     expect(mockBack).toHaveBeenCalled();
@@ -723,11 +866,11 @@ describe('Add Account', () => {
 
   it('Account Type is three choices side by side, and the back arrow returns', async () => {
     await render(<NewAccountScreen />);
-    expect(screen.queryByLabelText('Credit limit (Rp)')).toBeNull();
+    expect(screen.queryByLabelText('Credit limit')).toBeNull();
     expect(screen.getByRole('tab', { name: 'Balance' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Saving' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Credit Card' }));
-    expect(screen.getByLabelText('Credit limit (Rp)')).toBeTruthy();
+    expect(screen.getByLabelText('Credit limit')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(mockBack).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
@@ -737,12 +880,12 @@ describe('Add Account', () => {
     mockParams = { type: 'credit_card' };
     api.createAccount.mockResolvedValue('id-2');
     await render(<NewAccountScreen />);
-    expect(screen.queryByLabelText('Initial Balance (Rp)')).toBeNull();
-    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Travel Card');
+    expect(screen.queryByLabelText('Initial balance')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Travel Card');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     expect(await screen.findByText('Enter the card limit')).toBeTruthy();
     expect(api.createAccount).not.toHaveBeenCalled();
-    await typeMoney('Credit limit (Rp)', '10000000');
+    await typeMoney('Credit limit', '10000000');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Travel Card', type: 'credit_card', credit_limit: 10000000, bill_day: 0 }));
   });
@@ -750,11 +893,11 @@ describe('Add Account', () => {
   it('a new card can start with an amount already spent, not carried over from a typed balance', async () => {
     api.createAccount.mockResolvedValue('id-3');
     await render(<NewAccountScreen />);
-    await typeMoney('Initial Balance (Rp)', '5000');
+    await typeMoney('Initial balance', '5000');
     await fireEvent.press(screen.getByRole('tab', { name: 'Credit Card' }));
-    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Travel Card');
-    await typeMoney('Credit limit (Rp)', '10000000');
-    await typeMoney('Initial Amount Spent (Rp)', '250000');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Travel Card');
+    await typeMoney('Credit limit', '10000000');
+    await typeMoney('Amount spent', '250000');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Travel Card', type: 'credit_card', credit_limit: 10000000, bill_day: 0, opening_balance: 250000 }));
   });
@@ -762,7 +905,7 @@ describe('Add Account', () => {
   it('shows the server answer when the name is already used', async () => {
     api.createAccount.mockRejectedValue(new ApiError(409, 'account_name_taken', 'Account name already used'));
     await render(<NewAccountScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Main');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Main');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     expect(await screen.findByText('Account name already used')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
@@ -773,20 +916,20 @@ describe('Money calculator', () => {
   it('shows the formula above the keys and the result in the field, with dot notation', async () => {
     api.createAccount.mockResolvedValue('id-3');
     await render(<NewAccountScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Initial Balance (Rp)' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Initial balance' }));
     for (const name of ['1', '000', '000', 'Plus', '2', '5', '0', 'Decimal comma', '5']) await fireEvent.press(screen.getByRole('button', { name }));
     expect(screen.getByTestId('calculator-formula')).toHaveTextContent('1.000.000 + 250,5');
-    expect(screen.getByText('1.000.250,50', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('Rp 1.000.250,50', { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('button', { name: 'Plus' })).toBeNull();
-    await fireEvent.changeText(screen.getByLabelText('Account Name'), 'Main');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Main');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Account' }));
     await waitFor(() => expect(api.createAccount).toHaveBeenCalledWith({ name: 'Main', type: 'bank_account', opening_balance: 1000250.5 }));
   });
 
   it('cannot finish on a negative amount', async () => {
     await render(<NewAccountScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Initial Balance (Rp)' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Initial balance' }));
     for (const name of ['5', 'Minus', '9']) await fireEvent.press(screen.getByRole('button', { name }));
     expect(screen.getByText('The amount cannot be negative')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' })).toBeDisabled();
@@ -832,33 +975,45 @@ describe('Edit Account', () => {
     expect(mockPush).toHaveBeenCalledWith('/account-edit?id=b1');
   });
 
-  it('saves only what changed, and shows the balance without a field to type in', async () => {
+  it('saves only what changed, and stays on the page', async () => {
     mockParams = { id: 'c1' };
     api.listAccounts.mockResolvedValue([card]);
+    // As the real one does: the lists are told, and read again.
+    api.updateAccount.mockReset().mockImplementation(async () => {
+      api.listAccounts.mockResolvedValue([{ ...card, name: 'Visa', icon: 'wallet' }]);
+      accountsChanged();
+    });
+    mockBack.mockClear();
     await render(<EditAccountScreen />);
-    await fireEvent.changeText(await screen.findByLabelText('Account Name'), 'Visa');
-    await fireEvent.press(screen.getByRole('button', { name: 'Change icon' }));
+    expect(await screen.findByText('Rp 1.000.000')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Visa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Icon' }));
     await fireEvent.changeText(screen.getByLabelText('Search icons'), 'wallet purse');
     expect(screen.queryByRole('radio', { name: 'Cash icon' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Wallet icon' }));
     // Gone once it has slid out.
     await waitFor(() => expect(screen.queryByRole('radio', { name: 'Wallet icon' })).toBeNull());
-    expect(screen.getByText('Rp 1.000.000')).toBeTruthy();
-    expect(screen.queryByLabelText('Amount owed (Rp)')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Changes saved.')).toBeTruthy();
     expect(api.updateAccount).toHaveBeenCalledWith('c1', { name: 'Visa', icon: 'wallet' });
+    expect(mockBack).not.toHaveBeenCalled();
     expect(api.adjustBalance).not.toHaveBeenCalled();
   });
 
-  it('changes nothing when nothing was edited', async () => {
+  it('offers nothing to save until something differs, undoes it, and asks before leaving', async () => {
     mockParams = { id: 'c1' };
     api.listAccounts.mockResolvedValue([card]);
+    mockBack.mockClear();
     await render(<EditAccountScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(mockBack).toHaveBeenCalled());
-    expect(api.updateAccount).not.toHaveBeenCalled();
-    expect(api.adjustBalance).not.toHaveBeenCalled();
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Visa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Visa');
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(mockBack).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Discard' }));
+    expect(mockBack).toHaveBeenCalled();
   });
 });
 
@@ -879,17 +1034,18 @@ describe('Adjust Balance', () => {
   /** A card needs the way of entering picked first. */
   async function typeSpent(keys: string) {
     await fireEvent.press(await screen.findByRole('tab', { name: 'Amount Spent' }));
-    await typeMoney('New amount spent (Rp)', keys);
+    await typeMoney('New amount', keys);
   }
 
   it('a card cannot type an amount before choosing how to enter it, and limit left works backwards from the limit', async () => {
     await render(<AdjustBalanceScreen />);
-    expect(await screen.findByRole('button', { name: 'New amount (Rp)' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'New amount' })).toBeDisabled();
+    expect(screen.getByText('Choose a type above')).toBeTruthy();
     await fireEvent.press(screen.getByRole('tab', { name: 'Limit Left' }));
-    await typeMoney('New limit left (Rp)', '6000000');
+    await typeMoney('New amount', '6000000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     expect(await screen.findByText('Cannot be more than the card limit')).toBeTruthy();
-    await typeMoney('New limit left (Rp)', '3000000');
+    await typeMoney('New amount', '3000000');
     expect(screen.getByText('▲ +Rp 1.000.000')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
@@ -898,7 +1054,7 @@ describe('Adjust Balance', () => {
 
   it('opens from Edit Account', async () => {
     await render(<EditAccountScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Adjust Balance' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Adjust balance' }));
     expect(mockPush).toHaveBeenCalledWith('/account-adjust?id=c1');
   });
 
@@ -918,8 +1074,8 @@ describe('Adjust Balance', () => {
   it('sends a typed name and description with the adjustment', async () => {
     await render(<AdjustBalanceScreen />);
     await typeSpent('1200000');
-    await fireEvent.changeText(screen.getByLabelText('Name (optional)'), ' Late fee ');
-    await fireEvent.changeText(screen.getByLabelText('Description (optional)'), 'Charged by the bank');
+    await fireEvent.changeText(screen.getByLabelText('Name'), ' Late fee ');
+    await fireEvent.changeText(screen.getByLabelText('Description'), 'Charged by the bank');
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { name: 'Late fee', description: 'Charged by the bank', category_id: undefined, exclude_from_pnl: true });
@@ -928,13 +1084,14 @@ describe('Adjust Balance', () => {
   it('offers expense categories when a card owes more, and can count the adjustment', async () => {
     await render(<AdjustBalanceScreen />);
     expect(await screen.findByText('Card A')).toBeTruthy();
-    expect(screen.getByText('Current Amount Spent')).toBeTruthy();
+    expect(screen.getByText('Current amount spent')).toBeTruthy();
     await typeSpent( '1200000');
     expect(screen.getByText('▲ +Rp 200.000')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
-    expect(screen.queryByRole('button', { name: 'salary' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Income' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
     await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Hide from calculations' }));
+    await fireEvent.press(screen.getByRole('switch', { name: 'Hide from calculations' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
     expect(api.adjustBalance).toHaveBeenCalledWith('c1', -200_000, 'Asia/Jakarta', { category_id: 'k1', exclude_from_pnl: false });
@@ -944,6 +1101,7 @@ describe('Adjust Balance', () => {
     await render(<AdjustBalanceScreen />);
     await typeSpent( '1200000');
     await fireEvent.press(screen.getByRole('button', { name: 'Category' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Food' }));
     await fireEvent.press(screen.getByRole('button', { name: 'coffee' }));
     await typeSpent( '500000');
     await fireEvent.press(screen.getByRole('button', { name: 'Save Adjustment' }));
@@ -996,26 +1154,26 @@ describe('Category', () => {
     expect(api.deleteCategory).toHaveBeenCalledWith('c1');
   });
 
-  it('says why a group cannot be deleted', async () => {
-    api.deleteGroup.mockRejectedValue(new ApiError(409, 'group_in_use', 'Move or delete its categories first'));
+  it('says why a group cannot be deleted, without asking to delete it', async () => {
     mockParams = { id: 'g1' };
     await render(<EditGroupScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Delete Group' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
-    expect(api.deleteGroup).toHaveBeenCalledWith('g1');
-    expect(await screen.findByText('Move or delete its categories first')).toBeTruthy();
+    expect(screen.getByText('Cannot delete yet')).toBeTruthy();
+    expect(screen.getByText('Move or delete its categories first')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'OK' }));
+    expect(api.deleteGroup).not.toHaveBeenCalled();
   });
 
   it('saves a group with its new name and color', async () => {
     api.updateGroup.mockResolvedValue(undefined);
     mockParams = { id: 'g1' };
     await render(<EditGroupScreen />);
-    await fireEvent.changeText(await screen.findByLabelText('Group Name'), 'House');
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'House');
     await fireEvent.press(screen.getByRole('button', { name: 'Change Group Icon' }));
     await fireEvent.press(screen.getByRole('tab', { name: 'Color' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Deep Pink color' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
     expect(api.updateGroup).toHaveBeenCalledWith('g1', { name: 'House', icon: '🏠', color: '#F783AC' });
     await waitFor(() => expect(mockBack).toHaveBeenCalled());
   });
@@ -1025,14 +1183,16 @@ describe('Category', () => {
     api.updateCategory.mockRejectedValueOnce(new ApiError(409, 'category_name_taken', 'Category name already used')).mockResolvedValue(undefined);
     mockParams = { id: 'c1' };
     await render(<EditCategoryScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Fees');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
     expect(await screen.findByText('Category name already used')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Category Name'), 'Lease');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Lease');
     await fireEvent.press(screen.getByRole('button', { name: 'Change Category Icon' }));
     await fireEvent.changeText(screen.getByLabelText('Search icons'), 'paw');
     expect(screen.queryByRole('radio', { name: 'Category Icon 🚗' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Category Icon 🐾' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
     expect(api.updateCategory).toHaveBeenLastCalledWith('c1', { name: 'Lease', icon: '🐾', group_id: 'g1' });
   });
 
@@ -1042,16 +1202,16 @@ describe('Category', () => {
     api.createCategory.mockRejectedValueOnce(new ApiError(409, 'name_taken', 'Category name already used')).mockResolvedValue('c9');
     mockParams = { type: 'expense' };
     await render(<NewCategoryScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Category Name'), 'Rent');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Rent');
     await fireEvent.press(screen.getByRole('button', { name: 'Group' }));
     await fireEvent.changeText(screen.getByLabelText('Search groups'), 'zzz');
     expect(screen.getByText('No groups found')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: '+ New group' }));
-    await fireEvent.changeText(screen.getByLabelText('New Group Name'), 'Garden');
+    await fireEvent.changeText(screen.getByLabelText('Group name'), 'Garden');
     await fireEvent.press(screen.getByRole('button', { name: 'Add Category' }));
     expect(await screen.findByText('Category name already used')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Category Name'), 'Plants');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Plants');
     await fireEvent.press(screen.getByRole('button', { name: 'Change Category Icon' }));
     await fireEvent.changeText(screen.getByLabelText('Search icons'), 'paw');
     expect(screen.queryByRole('radio', { name: 'Category Icon 🚗' })).toBeNull();

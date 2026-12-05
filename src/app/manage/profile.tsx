@@ -3,13 +3,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { updateProfile, type Gender, type Me, type ProfileInput } from '@/api';
 import { useAuth } from '@/auth/provider';
-import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChoicePills } from '@/components/choice-pills';
 import { DatePicker } from '@/components/date-picker';
 import { Notice } from '@/components/notice';
-import { PanelHeader } from '@/components/panel-header';
+import { PageHeader } from '@/components/page-header';
 import { Screen } from '@/components/screen';
 import { SelectBox } from '@/components/select-box';
 import { TextField } from '@/components/text-field';
@@ -18,14 +17,14 @@ import { displayName } from '@/lib/displayName';
 import { toFormProblem } from '@/lib/errors';
 import { clean, cleanName, limits, typedName, typedUsername, validation, type FieldErrors } from '@/lib/validation';
 import { spacing } from '@/theme';
-import { useGoBack } from '@/lib/useGoBack';
+import { useLeaveGuard } from '@/lib/useLeaveGuard';
 
 type Field = 'name' | 'username' | 'date_of_birth';
 
 const GENDERS: readonly { value: Gender; label: string }[] = [
   { value: 'male', label: 'Male' },
   { value: 'female', label: 'Female' },
-  { value: 'prefer_not_to_say', label: 'Prefer not to say' },
+  { value: 'prefer_not_to_say', label: 'Rather not' },
 ];
 
 /** My Profile (story 19): your name, username, gender and date of birth. */
@@ -36,7 +35,6 @@ export default function ProfileScreen() {
 }
 
 function ProfileForm({ me }: { me: Me }) {
-  const goBack = useGoBack();
   const { reload } = useAuth();
   const [values, setValues] = useState({ name: displayName(me.name), username: me.username ?? '', date_of_birth: me.date_of_birth ?? '' });
   const [gender, setGender] = useState<Gender | null>(me.gender);
@@ -45,6 +43,13 @@ function ProfileForm({ me }: { me: Me }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const dirty =
+    cleanName(values.name) !== cleanName(displayName(me.name)) ||
+    clean(values.username) !== (me.username ?? '') ||
+    values.date_of_birth !== (me.date_of_birth ?? '') ||
+    gender !== me.gender ||
+    declined !== me.date_of_birth_declined;
+  const leave = useLeaveGuard(dirty);
 
   const set = (field: Field, filter: (text: string) => string = (t) => t) => (text: string) => {
     setValues((v) => ({ ...v, [field]: filter(text) }));
@@ -71,7 +76,8 @@ function ProfileForm({ me }: { me: Me }) {
     try {
       await updateProfile(input);
       await reload();
-      goBack();
+      leave.done();
+      leave.back();
     } catch (error) {
       const p = toFormProblem(error);
       if (p.code === 'username_taken') setErrors({ username: p.message });
@@ -88,11 +94,11 @@ function ProfileForm({ me }: { me: Me }) {
       footer={
         <>
           {notice ? <Notice tone="error">{notice}</Notice> : null}
-          <Button title="Save" loading={busy} onPress={() => void onSubmit()} />
+          <Button title="Save" loading={busy} disabled={!dirty} onPress={() => void onSubmit()} />
         </>
       }
     >
-      <PanelHeader title="My Profile" left={<BackButton />} />
+      <PageHeader title="My Profile" onBack={leave.back} />
       <TextField
         label="Name"
         value={values.name}
@@ -137,8 +143,8 @@ function ProfileForm({ me }: { me: Me }) {
           />
         ) : null}
         <Checkbox
-          label="Prefer not to say"
-          accessibilityLabel="Prefer not to say my date of birth"
+          label="Rather not say"
+          accessibilityLabel="Rather not say my date of birth"
           checked={declined}
           onToggle={() => {
             setDeclined((d) => !d);
@@ -148,6 +154,7 @@ function ProfileForm({ me }: { me: Me }) {
           }}
         />
       </View>
+      {leave.sheet}
     </Screen>
   );
 }

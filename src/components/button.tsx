@@ -7,6 +7,7 @@ import { ThemedText } from './themed-text';
 const variants = {
   primary: { background: palette.primary, pressed: palette.primaryPressed, text: palette.onPrimary, border: palette.primary },
   secondary: { background: palette.surface, pressed: palette.surfacePressed, text: palette.textHeading, border: palette.borderStrong },
+  danger: { background: palette.error, pressed: palette.errorBorder, text: palette.onPrimary, border: palette.error },
   outline: { background: 'transparent', pressed: palette.surfacePressed, text: palette.primary, border: palette.primary },
   ghost: { background: 'transparent', pressed: palette.surfacePressed, text: palette.textMuted, border: 'transparent' },
 } as const;

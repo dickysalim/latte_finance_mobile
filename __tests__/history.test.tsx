@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { resetCycle } from '@/lib/cycleStore';
 import type { Transaction } from '@/api';
-import TransactionsScreen from '@/app/(tabs)/transactions';
+import TransactionsScreen from '@/app/transactions';
 import TransactionFiltersScreen from '@/app/transaction-filters';
 import { applyFilters, breakdown, NO_FILTERS, totals } from '@/lib/history';
 import { resetHistory } from '@/lib/historyStore';

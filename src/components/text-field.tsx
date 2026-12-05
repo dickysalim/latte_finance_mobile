@@ -26,6 +26,7 @@ export function TextField({ label, error, hint, counter, secureTextEntry, onFocu
         style={[
           styles.box,
           input.multiline && styles.boxMultiline,
+          input.editable === false && styles.boxFixed,
           focused && styles.boxFocused,
           !!error && styles.boxError,
         ]}
@@ -45,7 +46,7 @@ export function TextField({ label, error, hint, counter, secureTextEntry, onFocu
             reportFocus(false);
             onBlur?.(e);
           }}
-          style={[styles.input, input.multiline && styles.inputMultiline]}
+          style={[styles.input, input.multiline && styles.inputMultiline, input.editable === false && styles.inputFixed]}
           {...input}
         />
         {isPassword ? (
@@ -86,6 +87,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   boxFocused: { borderColor: palette.primary },
+  boxFixed: { backgroundColor: palette.surfacePressed, borderColor: palette.border },
+  inputFixed: { color: palette.textHint },
   boxError: { borderColor: palette.errorBorder },
   input: {
     flex: 1,

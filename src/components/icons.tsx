@@ -1,5 +1,5 @@
 import type { ColorValue } from 'react-native';
-import Svg, { Circle, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 type IconProps = { color: ColorValue; size?: number };
 
@@ -87,23 +87,19 @@ export function ReceiptIcon({ color, size = 24 }: IconProps) {
 }
 
 export function GearIcon({ color, size = 24 }: IconProps) {
-  const ticks = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Circle cx="12" cy="12" r="3" stroke={color} {...base} />
-      <Circle cx="12" cy="12" r="6.8" stroke={color} {...base} />
-      {ticks.map((a) => (
-        <Line
-          key={a}
-          x1={12 + Math.cos(a) * 6.8}
-          y1={12 + Math.sin(a) * 6.8}
-          x2={12 + Math.cos(a) * 9.4}
-          y2={12 + Math.sin(a) * 9.4}
-          stroke={color}
-          {...base}
-          strokeWidth={2.6}
-        />
-      ))}
+      <Path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
+/** A bar chart, for Report. */
+export function ReportIcon({ color, size = 24 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 4v14a2 2 0 0 0 2 2h14M8.5 15.5v-4M13 15.5v-8M17.5 15.5v-6" stroke={color} {...base} />
     </Svg>
   );
 }
@@ -121,6 +117,15 @@ export function ChevronIcon({ color, size = 20, direction }: IconProps & { direc
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path d={direction === 'left' ? 'M15 5 8 12l7 7' : direction === 'down' ? 'M5 9l7 7 7-7' : 'M9 5l7 7-7 7'} stroke={color} {...base} />
+    </Svg>
+  );
+}
+
+export function SoundIcon({ color, size = 20, off = false }: IconProps & { off?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 9.5h3.5L13 5v14l-5.5-4.5H4Z" stroke={color} {...base} />
+      <Path d={off ? 'M16.5 9.5l5 5M21.5 9.5l-5 5' : 'M16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11'} stroke={color} {...base} />
     </Svg>
   );
 }

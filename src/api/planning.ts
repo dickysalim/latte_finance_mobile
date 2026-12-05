@@ -25,6 +25,9 @@ export type Recurring = Target & {
   state: 'active' | 'upcoming' | 'ended';
   /** Active, unpaid and past its due date. */
   overdue: boolean;
+  /** How often it was paid or received here, and on average how much (whole rupiah). */
+  payment_count?: number;
+  average_amount?: number | null;
 };
 
 export type RecurringInput = Pick<Recurring, 'name' | 'description' | 'recurring_day' | 'amount' | 'category_id' | 'account_id' | 'auto_settle' | 'start_date' | 'end_date'>;
@@ -47,6 +50,8 @@ export type Loan = Target & {
   paid_amount: number;
   /** The oldest unpaid term's due date. */
   due_date: string;
+  /** The payment day within the cycle asked about. */
+  cycle_due: string;
   /** A payment is dated in this cycle. */
   paid: boolean;
   terms_missed: number;
@@ -70,6 +75,8 @@ export type CardBill = {
   paid: number;
   remaining: number;
   settled: boolean;
+  /** The account that last paid a bill of this card. */
+  last_paid_from?: string | null;
 };
 
 export type CardBillInput = Pick<CardBill, 'account_id' | 'date' | 'amount' | 'minimum_payment'>;
@@ -171,13 +178,15 @@ async function pay(path: string, body: Record<string, unknown>): Promise<void> {
   accountsChanged();
 }
 
-export const listRecurring = () => authedPost<{ recurring: Recurring[] }>('/recurring-list').then((r) => r.recurring);
+/** With `date`, `paid`, `due_date` and `state` are those of the cycle holding it. */
+export const listRecurring = (date?: string) => authedPost<{ recurring: Recurring[] }>('/recurring-list', date ? { date } : undefined).then((r) => r.recurring);
 export const createRecurring = (input: RecurringInput) => change('/recurring-create', input);
 export const updateRecurring = (id: string, input: RecurringInput) => change('/recurring-update', { id, ...input });
 export const deleteRecurring = (id: string) => change('/recurring-delete', { id });
 export const payRecurring = (id: string, input: { amount: number; date: string; account_id: string }) => pay('/recurring-pay', { id, ...input });
 
-export const listLoans = () => authedPost<{ loans: Loan[] }>('/loan-list').then((r) => r.loans);
+/** With `date`, `paid` and `cycle_due` are those of the cycle holding it. */
+export const listLoans = (date?: string) => authedPost<{ loans: Loan[] }>('/loan-list', date ? { date } : undefined).then((r) => r.loans);
 export const createLoan = (input: LoanInput) => change('/loan-create', input);
 export const updateLoan = (id: string, input: LoanInput) => change('/loan-update', { id, ...input });
 export const deleteLoan = (id: string) => change('/loan-delete', { id });

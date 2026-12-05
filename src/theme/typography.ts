@@ -7,6 +7,7 @@ export const fontFamily = {
   body: 'PlusJakartaSans_400Regular',
   bodyMedium: 'PlusJakartaSans_500Medium',
   bodySemiBold: 'PlusJakartaSans_600SemiBold',
+  bodyBold: 'PlusJakartaSans_700Bold',
   headingSemiBold: 'Outfit_600SemiBold',
   headingBold: 'Outfit_700Bold',
 } as const;

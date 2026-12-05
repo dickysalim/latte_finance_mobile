@@ -1,27 +1,28 @@
-import { useLocalSearchParams, type Href } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { deleteGroup, updateGroup, type CategoryGroup } from '@/api';
-import { BackButton } from '@/components/back-button';
-import { Button } from '@/components/button';
+import { CategoryRows } from '@/components/category-rows';
 import { DeleteLink } from '@/components/delete-link';
 import { EmojiPicker } from '@/components/emoji-picker';
-import { GroupIcon } from '@/components/group-icon';
-import { ChevronIcon } from '@/components/icons';
-import { Notice } from '@/components/notice';
-import { PanelHeader } from '@/components/panel-header';
+import { LineCard, TypedLine } from '@/components/form/lines';
+import { PageHeader } from '@/components/page-header';
+import { FormFooter } from '@/components/plans/form-footer';
 import { Screen } from '@/components/screen';
-import { TextField } from '@/components/text-field';
+import { SkeletonRows, StateCard } from '@/components/state-card';
 import { ThemedText } from '@/components/themed-text';
-import { toFormProblem } from '@/lib/errors';
+import { useSpot } from '@/lib/spot';
 import { useCategories } from '@/lib/useCategories';
+import { useDraft } from '@/lib/useDraft';
 import { useGoBack } from '@/lib/useGoBack';
-import { floatingRow, palette, spacing } from '@/theme';
-import { useRouter } from '@/lib/useRouter';
+import { useLeaveGuard } from '@/lib/useLeaveGuard';
+import { useSubmit } from '@/lib/useSubmit';
+import { floatingRow, radius } from '@/theme';
 
-/** Edit Group (story 18): its name, icon and circle colour, which its categories share. Its categories open from here too. */
+/** Edit Group (story 18): its name, icon and circle colour, which its categories share. Its categories open from here, and are added. */
 export default function EditGroupScreen() {
+  const goBack = useGoBack();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { groups, failed } = useCategories();
   const found = groups?.find((g) => g.id === id);
@@ -33,106 +34,63 @@ export default function EditGroupScreen() {
   if (!group) {
     return (
       <Screen align="top">
-        <PanelHeader title="Edit Group" left={<BackButton />} />
-        {failed || groups ? <Notice tone="error">Could not load this group. Please go back and try again.</Notice> : <ActivityIndicator color={palette.brand} />}
+        <PageHeader title="Edit Group" onBack={goBack} />
+        {failed || groups ? <StateCard title="Could not load this group" text="Go back and try again." /> : <SkeletonRows />}
       </Screen>
     );
   }
-  return <GroupForm group={group} />;
+  return <Form group={group} />;
 }
 
-function GroupForm({ group }: { group: CategoryGroup }) {
-  const goBack = useGoBack();
-  const router = useRouter();
-  const [name, setName] = useState(group.name);
-  const [icon, setIcon] = useState(group.icon);
-  const [color, setColor] = useState(group.color);
-  const [error, setError] = useState<string>();
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+function Form({ group }: { group: CategoryGroup }) {
+  const lit = useSpot();
+  const { draft, set, changed, dirty, reset } = useDraft({ name: group.name, icon: group.icon, color: group.color });
+  const leave = useLeaveGuard(dirty);
+  const { errors, notice, busy, submit, clear } = useSubmit('Could not save the group. Please try again.', { group_name_taken: 'name' });
 
-  async function save() {
-    const trimmed = name.trim();
-    setError(trimmed ? undefined : 'Enter a name');
-    setNotice(null);
-    if (!trimmed) return;
-    setBusy(true);
-    try {
-      await updateGroup(group.id, { name: trimmed, icon, color });
-      goBack();
-    } catch (e) {
-      const p = toFormProblem(e);
-      if (p.message === 'Group name already used') setError(p.message);
-      else if (p.fields.name) setError(p.fields.name);
-      else setNotice(p.message ?? 'Could not save the group. Please try again.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const save = () =>
+    submit({ name: draft.name.trim() ? undefined : 'Enter a name' }, async () => {
+      await updateGroup(group.id, { name: draft.name.trim(), icon: draft.icon, color: draft.color });
+      leave.done();
+    });
+  const refusal = group.categories.length > 0 ? 'Move or delete its categories first' : group.has_budget ? 'This group has a budget, delete the budget first' : undefined;
 
   return (
-    <Screen
-      align="top"
-      footer={
-        <>
-          {notice ? <Notice tone="error">{notice}</Notice> : null}
-          <Button title="Save" loading={busy} onPress={() => void save()} />
-        </>
-      }
-    >
-      <PanelHeader title="Edit Group" left={<BackButton />} />
-      <EmojiPicker label="Group Icon" value={icon} color={color} onChange={setIcon} onColor={setColor} />
-      <TextField
-        label="Group Name"
-        value={name}
-        onChangeText={(text) => {
-          setName(text);
-          setError(undefined);
-        }}
-        error={error}
-        maxLength={60}
-        counter
-        autoCapitalize="words"
-      />
-      <View style={styles.field}>
-        <ThemedText variant="label">Categories</ThemedText>
-        {group.categories.length === 0 ? (
-          <ThemedText variant="caption">No categories yet</ThemedText>
-        ) : (
-          <View style={styles.card}>
-            {group.categories.map((c, i) => (
-              <Pressable
-                key={c.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Edit category ${c.name}`}
-                onPress={() => router.push(`/manage/category-edit?id=${c.id}` as Href)}
-                style={[styles.row, i > 0 && styles.rowLine]}
-              >
-                {/* The colour being picked, so it shows before saving. */}
-                <GroupIcon icon={c.icon} color={color} size={32} />
-                <ThemedText style={styles.name}>{c.name}</ThemedText>
-                <ChevronIcon color={palette.textMuted} direction="right" />
-              </Pressable>
-            ))}
+    <Screen align="top" footer={<FormFooter dirty={dirty} busy={busy} notice={notice} onSave={() => void save()} />}>
+      <PageHeader title="Edit Group" onBack={leave.back} undo={dirty ? { title: 'Undo', onPress: reset } : null} />
+      <View style={styles.form}>
+        <EmojiPicker label="Group Icon" value={draft.icon} color={draft.color} onChange={set('icon')} onColor={set('color')} />
+        <LineCard>
+          <TypedLine key="name" label="Name" value={draft.name} onChangeText={clear('name', set('name'))} error={errors.name} changed={changed('name')} maxLength={60} placeholder="Group name" autoCapitalize="words" />
+        </LineCard>
+        <ThemedText variant="label">{`Categories · ${group.categories.length}`}</ThemedText>
+        <View style={styles.card}>
+          <View style={styles.clip}>
+            {/* The colour being picked, so it shows before saving. */}
+            <CategoryRows group={group} color={draft.color} lit={lit} />
           </View>
-        )}
+        </View>
+        <DeleteLink
+          strong
+          label="Delete Group"
+          refusal={refusal}
+          title={`Delete ${group.name}?`}
+          message="It leaves your groups. A group can only be deleted once it has no categories. This cannot be undone."
+          fallback="Could not delete the group. Please try again."
+          onDelete={async () => {
+            await deleteGroup(group.id);
+            leave.done();
+          }}
+          onDone={leave.back}
+        />
       </View>
-      <DeleteLink
-        label="Delete Group"
-        title={`Delete ${group.name}?`}
-        message="It leaves your groups. A group can only be deleted once it has no categories. This cannot be undone."
-        fallback="Could not delete the group. Please try again."
-        onDelete={() => deleteGroup(group.id)}
-        onDone={goBack}
-      />
+      {leave.sheet}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { gap: spacing.xs },
-  card: { ...floatingRow, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md },
-  rowLine: { borderTopWidth: 1, borderTopColor: palette.appBorder },
-  name: { flex: 1 },
+  form: { gap: 12 },
+  card: { ...floatingRow, borderRadius: radius.card },
+  clip: { borderRadius: radius.card, overflow: 'hidden' },
 });

@@ -5,30 +5,25 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTyping } from '@/lib/useTyping';
 import { maxContentWidth, palette, spacing, stickyBottom } from '@/theme';
 import { TAB_BAR_ROOM } from './floating-tab-bar';
-import { HERO_TOP } from './hero-backdrop';
 import { StatusBarFill } from './status-bar-fill';
 
-/** The tab bar with the raised Solms circle. */
-const BAR_HEIGHT = 80;
+const BAR_HEIGHT = 66;
+const SIDE = 18;
 
 /**
- * Page frame of the signed-in app: white background, one column, scrolls.
- * `hero` is a full-width block pinned to the top edge (it handles the status bar itself).
+ * Page frame of the signed-in app: light grey background, one column, scrolls.
  */
-export function AppScreen({ children, hero, floating }: { children: ReactNode; hero?: ReactNode; floating?: ReactNode }) {
+export function AppScreen({ children, floating }: { children: ReactNode; floating?: ReactNode }) {
   const insets = useSafeAreaInsets();
   const typing = useTyping();
   return (
-    <SafeAreaView edges={hero ? [] : ['top']} style={styles.safe}>
+    <SafeAreaView edges={['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {hero}
-        <View style={[styles.content, hero ? styles.contentBelowHero : null]}>
-          {children}
-        </View>
+        <View style={styles.content}>{children}</View>
         {/* With a floating button, the last row must scroll up past it too. */}
         <View style={[styles.tabBarRoom, floating ? styles.floatingRoom : null]} />
       </ScrollView>
-      {hero ? <StatusBarFill color={HERO_TOP} /> : null}
+      <StatusBarFill color={palette.appBackground} />
       {/* Stays put above the tab bar while the page scrolls, on the right of the content column. Leaves with it while typing. */}
       {floating && !typing ? (
         <View pointerEvents="box-none" style={[styles.floating, { bottom: Math.max(insets.bottom, stickyBottom) + BAR_HEIGHT + spacing.md }]}>
@@ -44,10 +39,9 @@ export function AppScreen({ children, hero, floating }: { children: ReactNode; h
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.appBackground },
   scroll: { flexGrow: 1, alignItems: 'center' },
-  content: { width: '100%', maxWidth: maxContentWidth, gap: spacing.lg, paddingHorizontal: spacing.md, paddingTop: spacing.lg },
-  contentBelowHero: { paddingTop: spacing.lg },
+  content: { width: '100%', maxWidth: maxContentWidth, gap: spacing.lg, paddingHorizontal: SIDE, paddingTop: spacing.md },
   tabBarRoom: { height: TAB_BAR_ROOM },
   floatingRoom: { height: TAB_BAR_ROOM + 76 },
-  floating: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: spacing.md },
+  floating: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: SIDE },
   floatingColumn: { width: '100%', maxWidth: maxContentWidth, alignItems: 'flex-end' },
 });

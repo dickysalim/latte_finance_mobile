@@ -58,7 +58,8 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
         title: income ? 'Receive Recurrings' : 'Pay Recurrings',
         name: item.name,
         note: `Due ${longDate(item.due_date)}`,
-        amount: item.amount,
+        // A varying one starts from what it usually comes to, ready to be changed.
+        amount: item.amount || item.average_amount || 0,
         today,
         income,
         from: { label: income ? 'Receive into' : 'Pay from', accounts, initial: item.account_id },
@@ -109,7 +110,13 @@ async function load(kind: string | undefined, id: string | undefined): Promise<D
         note: `Statement ${longDate(item.date)}, remaining ${formatRupiah(item.remaining)}`,
         amount: item.remaining,
         today,
-        from: { label: 'Pay from', accounts: accounts.filter((a) => a.id !== item.account_id && a.type !== 'credit_card'), initial: null, cards: false },
+        from: {
+          label: 'Pay from',
+          accounts: accounts.filter((a) => a.id !== item.account_id && a.type !== 'credit_card'),
+          // The account that paid this card last, else the first bank account.
+          initial: item.last_paid_from ?? accounts.find((a) => a.type === 'bank_account')?.id ?? null,
+          cards: false,
+        },
         pay: ({ amount, date, from_account_id }) => payCardBill(item.id, { amount, date, from_account_id }),
       };
     }

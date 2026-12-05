@@ -7,7 +7,7 @@ import { floatingRow, palette, spacing } from '@/theme';
 import { GroupIcon } from './group-icon';
 import { PickerModal } from './picker-modal';
 import { SearchBar } from './search-bar';
-import { SelectBox } from './select-box';
+import { PickLine } from './form/lines';
 import { ThemedText } from './themed-text';
 
 /** The choice in the list that makes a group on the way. */
@@ -20,10 +20,11 @@ type Props = {
   error?: string;
   /** Offers "+ New group" at the top of the list. */
   allowNew?: boolean;
+  changed?: boolean;
 };
 
 /** The group a category is in, picked from a full screen. */
-export function GroupSelect({ groups, value, onChange, error, allowNew = false }: Props) {
+export function GroupSelect({ groups, value, onChange, error, allowNew = false, changed }: Props) {
   const [open, setOpen] = useState(false);
   const chosen = groups.find((g) => g.id === value);
   const [query, setQuery] = useState('');
@@ -39,16 +40,24 @@ export function GroupSelect({ groups, value, onChange, error, allowNew = false }
   };
   return (
     <>
-      <SelectBox
+      <PickLine
         label="Group"
-        text={value === NEW_GROUP ? 'New group' : (chosen?.name ?? 'Choose a group')}
-        icon={chosen ? <GroupIcon icon={chosen.icon} color={chosen.color} size={32} /> : undefined}
+        value={value === NEW_GROUP ? 'New group' : (chosen?.name ?? 'Choose a group')}
+        empty={!chosen && value !== NEW_GROUP}
         error={error}
+        changed={changed}
         onPress={() => {
           setQuery('');
           setOpen(true);
         }}
-      />
+      >
+        {chosen ? (
+          <View style={styles.picked}>
+            <GroupIcon icon={chosen.icon} color={chosen.color} size={28} />
+            <ThemedText>{chosen.name}</ThemedText>
+          </View>
+        ) : undefined}
+      </PickLine>
       <PickerModal
         open={open}
         title="Choose Group"
@@ -81,6 +90,7 @@ function Choice({ label, icon, line, selected, onPress }: { label: string; icon?
 }
 
 const styles = StyleSheet.create({
+  picked: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   list: { ...floatingRow, overflow: 'hidden', marginHorizontal: spacing.sm, marginTop: spacing.xs },
   choice: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.md },
   choiceLine: { borderTopWidth: 1, borderTopColor: palette.appBorder },

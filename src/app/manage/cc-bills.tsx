@@ -2,14 +2,17 @@ import { type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { getSetting, listCardBills } from '@/api';
-import { BillCard } from '@/components/bill-card';
+import { getSetting, listCardBills, type CardBill } from '@/api';
 import { ListPage } from '@/components/list-page';
 import { MonthSlider, recentMonths } from '@/components/month-slider';
+import { BILL_SETTLE, BillCard, pastDue } from '@/components/plans/bill-card';
+import { Moving } from '@/components/plans/moving';
+import { TotalsCard } from '@/components/plans/totals-card';
 import { ThemedText } from '@/components/themed-text';
 import { cycleMonth, cycleShift, daysOn, fromIso, longDate, monthsOn } from '@/lib/calendar';
 import { cycleKey, keyMonth, pickCycle, usePickedCycle } from '@/lib/cycleStore';
 import { householdToday } from '@/lib/dates';
+import { formatRupiah, roundMoney } from '@/lib/money';
 import { billDueDate } from '@/lib/settlement';
 import { spacing } from '@/theme';
 import { useRouter } from '@/lib/useRouter';
@@ -33,6 +36,21 @@ function range(month: string, startDay: number) {
   return `Due ${longDate(start)} to ${longDate(daysOn(monthsOn(start, 1, startDay), -1))}`;
 }
 
+function totals(bills: CardBill[], today: string) {
+  const open = bills.filter((b) => !b.settled);
+  const sum = (of: (b: CardBill) => number) => formatRupiah(roundMoney(open.reduce((total, b) => total + of(b), 0)));
+  const late = open.filter((b) => pastDue(b, today)).length;
+  return (
+    <TotalsCard
+      totals={[
+        { label: 'Still to pay', value: sum((b) => b.remaining) },
+        { label: 'Minimum still due', value: sum((b) => Math.max(0, b.minimum_payment - b.paid)) },
+      ]}
+      warning={late > 0 && `${late} past due`}
+    />
+  );
+}
+
 /** Credit Card Bills (stories 28, 29): each statement, what is paid and what remains. */
 export default function CardBillsScreen() {
   const router = useRouter();
@@ -46,7 +64,8 @@ export default function CardBillsScreen() {
     const first = [...used, monthsOn(current, -MONTHS_BACK, 1)].sort()[0]!;
     const last = [...used, current].sort().at(-1)!;
     setCycles({ startDay, today, current, first, last });
-    return bills;
+    // By due date; the settled ones move below them.
+    return [...bills].sort((a, b) => billDueDate(a).localeCompare(billDueDate(b)) || a.account_name.localeCompare(b.account_name));
   };
 
   const month = cycles ? (picked ?? cycles.current) : '';
@@ -71,12 +90,25 @@ export default function CardBillsScreen() {
         ),
         holds: (b) => !!cycles && cycleMonth(billDueDate(b), cycles.startDay) === month,
         empty: 'No bills due in this cycle.',
+        at: month,
       }}
+      totals={(bills) => totals(bills, cycles?.today ?? '')}
+      settle={BILL_SETTLE}
       empty="No bills yet. Enter the statement of a credit card each month."
-      problem="Could not load the bills. Please try again."
+      problem="Could not load the bills"
     >
-      {(bills) =>
-        bills.map((b) => <BillCard key={b.id} item={b} today={cycles?.today ?? ''} />)
+      {(bills, settled) =>
+        bills.map((b) => (
+          <Moving key={b.id}>
+            <BillCard
+              item={b}
+              today={cycles?.today ?? ''}
+              settled={settled(b)}
+              onOpen={() => router.push(`/manage/cc-bill-form?id=${b.id}` as Href)}
+              onPay={() => router.push(`/manage/pay?kind=bill&id=${b.id}` as Href)}
+            />
+          </Moving>
+        ))
       }
     </ListPage>
   );

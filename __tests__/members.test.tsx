@@ -12,6 +12,7 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useRouter: () => ({ push: jest.fn(), back: mockBack, replace: jest.fn(), dismissTo: mockDismissTo, canGoBack: () => true }),
+  usePathname: () => '/',
 }));
 jest.mock('expo-secure-store', () => ({}));
 jest.mock('@/auth/provider', () => ({ useAuth: () => ({ me: mockMe, reload: mockReload }) }));
@@ -59,7 +60,7 @@ describe('Household Member', () => {
     await fireEvent.press(await screen.findByText('Invites'));
     await fireEvent.press(screen.getByRole('button', { name: 'Resend invite to carol@example.com' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Resend' }));
-    expect(await screen.findByText('Invite sent again to carol@example.com.')).toBeTruthy();
+    expect(await screen.findByText('Sent again just now')).toBeTruthy();
     expect(api.resendInvite).toHaveBeenCalledWith('i1');
   });
 

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { FIRST_YEAR, fromIso, monthGrid, MONTHS, toIso } from '@/lib/calendar';
 import { palette, radius, spacing } from '@/theme';
+import { Button } from './button';
 import { ChevronIcon } from './icons';
 import { Sheet } from './sheet';
 import { ThemedText } from './themed-text';
@@ -15,6 +16,12 @@ type Props = {
   startYear: number;
   /** Allows days after today, such as the end of a budget. */
   future?: boolean;
+  /** Days before this one cannot be picked. */
+  min?: string;
+  /** A day is only chosen first, then confirmed with a button saying this. */
+  confirm?: (value: string) => string;
+  /** Months read as three letters, as on the Config pages. */
+  short?: boolean;
   onPick: (value: string) => void;
   onClose: () => void;
 };
@@ -23,11 +30,13 @@ type Props = {
 const YEARS_AHEAD = 50;
 
 /** A calendar in a bottom sheet. Days after today cannot be picked unless `future` is set. Tap the month or the year to jump. */
-export function DatePicker({ title, value, startYear, future = false, onPick, onClose }: Props) {
+export function DatePicker({ title, value, startYear, future = false, min, confirm, short, onPick, onClose }: Props) {
+  const [chosenDay, setChosenDay] = useState(value);
   const today = new Date();
   const chosen = fromIso(value);
   const [shown, setShown] = useState({ year: chosen?.year ?? startYear, month: chosen?.month ?? today.getMonth() });
   const [view, setView] = useState<'days' | 'months' | 'years'>('days');
+  const names = short ? MONTHS.map((name) => name.slice(0, 3)) : MONTHS;
   const last = future ? new Date(today.getFullYear() + YEARS_AHEAD, 11, 31) : today;
   const max = toIso({ year: last.getFullYear(), month: last.getMonth(), day: last.getDate() });
 
@@ -41,7 +50,7 @@ export function DatePicker({ title, value, startYear, future = false, onPick, on
     <Sheet title={title} onClose={onClose}>
       <View style={styles.head}>
         <Arrow label="Previous month" direction="left" onPress={() => step(-1)} />
-        <Chip label={`Month: ${MONTHS[shown.month]}`} text={MONTHS[shown.month]!} on={view === 'months'} onPress={() => setView(view === 'months' ? 'days' : 'months')} />
+        <Chip label={`Month: ${MONTHS[shown.month]}`} text={names[shown.month]!} on={view === 'months'} onPress={() => setView(view === 'months' ? 'days' : 'months')} />
         <Chip label={`Year: ${shown.year}`} text={String(shown.year)} on={view === 'years'} onPress={() => setView(view === 'years' ? 'days' : 'years')} />
         <Arrow label="Next month" direction="right" onPress={() => step(1)} />
       </View>
@@ -61,8 +70,8 @@ export function DatePicker({ title, value, startYear, future = false, onPick, on
                 {week.map((day, i) => {
                   if (!day) return <View key={i} style={styles.day} />;
                   const iso = toIso({ ...shown, day });
-                  const off = iso > max;
-                  const on = iso === value;
+                  const off = iso > max || (!!min && iso < min);
+                  const on = iso === chosenDay;
                   return (
                     <Pressable
                       key={i}
@@ -70,7 +79,7 @@ export function DatePicker({ title, value, startYear, future = false, onPick, on
                       accessibilityLabel={`${day} ${MONTHS[shown.month]} ${shown.year}`}
                       accessibilityState={{ selected: on, disabled: off }}
                       disabled={off}
-                      onPress={() => onPick(iso)}
+                      onPress={() => (confirm ? setChosenDay(iso) : onPick(iso))}
                       style={[styles.day, on && styles.on]}
                     >
                       <ThemedText style={[off && styles.offText, on && styles.onText]}>{day}</ThemedText>
@@ -83,7 +92,7 @@ export function DatePicker({ title, value, startYear, future = false, onPick, on
         ) : (
           <ScrollView contentContainerStyle={styles.grid}>
             {view === 'months'
-              ? MONTHS.map((name, month) => (
+              ? names.map((name, month) => (
                   <Cell key={name} label={name} on={month === shown.month} onPress={() => { setShown((s) => ({ ...s, month })); setView('days'); }} />
                 ))
               : // The year being shown leads the list, so no scrolling is needed to find the years near it.
@@ -93,6 +102,7 @@ export function DatePicker({ title, value, startYear, future = false, onPick, on
           </ScrollView>
         )}
       </View>
+      {confirm ? <Button title={confirm(chosenDay)} disabled={!chosenDay} onPress={() => onPick(chosenDay)} /> : null}
     </Sheet>
   );
 }

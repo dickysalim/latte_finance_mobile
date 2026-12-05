@@ -2,7 +2,7 @@ export { API_URL } from './config';
 export { ApiError, apiPost } from './client';
 export type { ApiErrorFields } from './client';
 export * from './auth';
-export { loadHomeMetric, saveHomeMetric } from './storage';
+export { loadHomeMetric, loadMuted, saveHomeMetric, saveMuted } from './storage';
 export { setSessionEndedListener, restoreSession, refreshSession, authedPost } from './session';
 export * from './accounts';
 export * from './categories';

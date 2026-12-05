@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
 import { type Href } from 'expo-router';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { listAccounts, onAccountsChanged, type Account, type AccountType } from '@/api';
-import { AccountCard } from '@/components/account-card';
-import { AddButton } from '@/components/add-button';
+import { listAccounts, onAccountsChanged, type AccountType } from '@/api';
+import { AccountRow } from '@/components/accounts/account-row';
+import { TotalCard } from '@/components/accounts/total-card';
 import { AppScreen } from '@/components/app-screen';
+import { Fab } from '@/components/fab';
 import { Pager } from '@/components/pager';
-import { PanelHeader } from '@/components/panel-header';
+import { SkeletonRows, StateCard } from '@/components/state-card';
 import { ThemedText } from '@/components/themed-text';
-import { fontFamily, palette, radius, spacing } from '@/theme';
+import { useLoaded } from '@/lib/useLoaded';
 import { useRouter } from '@/lib/useRouter';
+import { floatingRow, fontFamily, palette, radius } from '@/theme';
 
 const TABS: { type: AccountType; label: string; empty: string }[] = [
   { type: 'bank_account', label: 'Balance', empty: 'No bank accounts yet' },
@@ -20,26 +22,12 @@ const TABS: { type: AccountType; label: string; empty: string }[] = [
 
 const PAGE_SIZE = 20;
 
-/** Accounts (stories 14-17): one tab per account type, each listing its accounts, 20 to a page. */
+/** Accounts (stories 14-17): one tab per account type, what it comes to, and its accounts on one card, 20 to a page. */
 export default function AccountsScreen() {
   const router = useRouter();
   const [tab, setTab] = useState<AccountType>('bank_account');
-  const [accounts, setAccounts] = useState<Account[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(0);
-
-  useEffect(() => {
-    let alive = true;
-    listAccounts()
-      .then((list) => alive && (setAccounts(list), setFailed(false)))
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-    };
-  }, [attempt]);
-
-  useEffect(() => onAccountsChanged(() => setAttempt((n) => n + 1)), []);
+  const { data: accounts, failed, retry } = useLoaded(listAccounts, onAccountsChanged);
 
   const current = TABS.find((t) => t.type === tab)!;
   const shown = (accounts ?? []).filter((a) => a.type === tab);
@@ -48,74 +36,70 @@ export default function AccountsScreen() {
   const at = Math.max(0, Math.min(page, pages - 1));
 
   return (
-    <AppScreen>
-      <PanelHeader
-        title="Accounts"
-        right={
-          <AddButton label="Add Account" onPress={() => router.push(`/account-new?type=${tab}` as Href)} />
-        }
-      />
+    <AppScreen floating={<Fab label="Add Account" onPress={() => router.push(`/account-new?type=${tab}` as Href)} />}>
+      <View style={styles.page}>
+        <ThemedText style={styles.title} accessibilityRole="header">
+          Accounts
+        </ThemedText>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {TABS.map((t) => {
+            const selected = t.type === tab;
+            return (
+              <Pressable
+                key={t.type}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                onPress={() => {
+                  setTab(t.type);
+                  setPage(0);
+                }}
+                style={[styles.tab, selected && styles.tabOn]}
+              >
+                <ThemedText style={[styles.tabText, selected && styles.tabTextOn]}>{t.label}</ThemedText>
+              </Pressable>
+            );
+          })}
+        </View>
 
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {TABS.map((t) => {
-          const selected = t.type === tab;
-          return (
-            <Pressable
-              key={t.type}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onPress={() => {
-                setTab(t.type);
-                setPage(0);
-              }}
-              style={[styles.tab, selected && styles.tabOn]}
-            >
-              <ThemedText style={[styles.tabText, selected && styles.tabTextOn]}>{t.label}</ThemedText>
-            </Pressable>
-          );
-        })}
+        {failed ? (
+          <StateCard title="Could not load your accounts" text="Check the connection and try again." onRetry={retry} />
+        ) : accounts === null ? (
+          <>
+            <View style={styles.waiting} />
+            <SkeletonRows height={66} />
+          </>
+        ) : shown.length === 0 ? (
+          <StateCard title={current.empty} text="Tap + to add one." />
+        ) : (
+          <>
+            <TotalCard key={tab} type={tab} accounts={shown} />
+            <View style={styles.list}>
+              <View style={styles.clip}>
+                {shown.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((a, i) => (
+                  <View key={a.id} style={i > 0 && styles.divided}>
+                    <AccountRow account={a} onPress={() => router.push(`/account-edit?id=${a.id}` as Href)} />
+                  </View>
+                ))}
+              </View>
+            </View>
+            <Pager page={at} pages={pages} onChange={setPage} />
+          </>
+        )}
       </View>
-
-      {failed ? (
-        <View style={styles.state}>
-          <ThemedText variant="bodyStrong">Could not load your accounts</ThemedText>
-          <Pressable accessibilityRole="button" onPress={() => setAttempt((n) => n + 1)}>
-            <ThemedText style={styles.retry}>Try again</ThemedText>
-          </Pressable>
-        </View>
-      ) : accounts === null ? (
-        <View style={styles.state}>
-          <ActivityIndicator color={palette.brand} />
-        </View>
-      ) : shown.length === 0 ? (
-        <View style={styles.state}>
-          <ThemedText variant="bodyStrong">{current.empty}</ThemedText>
-        </View>
-      ) : (
-        <View style={styles.list}>
-          {shown.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE).map((a) => (
-            <AccountCard key={a.id} account={a} onPress={() => router.push(`/account-edit?id=${a.id}` as Href)} />
-          ))}
-          <Pager page={at} pages={pages} onChange={setPage} />
-        </View>
-      )}
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row',
-    padding: 4,
-    gap: 4,
-    borderRadius: radius.full,
-    backgroundColor: palette.appBorder,
-  },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.full },
+  page: { gap: 10 },
+  title: { fontFamily: fontFamily.headingSemiBold, fontSize: 20, lineHeight: 26, color: palette.textHeading, paddingVertical: 7, marginBottom: 4 },
+  tabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.full, backgroundColor: palette.surfacePressed },
+  tab: { flex: 1, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.full },
   tabOn: { backgroundColor: palette.surface, boxShadow: '0 1px 4px rgba(0, 0, 0, 0.12)' },
-  tabText: { fontFamily: fontFamily.bodyMedium, fontSize: 14, color: palette.textMuted },
+  tabText: { fontFamily: fontFamily.bodyMedium, fontSize: 13, color: palette.textHint },
   tabTextOn: { color: palette.textHeading },
-  list: { gap: spacing.md },
-  state: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
-  retry: { fontFamily: fontFamily.bodyMedium, fontSize: 14, color: palette.brand },
+  waiting: { ...floatingRow, borderRadius: radius.card, height: 74 },
+  list: { ...floatingRow, borderRadius: radius.card },
+  clip: { borderRadius: radius.card, overflow: 'hidden' },
+  divided: { borderTopWidth: 1, borderTopColor: palette.surfacePressed },
 });

@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
 import { evaluate, press, showFormula, type Key } from '@/lib/calculator';
@@ -20,10 +20,43 @@ type Props = {
   whole?: boolean;
 };
 
-const shown = (value: string) => (value === '' ? '0' : formatNumber(Number(value)));
+export const shownNumber = (value: string) => (value === '' ? '0' : formatNumber(Number(value)));
 
 /** The input for money and every other number: tapping it opens the app's calculator instead of the keyboard. */
 export function MoneyField({ label, value, onChange, error, hint, disabled, whole }: Props) {
+  return (
+    <CalculatorPanel value={value} onChange={onChange} whole={whole}>
+      {({ open, show }) => (
+        <View style={styles.field}>
+          <ThemedText variant="label">{label}</ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityValue={{ text: shownNumber(value) }}
+            accessibilityState={{ disabled: !!disabled }}
+            disabled={disabled}
+            onPress={show}
+            style={[styles.box, open && styles.boxOpen, !!error && styles.boxError, disabled && styles.boxOff]}
+          >
+            <ThemedText style={[styles.text, value === '' && styles.empty]}>{shownNumber(value)}</ThemedText>
+          </Pressable>
+          {error ? (
+            <ThemedText variant="error" accessibilityRole="alert">
+              {error}
+            </ThemedText>
+          ) : hint ? (
+            <ThemedText variant="caption">{hint}</ThemedText>
+          ) : null}
+        </View>
+      )}
+    </CalculatorPanel>
+  );
+}
+
+type PanelProps = Pick<Props, 'value' | 'onChange' | 'whole'> & { children: (panel: { open: boolean; show: () => void }) => ReactNode };
+
+/** The app's calculator for whatever opens it. While it is up, what it wraps is kept in view above it. */
+export function CalculatorPanel({ value, onChange, whole, children }: PanelProps) {
   const [open, setOpen] = useState(false);
   const box = useRef<ComponentRef<typeof View>>(null);
   const makeRoom = usePanelSpace();
@@ -31,31 +64,13 @@ export function MoneyField({ label, value, onChange, error, hint, disabled, whol
     makeRoom(null, 0);
     setOpen(false);
   };
+  const show = () => {
+    Keyboard.dismiss();
+    setOpen(true);
+  };
   return (
-    <View style={styles.field}>
-      <ThemedText variant="label">{label}</ThemedText>
-      <Pressable
-        ref={box}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityValue={{ text: shown(value) }}
-        accessibilityState={{ disabled: !!disabled }}
-        disabled={disabled}
-        onPress={() => {
-          Keyboard.dismiss();
-          setOpen(true);
-        }}
-        style={[styles.box, open && styles.boxOpen, !!error && styles.boxError, disabled && styles.boxOff]}
-      >
-        <ThemedText style={[styles.text, value === '' && styles.empty]}>{shown(value)}</ThemedText>
-      </Pressable>
-      {error ? (
-        <ThemedText variant="error" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      ) : hint ? (
-        <ThemedText variant="caption">{hint}</ThemedText>
-      ) : null}
+    <View ref={box} collapsable={false}>
+      {children({ open, show })}
       {open ? <Calculator whole={whole} value={value} onChange={onChange} onHeight={(height) => makeRoom(box.current, height)} onClose={close} /> : null}
     </View>
   );
