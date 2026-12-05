@@ -56,7 +56,7 @@ export function useWebKeyboardInset(): number {
  * Scrolls a hidden field into view, in its own scroll view only. scrollIntoView would also move the whole
  * page, and it re-centres a field that is already in sight.
  */
-function reveal(field: Element | null, visibleHeight: number) {
+export function reveal(field: Element | null, visibleHeight: number) {
   if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return;
   let scroller = field.parentElement;
   while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {

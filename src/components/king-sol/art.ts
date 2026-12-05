@@ -8,27 +8,22 @@ export type Mood = (typeof MOODS)[number];
 export type Face = Mood | 'asleep';
 
 /** What the drawing is told to do. `look` is where his eyes follow, null to leave them to the animation. */
-export type SolOrder = { mood: Face; raised: boolean; talk: { id: number; seconds: number }; look: { x: number; y: number } | null };
+export type SolOrder = { mood: Face; talk: { id: number; seconds: number }; look: { x: number; y: number } | null };
 
-/** The box and the window above it, closed and with the keyboard up. */
-export const SIZE = { box: 106, boxRaised: 84, window: { width: 140, height: 112 }, windowRaised: { width: 108, height: 89 } };
+/** The box and the window above it. */
+export const SIZE = { box: 106, window: { width: 140, height: 112 } };
 /** Room above his window for a raised hand or a party hat. */
 const HEADROOM = 44;
 export const ART_HEIGHT = SIZE.window.height + SIZE.box - 2 + HEADROOM;
 
-const GLIDE = '.26s cubic-bezier(.33,1,.68,1)';
-const at = (w: { width: number; height: number }, box: number) => `width:${w.width}px;height:${w.height}px;bottom:${box - 2}px`;
-
 // Back to front: his body, the box with its border (so his feet never show), his hands resting on it.
 export const SOL_CSS = `
 .ks{position:relative;width:100%;height:${ART_HEIGHT}px;pointer-events:none}
-.ks .sol{position:absolute;left:8px;${at(SIZE.window, SIZE.box)};transition:width ${GLIDE},height ${GLIDE},bottom ${GLIDE}}
+.ks .sol{position:absolute;left:8px;width:${SIZE.window.width}px;height:${SIZE.window.height}px;bottom:${SIZE.box - 2}px}
 .ks .sol svg{display:block;width:100%;height:auto;aspect-ratio:258/302;overflow:visible}
 .ks .sol svg>circle{display:none}
 .ks .sol .hands{position:absolute;left:0;top:0;z-index:3}
-.ks .box{position:absolute;left:10px;right:10px;bottom:0;height:${SIZE.box}px;box-sizing:border-box;background:${colors.white};border:2px solid ${colors.espresso};border-radius:18px;z-index:2;transition:height ${GLIDE}}
-.ks.raised .sol{${at(SIZE.windowRaised, SIZE.boxRaised)}}
-.ks.raised .box{height:${SIZE.boxRaised}px}
+.ks .box{position:absolute;left:10px;right:10px;bottom:0;height:${SIZE.box}px;box-sizing:border-box;background:${colors.white};border:2px solid ${colors.espresso};border-radius:18px;z-index:2}
 `;
 
 /** Deep sleep: the rig's sleepy loop wakes him with a jolt now and then, this one never opens his eyes. */
@@ -55,7 +50,6 @@ window.mountKingSol = function (root) {
   var said = 0;
   return {
     set: function (o) {
-      stage.classList.toggle('raised', o.raised);
       // Drawn at the first order, so someone asleep is never seen awake.
       if (!sol) sol = window.KingSol.mount(stage.querySelector('.sol'), { viewBox: '22 26 258 302', ledge: true, start: o.mood === 'asleep' ? 'asleep' : 'idle' });
       sol.play(o.mood);

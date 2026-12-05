@@ -30,6 +30,9 @@ function play(name: SoundName, volume: number) {
 const VOLUME = { send: 0.6, received: 0.6, approved: 0.7, write_off: 0.7 };
 export const playSound = (name: keyof typeof VOLUME) => play(name, VOLUME[name]);
 
+/** Key clicks belong to the web app's keyboard; phones click their own. */
+export function playTick() {}
+
 export function setMuted(value: boolean) {
   muted = value;
 }

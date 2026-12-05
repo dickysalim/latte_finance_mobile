@@ -1,15 +1,15 @@
 import { useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { getSetting, listAccounts, listBalanceChanges, listInvites, loadHomeMetric, onAccountsChanged, saveHomeMetric } from '@/api';
+import { accountsChanged, getSetting, listAccounts, listBalanceChanges, listInvites, loadHomeMetric, onAccountsChanged, saveHomeMetric } from '@/api';
 import { AppScreen } from '@/components/app-screen';
 import { BalanceCard, type ChartMonth } from '@/components/home/balance-card';
 import { BudgetGrid } from '@/components/home/budget-grid';
 import { DueCards } from '@/components/home/due-cards';
 import { TransactionsPanel } from '@/components/home/transactions-panel';
 import { Fab } from '@/components/fab';
-import { BellIcon } from '@/components/icons';
+import { BellIcon, RefreshIcon } from '@/components/icons';
 import { ThemedText } from '@/components/themed-text';
 import { cycleMonth, cycleShift, cycleSpan, fromIso, MONTHS, monthsOn } from '@/lib/calendar';
 import { cycleKey, keyMonth, pickCycle, usePickedCycle } from '@/lib/cycleStore';
@@ -50,6 +50,9 @@ function dayTitle(date: string) {
   const d = fromIso(date);
   return d ? `${WEEKDAYS[new Date(d.year, d.month, d.day).getDay()]}, ${d.day} ${MONTHS[d.month]}` : ' ';
 }
+
+/** On the web the whole app starts again, which a saved web app has no other button for; phones read the money again. */
+const refresh = () => (Platform.OS === 'web' ? window.location.reload() : accountsChanged());
 
 /** Home (story 57). */
 export default function HomeScreen() {
@@ -118,10 +121,15 @@ export default function HomeScreen() {
               Home
             </ThemedText>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={waiting ? `Notifications, ${waiting} waiting` : 'Notifications'} onPress={() => router.push('/manage/invites' as Href)} style={styles.bell}>
-            <BellIcon color={palette.textHeading} size={20} />
-            {waiting ? <View style={styles.dot} /> : null}
-          </Pressable>
+          <View style={styles.actions}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Refresh" onPress={refresh} style={styles.round}>
+              <RefreshIcon color={palette.textHeading} size={20} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={waiting ? `Notifications, ${waiting} waiting` : 'Notifications'} onPress={() => router.push('/manage/invites' as Href)} style={styles.round}>
+              <BellIcon color={palette.textHeading} size={20} />
+              {waiting ? <View style={styles.dot} /> : null}
+            </Pressable>
+          </View>
         </View>
 
         <BalanceCard
@@ -163,6 +171,7 @@ const styles = StyleSheet.create({
   page: { gap: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   heading: { fontFamily: 'Outfit_600SemiBold', fontSize: 20, lineHeight: 26, color: palette.textHeading },
-  bell: { ...roundButton, borderWidth: 0, boxShadow: shadows.row },
+  actions: { flexDirection: 'row', gap: 8 },
+  round: { ...roundButton, borderWidth: 0, boxShadow: shadows.row },
   dot: { position: 'absolute', top: 9, right: 10, width: 8, height: 8, borderRadius: radius.full, backgroundColor: palette.error },
 });

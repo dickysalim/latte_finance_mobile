@@ -44,6 +44,31 @@ function play(name: SoundName, volume: number) {
     .catch(() => {});
 }
 
+/** The click's sound and its path to the speaker, built once. */
+let tick: { buffer: AudioBuffer; input: AudioNode } | null = null;
+
+/** The key click: a few milliseconds of fading noise, made here so it starts at once. */
+export function playTick() {
+  const audio = engine();
+  if (muted || audio?.state !== 'running') return;
+  if (!tick) {
+    const buffer = audio.createBuffer(1, Math.round(audio.sampleRate * 0.012), audio.sampleRate);
+    const wave = buffer.getChannelData(0);
+    for (let i = 0; i < wave.length; i += 1) wave[i] = (Math.random() * 2 - 1) * (1 - i / wave.length) ** 4;
+    const filter = audio.createBiquadFilter();
+    const gain = audio.createGain();
+    filter.type = 'bandpass';
+    filter.frequency.value = 2200;
+    gain.gain.value = 0.02;
+    filter.connect(gain).connect(audio.destination);
+    tick = { buffer, input: filter };
+  }
+  const source = audio.createBufferSource();
+  source.buffer = tick.buffer;
+  source.connect(tick.input);
+  source.start();
+}
+
 const VOLUME = { send: 0.6, received: 0.6, approved: 0.7, write_off: 0.7 };
 export const playSound = (name: keyof typeof VOLUME) => play(name, VOLUME[name]);
 

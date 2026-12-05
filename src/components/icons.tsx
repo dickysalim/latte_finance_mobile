@@ -113,6 +113,15 @@ export function BellIcon({ color, size = 22 }: IconProps) {
   );
 }
 
+/** A turning arrow. */
+export function RefreshIcon({ color, size = 20 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M20 12a8 8 0 1 1-2.4-5.7M20 3.5V8h-4.5" stroke={color} {...base} />
+    </Svg>
+  );
+}
+
 export function ChevronIcon({ color, size = 20, direction }: IconProps & { direction: 'left' | 'right' | 'down' }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">

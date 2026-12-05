@@ -2,6 +2,8 @@ import type { useRouter } from 'expo-router';
 
 import { motion } from '@/theme';
 
+import { dropKeyboard } from './phoneKeyboard';
+
 type Router = ReturnType<typeof useRouter>;
 
 /**
@@ -60,7 +62,10 @@ function settled() {
       clearTimeout(cap);
       setTimeout(resolve, 32);
     };
-    const observer = new MutationObserver(finish);
+    // King Sol redraws every frame: his changes do not mean the next page has arrived.
+    const observer = new MutationObserver((changes) => {
+      if (changes.some((change) => !(change.target as Element).closest?.('.ks'))) finish();
+    });
     observer.observe(doc!.getElementById('root') ?? doc!.body, { childList: true, subtree: true, attributes: true });
     const cap = setTimeout(finish, 300);
   });
@@ -74,6 +79,7 @@ let lastPath = '';
 
 function flush(b: Batch) {
   if (batch === b) batch = null;
+  dropKeyboard();
   programmaticUntil = performance.now() + 1000;
   for (const call of b.calls.splice(0)) call();
 }
@@ -203,6 +209,7 @@ export function installPageTransitions() {
       const handOver = () => {
         if (handed) return;
         handed = true;
+        dropKeyboard();
         const again = new PopStateEvent('popstate', { state: e.state });
         ours.add(again);
         window.dispatchEvent(again);

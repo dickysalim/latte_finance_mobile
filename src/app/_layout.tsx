@@ -10,6 +10,7 @@ import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { installPageTransitions, pageTransitionsOn } from '@/lib/pageTransitions';
+import { installPhoneKeyboard } from '@/lib/phoneKeyboard';
 import { pageSpec } from '@/lib/transitions';
 import { fontAssets, palette } from '@/theme';
 import { useRouter } from '@/lib/useRouter';
@@ -17,6 +18,8 @@ import { useRouter } from '@/lib/useRouter';
 void SplashScreen.preventAutoHideAsync();
 // Before any navigation happens.
 installPageTransitions();
+// Before any field appears.
+installPhoneKeyboard();
 
 /** Pages anyone may open, signed in or not: the emailed links. */
 const PUBLIC_ROUTES = new Set(['verify', 'invite']);

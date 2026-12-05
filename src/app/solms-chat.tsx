@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Animated, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { askSolms, cancelProposal, confirmProposal, listAccounts, onAccountsChanged, solmsHistory, swapProposal, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsAnswer, type SolmsMessage, type SolmsProposal } from '@/api';
+import { askSolms, cancelProposal, confirmProposal, listAccounts, type Account, onAccountsChanged, solmsHistory, swapProposal, uploadSolmsPhoto, SOLMS_MESSAGE_MAX, type SolmsAnswer, type SolmsMessage, type SolmsProposal } from '@/api';
 import { ChevronIcon, PlusIcon, SendIcon, SoundIcon } from '@/components/icons';
 import { MOODS, type Mood } from '@/components/king-sol/art';
 import { Dialogue } from '@/components/king-sol/dialogue';
@@ -17,6 +17,8 @@ import { playSound } from '@/lib/sound';
 import { useMute } from '@/lib/useMute';
 import { useKeyboardOpen } from '@/lib/useKeyboardOpen';
 import { useRise } from '@/lib/useRise';
+import { useStickToBottom } from '@/lib/useStickToBottom';
+import { KEYBOARD_EASE, KEYBOARD_MS, web } from '@/lib/webMotion';
 import { useWebKeyboardInset } from '@/lib/useWebKeyboardInset';
 import { controlHeight, fontFamily, maxContentWidth, palette, radius, spacing, stickyBottom, roundButton } from '@/theme';
 import { useGoBack } from '@/lib/useGoBack';
@@ -33,7 +35,11 @@ const fromHistory = (m: SolmsMessage): Message => ({ id: `h${m.id}`, from: m.fro
 /** The stamp lands before Solms speaks. */
 const AFTER_STAMP_MS = 600;
 /** History kept clear under him, so the newest message rests above his head. */
-const CLEAR = { open: 102, raised: 80 };
+const CLEAR = 102;
+/** Web: a press on the Send button leaves the focus, and so the keyboard, with the message field. */
+const KEEP_FOCUS = web ? { onMouseDown: (e: { preventDefault: () => void }) => e.preventDefault() } : {};
+/** Web: the gap under the chat box changes in step with the keyboard's slide. */
+const FOOTER_SLIDE = { transitionProperty: 'padding-bottom', transitionDuration: `${KEYBOARD_MS}ms`, transitionTimingFunction: KEYBOARD_EASE } as ViewStyle;
 /** A question about plans makes him search, anything else makes him think. */
 const workingFace = (text: string): Mood => (/budget|bill|due|how much|anggaran|tagihan|jatuh tempo|berapa/i.test(text) ? 'search' : 'ponder');
 /** A bare yes or no answers the one waiting card without asking the model. */
@@ -50,6 +56,7 @@ export default function SolmsChatScreen() {
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const thread = useRef<ScrollViewInstance>(null);
+  useStickToBottom(thread);
   // What was said now, and the pages of the past chat above it.
   const [messages, setMessages] = useState<Message[]>([]);
   const [past, setPast] = useState<Message[]>([]);
@@ -123,6 +130,14 @@ export default function SolmsChatScreen() {
     const turned = await swapProposal(id);
     change(id, () => turned);
   }
+
+  // The cards get functions that never change, which run the latest ones above.
+  const cardActions = useRef({ confirm, swap });
+  useLayoutEffect(() => {
+    cardActions.current = { confirm, swap };
+  });
+  const onConfirm = useCallback((id: string) => cardActions.current.confirm(id), []);
+  const onSwap = useCallback((id: string) => cardActions.current.swap(id), []);
 
   /** A typed yes or no on the one waiting card. */
   async function answerCard(id: string, text: string, yes: boolean) {
@@ -200,18 +215,19 @@ export default function SolmsChatScreen() {
     }
     say(answer, face);
     setWaiting(false);
-    // A card wants reading: the keyboard goes.
-    if (answer.proposals?.length) setTimeout(() => input.current?.blur(), 0);
   }
 
   // The chat box sits 46px above the bottom; with the keyboard up it keeps 8px from the keyboard.
-  const paddingBottom = keyboard ? spacing.sm : Math.max(0, stickyBottom - insets.bottom);
+  // Web: the footer holds the whole gap, safe area included, and slides it with the keyboard instead of jumping.
+  const rest = Math.max(0, stickyBottom - insets.bottom);
+  const paddingBottom = keyboard ? spacing.sm : web ? insets.bottom + rest : rest;
+  const edges = keyboard || web ? (['top', 'left', 'right'] as const) : (['top', 'bottom', 'left', 'right'] as const);
 
   return (
-    <SafeAreaView edges={keyboard ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right']} style={styles.safe}>
+    <SafeAreaView edges={edges} style={styles.safe}>
       <KeyboardAvoidingView style={[styles.flex, covered > 0 && { paddingBottom: covered }]} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={styles.back}>
+          <Pressable {...KEEP_FOCUS} accessibilityRole="button" accessibilityLabel="Back" onPress={goBack} hitSlop={8} style={styles.back}>
             <ChevronIcon color={palette.textHeading} direction="left" />
           </Pressable>
           <ThemedText variant="headline" accessibilityRole="header">
@@ -227,7 +243,7 @@ export default function SolmsChatScreen() {
             ref={thread}
             testID="thread"
             style={styles.flex}
-            contentContainerStyle={[styles.thread, { paddingBottom: keyboard ? CLEAR.raised : CLEAR.open }]}
+            contentContainerStyle={[styles.thread, { paddingBottom: CLEAR }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             scrollEventThrottle={16}
@@ -238,8 +254,8 @@ export default function SolmsChatScreen() {
               if (view.current.offset < NEAR_TOP && more.current) loadPast();
             }}
             // The field moving up (keyboard, or a taller message) takes room from the thread: the bubbles move up with
-            // it, so what was just above the field stays there.
-            onLayout={(e) => thread.current?.scrollTo({ y: view.current.height - e.nativeEvent.layout.height - view.current.below, animated: false })}
+            // it, so what was just above the field stays there. The web does this in useStickToBottom.
+            onLayout={web ? undefined : (e) => thread.current?.scrollTo({ y: view.current.height - e.nativeEvent.layout.height - view.current.below, animated: false })}
             onContentSizeChange={(_, height) => {
               if (prepended.current) {
                 prepended.current = false;
@@ -252,33 +268,16 @@ export default function SolmsChatScreen() {
             }}
           >
             <Animated.View ref={stack} onLayout={onStack} style={[styles.stack, rising]}>
-              {[...past, ...messages].map((m) => {
-                if (!inChat(m)) return null;
-                const words = m.id === spoken ? '' : m.text;
-                return (
-                  <View key={m.id} style={styles.stack}>
-                    {words || m.photo ? (
-                      <View style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
-                        {m.from === 'solms' ? <ThemedText style={styles.who}>King Sol</ThemedText> : null}
-                        {m.photo ? <Image accessibilityLabel="Photo you sent" source={{ uri: m.photo }} style={styles.sent} /> : null}
-                        {words ? (
-                          <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>
-                            {m.from === 'me' ? words : <Emphasis of={parts(words)} style={styles.bubbleText} />}
-                          </ThemedText>
-                        ) : null}
-                      </View>
-                    ) : null}
-                    {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} accounts={accounts} onConfirm={(id) => confirm(id)} onSwap={swap} />)}
-                  </View>
-                );
-              })}
+              {[...past, ...messages].map((m) =>
+                inChat(m) ? <Said key={m.id} message={m} inBox={m.id === spoken} accounts={accounts} onConfirm={onConfirm} onSwap={onSwap} /> : null,
+              )}
             </Animated.View>
           </ScrollView>
         </View>
 
-        <Dialogue sol={sol} raised={keyboard} />
+        <Dialogue sol={sol} />
 
-        <View style={[styles.footer, { paddingBottom }]}>
+        <View style={[styles.footer, web && FOOTER_SLIDE, { paddingBottom }]}>
           <View style={styles.composer}>
             {/* The chosen photo takes the button's own place, so nothing moves. Pressing it again takes it off. */}
             <Pressable accessibilityRole="button" accessibilityLabel={photo ? 'Remove photo' : 'Attach photo'} onPress={attach} style={styles.attach}>
@@ -319,6 +318,7 @@ export default function SolmsChatScreen() {
               style={[styles.input, focused && styles.inputFocused]}
             />
             <Pressable
+              {...KEEP_FOCUS}
               accessibilityRole="button"
               accessibilityLabel="Send"
               accessibilityState={{ disabled: blocked }}
@@ -334,6 +334,36 @@ export default function SolmsChatScreen() {
     </SafeAreaView>
   );
 }
+
+type SaidProps = {
+  message: Message;
+  /** Its words are in King Sol's box for now. */
+  inBox: boolean;
+  accounts: Account[] | null;
+  onConfirm: (id: string) => Promise<void>;
+  onSwap: (id: string) => Promise<void>;
+};
+
+/** One message and its cards. Drawn again only when it changes: typing and King Sol's line redraw the screen many times a second. */
+const Said = memo(function Said({ message: m, inBox, accounts, onConfirm, onSwap }: SaidProps) {
+  const words = inBox ? '' : m.text;
+  return (
+    <View style={styles.stack}>
+      {words || m.photo ? (
+        <View style={[styles.bubble, m.from === 'me' ? styles.mine : styles.theirs]}>
+          {m.from === 'solms' ? <ThemedText style={styles.who}>King Sol</ThemedText> : null}
+          {m.photo ? <Image accessibilityLabel="Photo you sent" source={{ uri: m.photo }} style={styles.sent} /> : null}
+          {words ? (
+            <ThemedText style={[styles.bubbleText, m.from === 'me' && styles.mineText]}>
+              {m.from === 'me' ? words : <Emphasis of={parts(words)} style={styles.bubbleText} />}
+            </ThemedText>
+          ) : null}
+        </View>
+      ) : null}
+      {m.proposals?.map((p) => <ProposalCard key={p.id} proposal={p} accounts={accounts} onConfirm={onConfirm} onSwap={onSwap} />)}
+    </View>
+  );
+});
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.background },
